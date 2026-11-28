@@ -33,6 +33,7 @@ import HostingAd, {
   AD_VARIANTS,
   AdVariantKey,
 } from '~/components/Elements/HostingAd';
+import GoogleAd, { ADSENSE_SLOTS } from '~/components/Elements/GoogleAd';
 import { obfuscateText } from '~/util/rgb/obfuscator';
 
 import Input from '~/components/rgbirdflop/Input';
@@ -45,7 +46,7 @@ import Output from '~/components/Elements/Output';
 import Decode from '~/components/rgbirdflop/Decode';
 import Accordion from '~/components/Elements/Accordion';
 
-import { birdStoreContext, openItemsContext } from '~/routes/layout';
+import { birdStoreContext, openItemsContext, useRegion } from '~/routes/layout';
 import { Notification, NotificationContext } from '~/util/Notification';
 import MobileNavbar from '~/components/rgbirdflop/MobileNavbar';
 import { donateLink } from '~/components/Elements/Nav';
@@ -89,8 +90,12 @@ export default component$(
     const rgbStore = useContext(rgbStoreContext);
     const openItems = useContext(openItemsContext);
 
-    const showAds = useSignal<boolean>();
+    // Google ads outside the EEA/UK/Switzerland (no consent popup needed),
+    // Birdflop's own hosting ads everywhere else.
+    const region = useRegion().value;
     const adVariant = useSignal<AdVariantKey | null>(null);
+    const showGoogleAd = (position: keyof typeof ADSENSE_SLOTS) =>
+      region.adsenseAllowed && !!ADSENSE_SLOTS[position];
 
     useTask$(({ track }) => {
       if (isBrowser) setCookies('rgb', rgbStore);
@@ -156,43 +161,23 @@ export default component$(
       tick();
     });
 
-    // Ads
+    // Pick a sticky Birdflop ad variant per visitor
     // oxlint-disable-next-line qwik/no-use-visible-task
     useVisibleTask$(() => {
-      if (!isBrowser) return;
-
       try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
         const stored = localStorage.getItem(
           AD_VARIANT_STORAGE_KEY
         ) as AdVariantKey | null;
-
-        const usPreferredRegions = [
-          'America/', // North/Central/South America
-          'Pacific/Honolulu', // Hawaii
-          'Pacific/Guam', // US territories
-          'Atlantic/Bermuda', // Close to US
-        ];
-        //const shouldShowAds = usPreferredRegions.some((region) =>
-        //  tz.startsWith(region)
-        //);
-        const shouldShowAds = !usPreferredRegions.some((region) =>
-          tz.startsWith(region)
-        );
-
-        if (shouldShowAds) {
-          showAds.value = true;
-          if (stored && AD_VARIANTS[stored]) {
-            adVariant.value = stored;
-          } else {
-            const keys = Object.keys(AD_VARIANTS) as AdVariantKey[];
-            const chosen = keys[Math.floor(Math.random() * keys.length)];
-            adVariant.value = chosen;
-            localStorage.setItem(AD_VARIANT_STORAGE_KEY, chosen);
-          }
+        if (stored && AD_VARIANTS[stored]) {
+          adVariant.value = stored;
+          return;
         }
+        const keys = Object.keys(AD_VARIANTS) as AdVariantKey[];
+        const chosen = keys[Math.floor(Math.random() * keys.length)];
+        adVariant.value = chosen;
+        localStorage.setItem(AD_VARIANT_STORAGE_KEY, chosen);
       } catch (err) {
-        console.warn('Ad region detection failed', err);
+        console.warn('Ad variant selection failed', err);
       }
     });
 
@@ -276,8 +261,12 @@ export default component$(
 
     return (
       <section class="relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
-        {showAds.value && adVariant.value && (
-          <HostingAd variant={adVariant.value} position="Left" />
+        {showGoogleAd('Left') ? (
+          <GoogleAd position="Left" />
+        ) : (
+          adVariant.value && (
+            <HostingAd variant={adVariant.value} position="Left" />
+          )
         )}
         <div class="min-h-15 max-w-6xl">
           <div class="flex items-start gap-2">
@@ -484,12 +473,19 @@ export default component$(
                   <Decode hidden={!openItems.value.includes('decode')} />
                 </div>
                 <Slot name="column2" />
-                {showAds.value && adVariant.value && (
-                  <HostingAd
-                    variant={adVariant.value}
+                {showGoogleAd('Horizontal') ? (
+                  <GoogleAd
                     position="Horizontal"
                     class="flex md:col-span-2 2xl:hidden"
                   />
+                ) : (
+                  adVariant.value && (
+                    <HostingAd
+                      variant={adVariant.value}
+                      position="Horizontal"
+                      class="flex md:col-span-2 2xl:hidden"
+                    />
+                  )
                 )}
               </div>
             </div>
@@ -530,8 +526,12 @@ export default component$(
             </p>
           </div>
         </div>
-        {showAds.value && adVariant.value && (
-          <HostingAd variant={adVariant.value} position="Right" />
+        {showGoogleAd('Right') ? (
+          <GoogleAd position="Right" />
+        ) : (
+          adVariant.value && (
+            <HostingAd variant={adVariant.value} position="Right" />
+          )
         )}
       </section>
     );

@@ -45,6 +45,7 @@ import birdThreeJS from '~/util/birdThreeJS';
 import { useSession } from '~/routes/plugin@auth';
 import { languages } from '~/speak-config';
 import { Session } from '@auth/qwik';
+import { getRegion } from '~/util/region';
 
 export type Settings = {
   cookies?: boolean;
@@ -106,6 +107,10 @@ export const useSettingsCookies = routeLoader$(({ cookie, url }) => {
     },
   };
 });
+
+export const useRegion = routeLoader$((requestEvent) =>
+  getRegion(requestEvent)
+);
 
 export const birdStoreContext =
   createContextId<FlopbirdStore>('birdstore-context');
@@ -196,65 +201,9 @@ export default component$(() => {
   useContextProvider(ThemeContext, themeStore);
 
   /* Cookie Consent */
-  const showCookieConsent = useSignal(false);
-
-  // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(async () => {
-    // check if cookies have been accepted or opted out
-    if (settingsStore.cookies !== undefined) return;
-    try {
-      // Fetch user's location information
-      const response = await fetch('https://ipapi.co/json/');
-      const locationData = await response.json();
-
-      // Type guard for locationData
-      type LocationData = {
-        region_code?: string;
-        country_code?: string;
-      };
-      const { region_code, country_code } = locationData as LocationData;
-
-      // Check if user is from California or EU
-      const isCaliforniaUser = region_code === 'CA' && country_code === 'US';
-      const isEUUser = [
-        'AT',
-        'BE',
-        'BG',
-        'HR',
-        'CY',
-        'CZ',
-        'DK',
-        'EE',
-        'FI',
-        'FR',
-        'DE',
-        'GR',
-        'HU',
-        'IE',
-        'IT',
-        'LV',
-        'LT',
-        'LU',
-        'MT',
-        'NL',
-        'PL',
-        'PT',
-        'RO',
-        'SK',
-        'SI',
-        'ES',
-        'SE',
-        'GB',
-      ].includes(country_code ?? '');
-
-      // Only show consent popup for California or EU users
-      showCookieConsent.value = isCaliforniaUser || isEUUser;
-    } catch (error) {
-      // Fallback to showing consent for everyone if geolocation fails
-      console.error('Error determining user location:', error);
-      showCookieConsent.value = true;
-    }
-  });
+  // Only shown in regions that need it (EEA, UK, Switzerland, California,
+  // or unknown), using the visitor's country from Cloudflare.
+  const showCookieConsent = useRegion().value.showCookieBanner;
 
   /* Misc */
   // oxlint-disable-next-line qwik/no-use-visible-task
@@ -415,7 +364,7 @@ export default component$(() => {
           );
         })}
       </div>
-      {showCookieConsent.value && settingsStore.cookies === undefined && (
+      {showCookieConsent && settingsStore.cookies === undefined && (
         <div
           class="lum-grad-bg-lum-input-bg/60 lum-card sm:rounded-lum animate-in fade-in slide-in-from-bottom-8 sm:slide-in-from-left-8 fixed bottom-4 left-4 min-w-84 gap-0 p-4 text-left backdrop-blur-xl duration-500"
           style={{
