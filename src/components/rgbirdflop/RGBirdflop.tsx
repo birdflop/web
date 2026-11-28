@@ -2,7 +2,6 @@ import {
   component$,
   createContextId,
   useContext,
-  useSignal,
   useTask$,
   useVisibleTask$,
   isBrowser,
@@ -29,11 +28,7 @@ import Hash from 'lucide-icons-qwik/icons/Hash';
 import TestTube2 from 'lucide-icons-qwik/icons/TestTube2';
 import Palette from 'lucide-icons-qwik/icons/Palette';
 import Rainbow from 'lucide-icons-qwik/icons/Rainbow';
-import HostingAd, {
-  AD_VARIANTS,
-  AdVariantKey,
-} from '~/components/Elements/HostingAd';
-import GoogleAd, { ADSENSE_SLOTS } from '~/components/Elements/GoogleAd';
+import AdSlot from '~/components/Elements/AdSlot';
 import { obfuscateText } from '~/util/rgb/obfuscator';
 
 import Input from '~/components/rgbirdflop/Input';
@@ -46,7 +41,7 @@ import Output from '~/components/Elements/Output';
 import Decode from '~/components/rgbirdflop/Decode';
 import Accordion from '~/components/Elements/Accordion';
 
-import { birdStoreContext, openItemsContext, useRegion } from '~/routes/layout';
+import { birdStoreContext, openItemsContext } from '~/routes/layout';
 import { Notification, NotificationContext } from '~/util/Notification';
 import MobileNavbar from '~/components/rgbirdflop/MobileNavbar';
 import { donateLink } from '~/components/Elements/Nav';
@@ -59,8 +54,6 @@ export const rgbStoreContext =
 export const showAllGradientsContext = createContextId<Signal<boolean>>(
   'showallgradients-context'
 );
-
-export const AD_VARIANT_STORAGE_KEY = 'rgb-ad-variant';
 
 export default component$(
   ({
@@ -89,13 +82,6 @@ export default component$(
 
     const rgbStore = useContext(rgbStoreContext);
     const openItems = useContext(openItemsContext);
-
-    // Google ads outside the EEA/UK/Switzerland (no consent popup needed),
-    // Birdflop's own hosting ads everywhere else.
-    const region = useRegion().value;
-    const adVariant = useSignal<AdVariantKey | null>(null);
-    const showGoogleAd = (position: keyof typeof ADSENSE_SLOTS) =>
-      region.adsenseAllowed && !!ADSENSE_SLOTS[position];
 
     useTask$(({ track }) => {
       if (isBrowser) setCookies('rgb', rgbStore);
@@ -159,26 +145,6 @@ export default component$(
         requestAnimationFrame(tick);
       };
       tick();
-    });
-
-    // Pick a sticky Birdflop ad variant per visitor
-    // oxlint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(() => {
-      try {
-        const stored = localStorage.getItem(
-          AD_VARIANT_STORAGE_KEY
-        ) as AdVariantKey | null;
-        if (stored && AD_VARIANTS[stored]) {
-          adVariant.value = stored;
-          return;
-        }
-        const keys = Object.keys(AD_VARIANTS) as AdVariantKey[];
-        const chosen = keys[Math.floor(Math.random() * keys.length)];
-        adVariant.value = chosen;
-        localStorage.setItem(AD_VARIANT_STORAGE_KEY, chosen);
-      } catch (err) {
-        console.warn('Ad variant selection failed', err);
-      }
     });
 
     // Flopbird guide
@@ -261,13 +227,7 @@ export default component$(
 
     return (
       <section class="relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
-        {showGoogleAd('Left') ? (
-          <GoogleAd position="Left" />
-        ) : (
-          adVariant.value && (
-            <HostingAd variant={adVariant.value} position="Left" />
-          )
-        )}
+        <AdSlot position="Left" />
         <div class="min-h-15 max-w-6xl">
           <div class="flex items-start gap-2">
             <div class="flex flex-1 flex-col gap-1">
@@ -473,20 +433,10 @@ export default component$(
                   <Decode hidden={!openItems.value.includes('decode')} />
                 </div>
                 <Slot name="column2" />
-                {showGoogleAd('Horizontal') ? (
-                  <GoogleAd
-                    position="Horizontal"
-                    class="flex md:col-span-2 2xl:hidden"
-                  />
-                ) : (
-                  adVariant.value && (
-                    <HostingAd
-                      variant={adVariant.value}
-                      position="Horizontal"
-                      class="flex md:col-span-2 2xl:hidden"
-                    />
-                  )
-                )}
+                <AdSlot
+                  position="Horizontal"
+                  class="flex md:col-span-2 2xl:hidden"
+                />
               </div>
             </div>
 
@@ -526,13 +476,7 @@ export default component$(
             </p>
           </div>
         </div>
-        {showGoogleAd('Right') ? (
-          <GoogleAd position="Right" />
-        ) : (
-          adVariant.value && (
-            <HostingAd variant={adVariant.value} position="Right" />
-          )
-        )}
+        <AdSlot position="Right" />
       </section>
     );
   }
