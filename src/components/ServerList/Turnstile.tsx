@@ -42,7 +42,7 @@ export default component$<TurnstileProps>(({ sitekey, token, resetKey }) => {
   const containerRef = useSignal<HTMLDivElement>();
   const widgetId = useSignal<string>();
 
-  // eslint-disable-next-line qwik/no-use-visible-task
+  // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$((ctx) => {
     if (!sitekey || !containerRef.value) return;
 
@@ -80,7 +80,7 @@ export default component$<TurnstileProps>(({ sitekey, token, resetKey }) => {
     });
   });
 
-  // eslint-disable-next-line qwik/no-use-visible-task
+  // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track }) => {
     // Skip the initial run; only explicit bumps reset the widget.
     if (!track(() => resetKey?.value)) return;

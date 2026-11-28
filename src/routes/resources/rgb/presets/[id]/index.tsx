@@ -147,12 +147,12 @@ export default component$(() => {
   });
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <Save size={32} />
         {t('nav.resources.hexGradientPresets.title@@RGBirdflop Presets')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+      <p class="page-intro">
         {t(
           'nav.resources.hexGradientPresets.description@@Here you can find and save, copy, or directly use presets for use on RGBirdflop.'
         )}
@@ -354,7 +354,7 @@ export default component$(() => {
       </div>
       <div class="mt-6 flex flex-col gap-4">
         <div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+          <h3 class="section-title">
             {t('rgb.presets.preview@@Preset Preview')}
           </h3>
           <Input noLabel>
@@ -366,7 +366,7 @@ export default component$(() => {
           </Input>
         </div>
 
-        <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+        <h3 class="section-title">
           {t('rgb.presets.presetData@@Preset Data')}
         </h3>
         <div class="lum-card lum-grad-bg-gray-800 font-bold text-white!">
@@ -407,9 +407,7 @@ export default component$(() => {
         {(isAdmin ||
           (isOwner && (presetInfo.pending || presetInfo.saves < 1))) && (
           <div class="lum-card lum-grad-bg-red/20">
-            <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-              Manage Preset
-            </h3>
+            <h3 class="section-title">Manage Preset</h3>
             {isOwner && (
               <p class="mb-2">
                 You are the owner of this preset.

@@ -60,7 +60,7 @@ export default component$(() => {
   if (!loggedIn) return null;
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
+    <section class="page-container">
       <UsersPublicPresets
         userInfo={userInfo}
         userPresets={userPresets}

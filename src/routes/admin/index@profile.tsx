@@ -346,13 +346,11 @@ export default component$(() => {
 
   return (
     <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+      <h1 class="page-title">
         <AppWindow size={32} />
         Admin Panel
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
-        Manage backend tasks and data for Birdflop.
-      </p>
+      <p class="page-intro">Manage backend tasks and data for Birdflop.</p>
       <div class="grid gap-1 sm:grid-cols-2">
         <div class="lum-card">
           <h2 class="text-xl!">Vector Backfill</h2>

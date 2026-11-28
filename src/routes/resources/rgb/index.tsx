@@ -111,10 +111,7 @@ export default component$(() => {
 
   return (
     <RGBirdflop errors={errors} output={generateOutput(rgbStore)}>
-      <h1
-        class="my-2 flex items-center gap-3 text-2xl font-extrabold"
-        q:slot="header"
-      >
+      <h1 class="page-title" q:slot="header">
         <Palette size={32} />
         {t('nav.resources.hexGradient.title@@RGBirdflop')}
       </h1>

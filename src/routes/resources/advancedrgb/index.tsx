@@ -80,10 +80,7 @@ export default component$(() => {
       output={generateAdvancedOutput(rgbSegments.value, rgbStore)}
       errors={[...rgbErrors, ...segmentsErrors]}
     >
-      <h1
-        class="my-2 flex items-center gap-3 text-2xl font-extrabold"
-        q:slot="header"
-      >
+      <h1 class="page-title" q:slot="header">
         <TestTube2 size={32} />
         {t('nav.resources.hexGradient.advanced.title@@RGBirdflop Advanced')}
         <span class="lum-grad-bg-blue/50 rounded-lum-1 self-center px-2 py-1 text-xs">

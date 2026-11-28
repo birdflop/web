@@ -69,8 +69,8 @@ export default component$(() => {
   });
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         {userInfo.image && (
           <img
             src={userInfo.image}

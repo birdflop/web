@@ -156,12 +156,12 @@ export default component$(() => {
   });
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <GalleryHorizontalEnd size={32} />
         {t('nav.resources.animatedTextures.title@@Animated Textures')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+      <p class="page-intro">
         {t(
           'nav.resources.animatedTextures.description@@Easily create textures from GIFs and Discord emojis etc. for use in Minecraft chat with sprites or any resource pack animation.'
         )}

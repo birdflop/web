@@ -1,4 +1,4 @@
-import { component$ } from '@qwik.dev/core';
+import { component$, Slot } from '@qwik.dev/core';
 import {
   routeLoader$,
   Link,
@@ -25,9 +25,9 @@ import { getDB, servers, serverVotes, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
 import {
-  DEFAULT_JAVA_PORT,
-  DEFAULT_BEDROCK_PORT,
-} from '~/util/serverlist/constants';
+  formatBedrockAddress,
+  formatJavaAddress,
+} from '~/util/serverlist/validation';
 import {
   birdflopCheckIsStale,
   refreshBirdflopHosted,
@@ -110,6 +110,18 @@ export const useServer = routeLoader$(async (event) => {
   };
 });
 
+const StatRow = component$<{ label: string; value: string }>(
+  ({ label, value }) => (
+    <div class="serverlist-stat-row">
+      <span class="serverlist-stat-label">
+        <Slot />
+        {label}
+      </span>
+      <span class="truncate font-bold">{value}</span>
+    </div>
+  )
+);
+
 const ConnectRow = component$<{
   label: string;
   address: string;
@@ -136,20 +148,13 @@ export default component$(() => {
   const canManage =
     isAdminSig.value ||
     (!!session.value?.user?.id && session.value.user.id === s.ownerId);
-  const javaAddr = s.javaHost
-    ? `${s.javaHost}${s.javaPort && s.javaPort !== DEFAULT_JAVA_PORT ? `:${s.javaPort}` : ''}`
-    : null;
-  const bedrockAddr = s.bedrockHost
-    ? `${s.bedrockHost}${s.bedrockPort && s.bedrockPort !== DEFAULT_BEDROCK_PORT ? `:${s.bedrockPort}` : ''}`
-    : null;
+  const javaAddr = formatJavaAddress(s);
+  const bedrockAddr = formatBedrockAddress(s);
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
+    <section class="page-container">
       <div class="mb-2 flex items-center justify-between">
-        <Link
-          href="/serverlist"
-          class="text-lum-text-secondary hover:text-lum-accent inline-flex items-center gap-1 text-sm"
-        >
+        <Link href="/serverlist" class="serverlist-back-link">
           <ArrowLeft size={16} />
           Back to server list
         </Link>
@@ -171,20 +176,18 @@ export default component$(() => {
           owner: data.owner,
         }}
         status={data.status}
+        showMotd={false}
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">
         <div class="flex flex-col gap-4 md:col-span-2">
           {data.status?.motd && (
-            <div
-              class="rounded-lum-2 border border-white/10 p-3 text-base sm:text-lg"
-              style={{ background: 'rgba(0,0,0,0.45)' }}
-            >
+            <div class="serverlist-motd">
               <MotdText text={data.status.motd.raw} />
             </div>
           )}
           <div class="lum-card">
-            <h2 class="flex items-center gap-2 text-lg font-bold">
+            <h2 class="serverlist-panel-heading">
               <Info size={20} />
               About
             </h2>
@@ -195,7 +198,7 @@ export default component$(() => {
           </div>
 
           <div class="lum-card gap-2">
-            <h2 class="flex items-center gap-2 text-lg font-bold">
+            <h2 class="serverlist-panel-heading">
               <ServerIcon size={20} />
               Connect
             </h2>
@@ -219,7 +222,7 @@ export default component$(() => {
                 href={s.website}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                class="lum-btn lum-bg-lum-input-bg/40"
+                class="serverlist-link-btn"
               >
                 <Globe size={18} />
                 Website
@@ -230,7 +233,7 @@ export default component$(() => {
                 href={s.discord}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                class="lum-btn lum-bg-lum-input-bg/40"
+                class="serverlist-link-btn"
               >
                 <SiDiscord class="fill-current" size={18} />
                 Discord
@@ -238,7 +241,7 @@ export default component$(() => {
             )}
             <Link
               href={`/resources/rgb?s=${s.slug}`}
-              class="lum-btn lum-bg-lum-input-bg/40"
+              class="serverlist-link-btn"
             >
               <Palette size={18} />
               RGB Gradient
@@ -253,35 +256,27 @@ export default component$(() => {
             monthlyVotes={data.monthlyVotes}
           />
           <div class="lum-card gap-2 text-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-lum-text-secondary flex items-center gap-1.5">
-                <Calendar size={16} />
-                Votes this month
-              </span>
-              <span class="font-bold">
-                {data.monthlyVotes.toLocaleString()}
-              </span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-lum-text-secondary flex items-center gap-1.5">
-                <Trophy size={16} />
-                All-time votes
-              </span>
-              <span class="font-bold">{data.totalVotes.toLocaleString()}</span>
-            </div>
+            <StatRow
+              label="Votes this month"
+              value={data.monthlyVotes.toLocaleString()}
+            >
+              <Calendar size={16} />
+            </StatRow>
+            <StatRow
+              label="All-time votes"
+              value={data.totalVotes.toLocaleString()}
+            >
+              <Trophy size={16} />
+            </StatRow>
             {data.owner?.name && (
-              <div class="flex items-center justify-between">
-                <span class="text-lum-text-secondary flex items-center gap-1.5">
-                  <User size={16} />
-                  Owner
-                </span>
-                <span class="ml-2 truncate font-bold">{data.owner.name}</span>
-              </div>
+              <StatRow label="Owner" value={data.owner.name}>
+                <User size={16} />
+              </StatRow>
             )}
           </div>
           {data.plugins.length > 0 && (
             <div class="lum-card gap-3">
-              <h2 class="flex items-center gap-2 text-lg font-bold">
+              <h2 class="serverlist-panel-heading">
                 <Blocks size={20} /> Plugins ({data.plugins.length})
               </h2>
               {/* p-1/-m-1 leaves room for the hover scale so it isn't clipped */}

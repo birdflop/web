@@ -183,12 +183,12 @@ export default component$(() => {
     Backgrounds[Math.floor(Math.random() * Backgrounds.length)];
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <MessageSquare size={32} />
         {t('motd.title@@MOTD Designer')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-6 border-b pb-4">
+      <p class="page-intro mb-6">
         {t(
           "motd.description@@Design your server's message of the day with colors, formatting, and a favicon, then copy it straight into server.properties."
         )}

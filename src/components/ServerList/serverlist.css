@@ -1,3 +1,57 @@
+/* Shared by the list, detail, submit and edit pages */
+
+@utility serverlist-back-link {
+  @apply text-lum-text-secondary hover:text-lum-accent inline-flex items-center gap-1 text-sm;
+}
+
+/* Heading at the top of a lum-card panel (About, Connect, Vote, form sections) */
+@utility serverlist-panel-heading {
+  @apply flex items-center gap-2 text-lg font-bold;
+}
+
+/* Small action buttons (report, delete, verify, ...) */
+@utility serverlist-action-btn {
+  @apply lum-btn lum-btn-p-1 text-xs sm:text-sm;
+}
+
+/* Detail page */
+
+@utility serverlist-link-btn {
+  @apply lum-btn lum-bg-lum-input-bg/40;
+}
+
+@utility serverlist-stat-row {
+  @apply flex items-center justify-between gap-2;
+}
+
+@utility serverlist-stat-label {
+  @apply text-lum-text-secondary flex items-center gap-1.5;
+}
+
+@utility serverlist-stat-tile {
+  @apply lum-bg-lum-input-bg/30 rounded-lum-1 flex flex-col gap-1 p-2.5;
+}
+
+@utility serverlist-vote-done {
+  @apply lum-bg-green/20 rounded-lum-1 flex flex-col gap-3 p-3;
+}
+
+@utility serverlist-vote-countdown {
+  @apply font-mono text-2xl font-bold tabular-nums;
+}
+
+@utility serverlist-vote-unit {
+  @apply text-lum-text-secondary mr-1.5 ml-0.5 text-sm font-normal last:mr-0;
+}
+
+@utility serverlist-vote-progress {
+  @apply bg-lum-input-bg/40 h-1.5 overflow-hidden rounded-full;
+}
+
+@utility serverlist-motd {
+  @apply motd-box rounded-lum-2 p-3 text-base sm:text-lg;
+}
+
 /* Filter bar */
 
 @utility serverlist-filters {
@@ -98,7 +152,7 @@
 }
 
 @utility server-card-motd {
-  @apply rounded-lum-2 pointer-events-none relative order-first mt-2 max-h-15 max-w-full shrink-0 self-start overflow-hidden border border-white/10 bg-black/45 px-2 py-1 text-xs whitespace-pre lg:order-none lg:mt-0 lg:ml-auto lg:self-auto;
+  @apply rounded-lum-2 motd-box pointer-events-none relative order-first mt-2 max-h-15 max-w-full shrink-0 self-start overflow-hidden px-2 py-1 text-xs whitespace-pre lg:order-none lg:mt-0 lg:ml-auto lg:self-auto;
 }
 
 @utility server-card-banner-image {

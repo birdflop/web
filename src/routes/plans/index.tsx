@@ -86,16 +86,16 @@ export default component$(() => {
   return (
     <>
       <section
-        class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20"
+        class="page-container"
         style={{
           '--lum-border-radius': '1.5rem',
         }}
       >
-        <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+        <h1 class="page-title">
           <ShoppingCart size={32} />
           Order your new server
         </h1>
-        <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+        <p class="page-intro">
           Birdflop is a registered 501(c)(3) nonprofit Minecraft host aiming to
           provide affordable and accessible hosting and resources. Check out our
           plans starting at $1.48/GB RAM for some of the industry\'s fastest and
@@ -156,9 +156,7 @@ export default component$(() => {
                       <strong>${plan.$PerGBReimbursed}/GB RAM</strong> after
                       reimbursements.
                     </span>
-                    <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                      {planName}
-                    </span>
+                    <span class="section-title">{planName}</span>
                     <span class="text-lum-text-secondary">
                       {ramOptions[0]} - {ramOptions[ramOptions.length - 1]} GB
                       plans
@@ -189,9 +187,7 @@ export default component$(() => {
                   href="https://client.birdflop.com/order/main/packages/discord/?group_id=12"
                   target="_blank"
                 >
-                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                    Discord Bot Hosting*
-                  </span>
+                  <span class="section-title">Discord Bot Hosting*</span>
                   <span class="text-lum-text-secondary">$3/mo - 1GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -204,9 +200,7 @@ export default component$(() => {
                   href="https://client.birdflop.com/order/config/index/us-premium/?group_id=8&pricing_id=15"
                   target="_blank"
                 >
-                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                    US Dev/Hub*
-                  </span>
+                  <span class="section-title">US Dev/Hub*</span>
                   <span class="text-lum-text-secondary">$6/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>US East (NYC / Ashburn VA)</li>
@@ -219,9 +213,7 @@ export default component$(() => {
                   href="https://client.birdflop.com/order/config/index/us-premium/?group_id=8&pricing_id=7"
                   target="_blank"
                 >
-                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                    US Proxy*
-                  </span>
+                  <span class="section-title">US Proxy*</span>
                   <span class="text-lum-text-secondary">$6/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>US East (NYC / Ashburn VA)</li>
@@ -234,9 +226,7 @@ export default component$(() => {
                   href="https://client.birdflop.com/order/config/index/eu-premium/?group_id=11&pricing_id=16"
                   target="_blank"
                 >
-                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                    EU Dev/Hub*
-                  </span>
+                  <span class="section-title">EU Dev/Hub*</span>
                   <span class="text-lum-text-secondary">$4/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -249,9 +239,7 @@ export default component$(() => {
                   href="https://client.birdflop.com/order/config/index/eu-premium/?group_id=11&pricing_id=14"
                   target="_blank"
                 >
-                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                    EU Proxy*
-                  </span>
+                  <span class="section-title">EU Proxy*</span>
                   <span class="text-lum-text-secondary">$4/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -296,9 +284,7 @@ export default component$(() => {
                         data-umami-event-plan={plansStore.plan}
                         data-umami-event-amount={gb}
                       >
-                        <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                          {gb} GB
-                        </span>
+                        <span class="section-title">{gb} GB</span>
                         <span class="text-lum-text-secondary">
                           {`~$${(Number(gb) * plans[plansStore.plan].$PerGBReimbursed).toFixed(2)}/mo after reimbursements.\nCapped at $${Number(gb) * plans[plansStore.plan].$PerGB}/mo.`}
                         </span>
@@ -316,9 +302,7 @@ export default component$(() => {
             >
               <Package size={72} class="flex sm:mx-5" />
               <div class="flex-1">
-                <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                  Order Summary
-                </h3>
+                <h3 class="section-title">Order Summary</h3>
                 <p class="text-lum-text-secondary">
                   {plansStore.plan} {plansStore.gb} GB
                   <br />

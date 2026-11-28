@@ -104,7 +104,7 @@ export default component$<ServerControlsProps>(
             <>
               <Link
                 href={`/serverlist/${slug}/edit`}
-                class="lum-btn lum-btn-p-1 lum-bg-lum-input-bg/40 text-xs sm:text-sm"
+                class="serverlist-action-btn lum-bg-lum-input-bg/40"
               >
                 <Pencil size={14} />
                 Edit
@@ -115,7 +115,7 @@ export default component$<ServerControlsProps>(
                     Delete this listing?
                   </span>
                   <button
-                    class="lum-btn lum-bg-red/40 hover:lum-bg-red/60 lum-btn-p-1 text-xs sm:text-sm"
+                    class="serverlist-action-btn lum-bg-red/40 hover:lum-bg-red/60"
                     disabled={deleting.value}
                     onClick$={confirmDelete}
                   >
@@ -123,7 +123,7 @@ export default component$<ServerControlsProps>(
                     {deleting.value ? 'Deleting…' : 'Confirm'}
                   </button>
                   <button
-                    class="lum-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40 lum-btn-p-1 text-xs sm:text-sm"
+                    class="serverlist-action-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40"
                     onClick$={() => (confirmingDelete.value = false)}
                   >
                     <X size={14} />
@@ -132,7 +132,7 @@ export default component$<ServerControlsProps>(
                 </div>
               ) : (
                 <button
-                  class="lum-btn lum-bg-red/30 hover:lum-bg-red/50 lum-btn-p-1 text-xs sm:text-sm"
+                  class="serverlist-action-btn lum-bg-red/30 hover:lum-bg-red/50"
                   onClick$={() => (confirmingDelete.value = true)}
                 >
                   <Trash2 size={14} />
@@ -144,7 +144,7 @@ export default component$<ServerControlsProps>(
           {isAdmin && (
             <button
               class={{
-                'lum-btn lum-btn-p-1 text-xs sm:text-sm': true,
+                'serverlist-action-btn': true,
                 'lum-bg-sky-500/20 hover:lum-bg-sky-500/40 text-sky-400':
                   !isVerified.value,
                 'lum-bg-gray-500/20 hover:lum-bg-gray-500/40 text-gray-400':
@@ -158,7 +158,7 @@ export default component$<ServerControlsProps>(
           )}
           {!canManage && (
             <button
-              class="lum-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40 lum-btn-p-1 text-lum-text-secondary text-xs sm:text-sm"
+              class="serverlist-action-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40 text-lum-text-secondary"
               onClick$={() => modalRef.value?.showModal()}
             >
               <Flag size={14} />
@@ -207,13 +207,13 @@ export default component$<ServerControlsProps>(
 
             <div class="border-lum-border/10 flex justify-end gap-2 border-t pt-3">
               <button
-                class="lum-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40 lum-btn-p-1 text-xs sm:text-sm"
+                class="serverlist-action-btn lum-bg-transparent hover:lum-bg-lum-input-bg/40"
                 onClick$={() => modalRef.value?.close()}
               >
                 Cancel
               </button>
               <button
-                class="lum-btn lum-bg-red/40 hover:lum-bg-red/60 lum-btn-p-1 text-xs sm:text-sm"
+                class="serverlist-action-btn lum-bg-red/40 hover:lum-bg-red/60"
                 onClick$={submitReport}
               >
                 <Flag size={14} />

@@ -23,8 +23,7 @@ export const MotdPreviewCard = component$<MotdPreviewCardProps>(
   }) => {
     return (
       <div
-        class={`flex items-start gap-2 border border-white/10 p-1 text-base sm:text-lg ${className}`}
-        style={{ background: 'rgba(0,0,0,0.45)' }}
+        class={`motd-box flex items-start gap-2 p-1 text-base sm:text-lg ${className}`}
       >
         <img
           src={icon?.trim() || ImgIconBg}

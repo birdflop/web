@@ -29,6 +29,7 @@ import {
   type Server,
   type StoredServerStatus,
 } from '~/util/db';
+import { DEFAULT_BEDROCK_PORT, DEFAULT_JAVA_PORT } from './constants';
 
 export type { ServerMotd, ServerStatus };
 
@@ -46,7 +47,10 @@ export const STATUS_CACHE_MAX_ENTRIES = 256;
 
 const BEDROCK_API = 'https://api.mcstatus.io/v2/status/bedrock/';
 
-const DEFAULT_PORT: Record<Edition, number> = { java: 25565, bedrock: 19132 };
+const DEFAULT_PORT: Record<Edition, number> = {
+  java: DEFAULT_JAVA_PORT,
+  bedrock: DEFAULT_BEDROCK_PORT,
+};
 
 // ---------- Live ping ----------
 

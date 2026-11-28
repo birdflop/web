@@ -55,12 +55,12 @@ export default component$(() => {
   const CurrentSoftware = softwareOptions[store.software];
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <MemoryStick size={32} />
         {t('hardware.title@@RAM & Hardware Planner')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-6 border-b pb-4">
+      <p class="page-intro mb-6">
         {t(
           'hardware.description@@Estimate how much RAM and what kind of CPU your Minecraft server needs based on players, distances and plugins.'
         )}

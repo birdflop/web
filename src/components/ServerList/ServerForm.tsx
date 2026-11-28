@@ -45,6 +45,8 @@ import {
   SERVER_TAGS,
   LIMITS,
   DEFAULT_JAVA_PORT,
+  EDITION_LABELS,
+  SERVER_EDITIONS,
   DEFAULT_BEDROCK_PORT,
   DEFAULT_VOTIFIER_PORT,
 } from '~/util/serverlist/constants';
@@ -73,7 +75,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
   const selectedPresetIndex = useSignal<string>('');
   const testingVotifier = useSignal(false);
 
-  // eslint-disable-next-line qwik/no-use-visible-task
+  // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(() => {
     try {
       const rawOptions: Array<{ name: string; preset: rgbPreset }> = [];
@@ -244,7 +246,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
     <div class="grid gap-4 sm:grid-cols-2">
       {/* Basics */}
       <div class="lum-card gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Info size={20} />
           Basics
         </h2>
@@ -292,7 +294,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
       {/* Presentation */}
       <div class="lum-card gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Image size={20} />
           Presentation
         </h2>
@@ -354,7 +356,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
       {/* Connection */}
       <div class="lum-card gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Wifi size={20} />
           Connection
         </h2>
@@ -366,11 +368,10 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
               class={{ 'lum-bg-lum-input-bg/40': true }}
               value={form.edition}
               onChange$={(e, el) => (form.edition = el.value)}
-              values={[
-                { name: 'Java', value: 'java' },
-                { name: 'Bedrock', value: 'bedrock' },
-                { name: 'Java & Bedrock', value: 'both' },
-              ]}
+              values={SERVER_EDITIONS.map((value) => ({
+                name: EDITION_LABELS[value],
+                value,
+              }))}
             />
           </Label>
           <Label for="min-version" label="Version">
@@ -463,7 +464,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
       {/* Votifier */}
       <div class="lum-card gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Zap size={20} />
           Votifier
           <span class="text-lum-text-secondary text-sm font-normal">
@@ -555,7 +556,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
       {/* RGBirdflop Preset */}
       <div class="lum-card gap-3">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Palette size={20} />
           RGBirdflop Preset
           <span class="text-lum-text-secondary text-sm font-normal">
@@ -700,7 +701,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
       {mode === 'edit' && (
         <div class="lum-card gap-3">
-          <h2 class="flex items-center gap-2 text-lg font-bold">
+          <h2 class="serverlist-panel-heading">
             <Blocks size={20} />
             Plugins
           </h2>

@@ -1,4 +1,4 @@
-import { component$ } from '@qwik.dev/core';
+import { component$, Slot } from '@qwik.dev/core';
 import { Link } from '@qwik.dev/router';
 import { Hoverable } from '@luminescent/ui-qwik';
 
@@ -26,294 +26,224 @@ import Zap from 'lucide-icons-qwik/icons/Zap';
 import { inlineTranslate } from 'qwik-speak';
 import { defaultDescription, generateHead } from '~/root';
 
+// Full class names so Tailwind can see them.
+const cardColors = {
+  blue: { hover: 'hover:lum-bg-blue', glow: 'bg-blue/30' },
+  cyan: { hover: 'hover:lum-bg-cyan', glow: 'bg-cyan/30' },
+  green: { hover: 'hover:lum-bg-green', glow: 'bg-green/30' },
+  lime: { hover: 'hover:lum-bg-lime', glow: 'bg-lime/30' },
+  orange: { hover: 'hover:lum-bg-orange', glow: 'bg-orange/30' },
+  purple: { hover: 'hover:lum-bg-purple', glow: 'bg-purple/30' },
+  red: { hover: 'hover:lum-bg-red', glow: 'bg-red/30' },
+  violet: { hover: 'hover:lum-bg-violet', glow: 'bg-violet/30' },
+  yellow: { hover: 'hover:lum-bg-yellow', glow: 'bg-yellow/30' },
+} as const;
+
+const ResourceCard = component$<{
+  href: string;
+  color: keyof typeof cardColors;
+  title: string;
+  description: string;
+}>(({ href, color, title, description }) => (
+  <Link
+    class={`resource-card ${cardColors[color].hover}`}
+    onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
+    onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+    href={href}
+  >
+    <div class="card-glow-wrap">
+      <div class={`card-glow ${cardColors[color].glow}`} />
+    </div>
+    <h3 class="section-title">
+      <Slot />
+      {title}
+    </h3>
+    <p class="text-lum-text-secondary">{description}</p>
+  </Link>
+));
+
 export default component$(() => {
   const t = inlineTranslate();
 
   return (
     <section
-      class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20"
+      class="page-container"
       style={{
         '--lum-border-radius': '1.2rem',
       }}
     >
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+      <h1 class="page-title">
         <Box size={32} />
         {t('nav.resources.title@@Resources')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-8 border-b pb-4">
+      <p class="page-intro mb-8">
         {t(
           "nav.resources.description@@Here you can find all of Birdflop's public resources."
         )}
       </p>
 
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Palette size={30} />
         {t('nav.resources.gradientTools.title@@Gradient Tools')}
       </h2>
-      <p class="text-lum-text-secondary mt-1 mb-4">
+      <p class="section-intro">
         {t(
           'nav.resources.gradientTools.description@@Tools to help you create gradient text in Minecraft.'
         )}
       </p>
       <div class="flex flex-wrap gap-2 *:flex-1">
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-red relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+        <ResourceCard
           href="/resources/rgb"
+          color="red"
+          title={t('nav.resources.hexGradient.title@@RGBirdflop')}
+          description={t(
+            'nav.resources.hexGradient.description@@Hex gradient text generator, Powered by Birdflop, a 501(c)(3) nonprofit Minecraft host.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-red/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Palette size={30} />
-            {t('nav.resources.hexGradient.title@@RGBirdflop')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.hexGradient.description@@Hex gradient text generator, Powered by Birdflop, a 501(c)(3) nonprofit Minecraft host.'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-blue relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Palette size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/animtab"
+          color="blue"
+          title={t('nav.resources.animatedTAB.title@@Animated TAB')}
+          description={t(
+            'nav.resources.animatedTAB.description@@TAB plugin gradient animation creator'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-blue/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Rainbow size={30} />
-            {t('nav.resources.animatedTAB.title@@Animated TAB')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.animatedTAB.description@@TAB plugin gradient animation creator'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-green relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Rainbow size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/rgb/presets"
+          color="green"
+          title={t(
+            'nav.resources.hexGradientPresets.title@@RGBirdflop Presets'
+          )}
+          description={t(
+            'nav.resources.hexGradientPresets.description@@Here you can find and save, copy, or directly use presets for use on RGBirdflop.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-green/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Save size={30} />
-            {t('nav.resources.hexGradientPresets.title@@RGBirdflop Presets')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.hexGradientPresets.description@@Here you can find and save, copy, or directly use presets for use on RGBirdflop.'
-            )}
-          </p>
-        </Link>
+          <Save size={30} />
+        </ResourceCard>
       </div>
       <hr />
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Server size={30} />
         {t('nav.resources.serverTools.title@@Server Tools')}
       </h2>
-      <p class="text-lum-text-secondary mt-1 mb-4">
+      <p class="section-intro">
         {t(
           'nav.resources.serverTools.description@@Tools to help configure and setup minecraft servers.'
         )}
       </p>
       <div class="flex flex-wrap gap-2 *:min-w-1/4 *:flex-1">
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-yellow relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+        <ResourceCard
           href="/resources/analyze"
+          color="yellow"
+          title={t('nav.resources.analyze.title@@Analyze')}
+          description={t(
+            'nav.resources.analyze.description@@Analyze a Spark Profile or Paper Timings and get possible optimizations'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-yellow/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Zap size={30} />
-            {t('nav.resources.analyze.title@@Analyze')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.analyze.description@@Analyze a Spark Profile or Paper Timings and get possible optimizations'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-cyan relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Zap size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/status"
+          color="cyan"
+          title={t('nav.resources.status.title@@Server Status Checker')}
+          description={t(
+            'nav.resources.status.description@@Ping any Java or Bedrock server to view live status, version, players, and 1.16+ RGB hex MOTDs.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-cyan/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Server size={30} />
-            {t('nav.resources.status.title@@Server Status Checker')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.status.description@@Ping any Java or Bedrock server to view live status, version, players, and 1.16+ RGB hex MOTDs.'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-orange relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Server size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/flags"
+          color="orange"
+          title={t('nav.resources.flags.title@@Flags Generator')}
+          description={t(
+            'nav.resources.flags.description@@A simple script generator to start your Minecraft servers with optimal flags'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-orange/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Flag size={30} />
-            {t('nav.resources.flags.title@@Flags Generator')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.flags.description@@A simple script generator to start your Minecraft servers with optimal flags'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-violet relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Flag size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/plugins"
+          color="violet"
+          title={t('nav.resources.plugins.title@@Plugin Updates')}
+          description={t(
+            'nav.resources.plugins.description@@Keep track of plugin updates without checking every plugin page for updates.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-violet/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Blocks size={30} />
-            {t('nav.resources.plugins.title@@Plugin Updates')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.plugins.description@@Keep track of plugin updates without checking every plugin page for updates.'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-green relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Blocks size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/hardware"
+          color="green"
+          title={t('nav.resources.hardware.title@@RAM & Hardware Planner')}
+          description={t(
+            'nav.resources.hardware.description@@Estimate the RAM, CPU and storage your server needs from players, distances and plugins.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-green/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <MemoryStick size={30} />
-            {t('nav.resources.hardware.title@@RAM & Hardware Planner')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.hardware.description@@Estimate the RAM, CPU and storage your server needs from players, distances and plugins.'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-blue relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <MemoryStick size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/motd"
+          color="blue"
+          title={t('nav.resources.motd.title@@MOTD Designer')}
+          description={t(
+            'nav.resources.motd.description@@Design your server list MOTD with colors, formatting and a favicon, then export to server.properties.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-blue/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <MessageSquare size={30} />
-            {t('nav.resources.motd.title@@MOTD Designer')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.motd.description@@Design your server list MOTD with colors, formatting and a favicon, then export to server.properties.'
-            )}
-          </p>
-        </Link>
+          <MessageSquare size={30} />
+        </ResourceCard>
       </div>
       <hr />
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Wrench size={30} />
         {t('nav.resources.miscellaneousTools.title@@Miscellaneous Tools')}
       </h2>
-      <p class="text-lum-text-secondary mt-1 mb-4">
+      <p class="section-intro">
         {t(
           'nav.resources.miscellaneousTools.description@@Miscellaneous tools to help with random miscellaneous things.'
         )}
       </p>
       <div class="mb-2 flex flex-wrap gap-2 *:flex-1">
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-purple relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+        <ResourceCard
           href="/resources/banner"
+          color="purple"
+          title={t('nav.resources.banner.title@@Banner Generator')}
+          description={t(
+            'nav.resources.banner.description@@Easily generate banner designs for Minecraft.'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-purple/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Presentation size={30} />
-            {t('nav.resources.banner.title@@Banner Generator')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.banner.description@@Easily generate banner designs for Minecraft.'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-cyan relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <Presentation size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/animtexture"
+          color="cyan"
+          title={t('nav.resources.animatedTextures.title@@Animated Textures')}
+          description={t(
+            'nav.resources.animatedTextures.description@@Easily merge textures for resource pack animations'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-cyan/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <GalleryHorizontalEnd size={30} />
-            {t('nav.resources.animatedTextures.title@@Animated Textures')}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.animatedTextures.description@@Easily merge textures for resource pack animations'
-            )}
-          </p>
-        </Link>
-        <Link
-          class="lum-card lum-grad-bg-lum-card-bg/30 hover:lum-bg-lime relative transition-all duration-200!"
-          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+          <GalleryHorizontalEnd size={30} />
+        </ResourceCard>
+        <ResourceCard
           href="/resources/animpreview"
+          color="lime"
+          title={t(
+            'nav.resources.tabAnimationPreview.title@@TAB Animation Preview'
+          )}
+          description={t(
+            'nav.resources.tabAnimationPreview.description@@Preview TAB Animations without the need to put them in-game'
+          )}
         >
-          <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
-            <div class="bg-lime/30 absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl" />
-          </div>
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-            <Eye size={30} />
-            {t(
-              'nav.resources.tabAnimationPreview.title@@TAB Animation Preview'
-            )}
-          </h3>
-          <p class="text-lum-text-secondary">
-            {t(
-              'nav.resources.tabAnimationPreview.description@@Preview TAB Animations without the need to put them in-game'
-            )}
-          </p>
-        </Link>
+          <Eye size={30} />
+        </ResourceCard>
       </div>
       <hr />
 
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Bot size={30} />
         Botflop
       </h2>
@@ -390,7 +320,7 @@ export default component$(() => {
 
       <hr />
 
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Binary size={30} />
         Binflop
       </h2>
@@ -424,7 +354,7 @@ export default component$(() => {
 
       <hr />
 
-      <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+      <h2 class="section-title">
         <Bot size={30} />
         BirdTickets
       </h2>

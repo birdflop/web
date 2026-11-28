@@ -121,7 +121,7 @@ export default component$(
       <>
         {userPresets.length > 0 && (
           <div class="mt-4">
-            <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+            <h2 class="section-title">
               <Save size={30} />
               <span class="flex-1">
                 {userInfo?.name || 'User'}'s Public RGBirdflop Presets

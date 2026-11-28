@@ -299,8 +299,8 @@ export default component$(() => {
   });
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <span class="flex flex-1 items-center gap-3">
           <Save size={32} />
           {t('nav.resources.hexGradientPresets.title@@RGBirdflop Presets')}
@@ -310,7 +310,7 @@ export default component$(() => {
           {t('rgb.presets.publish@@Publish your own preset')}
         </a>
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+      <p class="page-intro">
         {t(
           'nav.resources.hexGradientPresets.description@@Here you can find and save, copy, or directly use presets for use on RGBirdflop.'
         )}
