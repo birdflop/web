@@ -63,8 +63,8 @@ Our privacy policy does not apply to, and we are not responsible for, third part
 
 To help fund our nonprofit services, some pages (such as our RGB gradient tools) show advertisements.
 
-- **Google AdSense:** For visitors outside the European Economic Area, the United Kingdom and Switzerland, we show ads served by Google AdSense. Google and its partners use cookies and similar technologies to serve ads based on your visits to this and other websites, and to measure ad performance. You can learn more in [How Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites).
-- **Visitors in the EEA, UK and Switzerland:** We do not load Google AdSense for visitors in these regions. Instead, we show ads for Birdflop's own hosting services, which are served by us and do not use third-party advertising cookies.
+- **Google AdSense:** For visitors outside the European Economic Area, the United Kingdom, Switzerland and nearby territories with similar privacy laws, we show ads served by Google AdSense. Google and its partners use cookies and similar technologies to serve ads based on your visits to this and other websites, and to measure ad performance. You can learn more in [How Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites).
+- **Visitors in the EEA, UK, Switzerland and those territories:** We do not load Google AdSense for visitors in these regions. Instead, we show ads for Birdflop's own hosting services, which are served by us and do not use third-party advertising cookies.
 - **Google Ads conversion tracking:** We use the Google tag to measure whether our own Google Ads campaigns lead to visits and sign-ups on our website.
 
 You can opt out of personalized advertising from Google at [Google Ad Settings](https://adssettings.google.com), and from many other ad networks at [aboutads.info/choices](https://optout.aboutads.info) and [youronlinechoices.eu](https://www.youronlinechoices.eu). If you opt out, you may still see ads, but they will not be personalized.

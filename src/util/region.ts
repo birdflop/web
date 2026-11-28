@@ -2,20 +2,41 @@ import { isDev } from '@qwik.dev/core';
 import type { RequestEventBase } from '@qwik.dev/router';
 
 /**
- * Countries where Google requires a certified consent management platform
- * (the "Birdflop asks for your consent..." popup) before serving ads:
- * the EEA (EU + Iceland, Liechtenstein, Norway), the UK and Switzerland.
- * https://support.google.com/adsense/answer/13554116
+ * Places where ads need a consent popup before they can be personalized, so
+ * we show Birdflop's own ads instead of loading Google AdSense:
+ *
+ * - Google's requirement: the EEA (EU + Iceland, Liechtenstein, Norway), the
+ *   UK and Switzerland. https://support.google.com/adsense/answer/13554116
+ * - Territories and microstates Cloudflare reports with their own codes that
+ *   are covered by the GDPR, or by a GDPR-modelled law with the same opt-in
+ *   rule for ad cookies.
+ *
+ * Everywhere else (e.g. the US, the Caribbean territories of the Netherlands
+ * and the UK, Greenland) is opt-out, and AdSense's own messages handle it.
  */
 export const CONSENT_REQUIRED_COUNTRIES: ReadonlySet<string> = new Set([
   // EU
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
   'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK',
   'SI', 'ES', 'SE',
-  // Rest of the EEA
-  'IS', 'LI', 'NO',
+  // EU outermost regions and Åland (GDPR applies): French Guiana,
+  // Guadeloupe, Martinique, Réunion, Mayotte, Saint-Martin, Åland
+  'GF', 'GP', 'MQ', 'RE', 'YT', 'MF', 'AX',
+  // Rest of the EEA, plus Svalbard (Norwegian law)
+  'IS', 'LI', 'NO', 'SJ',
   // UK and Switzerland
   'GB', 'CH',
+  // UK Crown Dependencies and Gibraltar (GDPR-modelled laws)
+  'JE', 'GG', 'IM', 'GI',
+  // French overseas collectivities under French data protection law:
+  // Saint-Barthélemy, Saint-Pierre-et-Miquelon, New Caledonia,
+  // French Polynesia, Wallis and Futuna
+  'BL', 'PM', 'NC', 'PF', 'WF',
+  // Faroe Islands (GDPR-modelled law)
+  'FO',
+  // European microstates with GDPR-modelled laws: Andorra, Monaco,
+  // San Marino, Vatican City
+  'AD', 'MC', 'SM', 'VA',
 ]); // prettier-ignore
 
 export type Region = {
