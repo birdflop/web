@@ -15,13 +15,14 @@ declare global {
 export const ADSENSE_CLIENT = 'ca-pub-8716785491986947';
 
 /**
- * Ad unit slot IDs from AdSense → Ads → By ad unit (display ads).
+ * Responsive display ad units from AdSense → Ads → By ad unit
+ * (rgb-left, rgb-right, rgb-horizontal).
  * A position with an empty slot falls back to the Birdflop HostingAd.
  */
 export const ADSENSE_SLOTS: Record<'Left' | 'Right' | 'Horizontal', string> = {
-  Left: '',
-  Right: '',
-  Horizontal: '',
+  Left: '5544751854',
+  Right: '5341058520',
+  Horizontal: '6734031241',
 };
 
 const SCRIPT_ID = 'adsbygoogle-js';
@@ -96,12 +97,10 @@ export default component$<GoogleAdProps>(({ position, ...props }) => {
             style={{ display: 'block', width: '100%', height: '100%' }}
             data-ad-client={ADSENSE_CLIENT}
             data-ad-slot={ADSENSE_SLOTS[position]}
-            {...(position === 'Horizontal'
-              ? {
-                  'data-ad-format': 'auto',
-                  'data-full-width-responsive': 'true',
-                }
-              : {})}
+            data-ad-format="auto"
+            data-full-width-responsive={
+              position === 'Horizontal' ? 'true' : undefined
+            }
           />
         )}
       </div>
