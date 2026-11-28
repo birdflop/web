@@ -1,6 +1,6 @@
 ---
 title: BIRDFLOP PRIVACY POLICY
-last_updated: 08-21-2025
+last_updated: 11-28-2026
 description: Our privacy policy applies to information we collect when you use or access our website, application, or just interact with us. We may change this privacy policy from time to time. Whenever we make changes to this privacy policy, the changes are effective immediately after we post the revised privacy policy (as indicated by revising the date at the top of our privacy policy). We encourage you to review our privacy policy whenever you access our services to stay informed about our information practices and the ways you can help protect your privacy.
 ---
 
@@ -20,7 +20,7 @@ When you access or use our services, we automatically collect information about 
 
 - **Log Information:** We may log information about your use of our services, including the type of browser you use, access times, pages viewed, your IP address and the page you visited before navigating to our services.
 - **Profiler Information:** We may collect data on your submitted timings reports and Spark profiles.
-- **Information Collected by Cookies and Other Tracking Technologies:** We use various technologies to collect information, including Umami, and this may include sending cookies to your computer. Cookies are small data files stored on your hard drive or in your device memory that helps us to improve our services and your experience, see which areas and features of our services are popular, and count visits. We may also collect information using web beacons (also known as "tracking pixels"). Web beacons are electronic images that may be used in our services or emails and to track count visits or understand usage and campaign effectiveness.
+- **Information Collected by Cookies and Other Tracking Technologies:** We use various technologies to collect information, including Umami analytics and Umami session recordings (which capture how you interact with pages on birdflop.com, such as clicks and scrolling), and this may include sending cookies to your computer. Cookies are small data files stored on your hard drive or in your device memory that helps us to improve our services and your experience, see which areas and features of our services are popular, and count visits. We may also collect information using web beacons (also known as "tracking pixels"). Web beacons are electronic images that may be used in our services or emails and to track count visits or understand usage and campaign effectiveness.
 
 For more details about how we collect information, including details about cookies and how to disable them, please see **"Your Information Choices"** below.
 
@@ -59,6 +59,16 @@ We may allow third parties to provide analytics services. These third parties ma
 
 Our privacy policy does not apply to, and we are not responsible for, third party cookies, web beacons or other tracking technologies and we encourage you to check the privacy policies of these third parties to learn more about their privacy practices.
 
+## Advertising
+
+To help fund our nonprofit services, some pages (such as our RGB gradient tools) show advertisements.
+
+- **Google AdSense:** For visitors outside the European Economic Area, the United Kingdom and Switzerland, we show ads served by Google AdSense. Google and its partners use cookies and similar technologies to serve ads based on your visits to this and other websites, and to measure ad performance. You can learn more in [How Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites).
+- **Visitors in the EEA, UK and Switzerland:** We do not load Google AdSense for visitors in these regions. Instead, we show ads for Birdflop's own hosting services, which are served by us and do not use third-party advertising cookies.
+- **Google Ads conversion tracking:** We use the Google tag to measure whether our own Google Ads campaigns lead to visits and sign-ups on our website.
+
+You can opt out of personalized advertising from Google at [Google Ad Settings](https://adssettings.google.com), and from many other ad networks at [aboutads.info/choices](https://optout.aboutads.info) and [youronlinechoices.eu](https://www.youronlinechoices.eu). If you opt out, you may still see ads, but they will not be personalized.
+
 ## Security
 
 We take reasonable measures to help protect personal information from loss, theft, misuse and unauthorized access, disclosure, alteration and destruction.
@@ -67,11 +77,17 @@ We take reasonable measures to help protect personal information from loss, thef
 
 Most web browsers are set to accept cookies by default. If you prefer, you can usually choose to set your browser to remove or reject browser cookies. Please note that if you choose to remove or reject cookies, this could affect the availability and functionality of our services.
 
+The cookie choice on our website (the cookie notice and the "Enable Cookies" option in [Settings](/settings)) controls the cookies Birdflop uses to save your preferences. To opt out of personalized advertising, use the options in the **"Advertising"** section above, or the US state opt-out described below.
+
 ## Your California Privacy Rights
 
 California law permits residents of California to request certain details about how their information is shared with third parties for direct marketing purposes. If you are a California resident and would like to make such a request, please contact us at [ca-privacy@birdflop.com](mailto:ca-privacy@birdflop.com).
 
 However, please note that under the law, Services such as ours that permit California residents to opt in to, or opt out of, this type of sharing are not required to provide such information upon receiving a request, but rather may respond by notifying the user of his or her right to prevent the disclosure. We do not share your data with third parties for direct marketing purposes by default.
+
+## Your US State Privacy Rights
+
+Depending on where you live, US state privacy laws may give you rights over your personal information, including the right to opt out of the "sale" or "sharing" of personal information and of targeted advertising. Where applicable, our website shows a **"Do Not Sell or Share My Personal Information"** link, provided through Google's consent management platform, which you can use to opt out of personalized advertising. You may also contact us at [privacy@birdflop.com](mailto:privacy@birdflop.com) to make a request about your personal information.
 
 ## Contact Us
 
