@@ -164,7 +164,7 @@ export default component$(() => {
         <div class="flex flex-col gap-4 md:col-span-2">
           {data.status?.motd && (
             <div class="serverlist-motd">
-              <MotdText text={data.status.motd.raw} />
+              <MotdText text={data.status.motd.raw} class="motd-ingame-text" />
             </div>
           )}
           <div class="lum-card">

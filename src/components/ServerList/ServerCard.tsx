@@ -171,10 +171,7 @@ export default component$<ServerCardProps>(
                 showMotd &&
                 status?.motd?.raw && (
                   <div class="server-card-motd">
-                    <MotdText
-                      text={status.motd.raw}
-                      class="server-card-motd-text"
-                    />
+                    <MotdText text={status.motd.raw} class="motd-ingame-text" />
                   </div>
                 )
               )}

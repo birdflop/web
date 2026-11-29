@@ -48,8 +48,9 @@
   @apply bg-lum-input-bg/40 h-1.5 overflow-hidden rounded-full;
 }
 
+/* Full MOTD on the detail page, scaled like the card's (see motd-ingame-text) */
 @utility serverlist-motd {
-  @apply motd-box rounded-lum-2 p-3 text-base sm:text-lg;
+  @apply motd-box rounded-lum-2 @container overflow-hidden p-3 whitespace-pre;
 }
 
 /* Filter bar */
@@ -173,7 +174,7 @@
 
 /* Matches the in-game server list: the MOTD gets 270 game pixels of width
    and 9px lines. In font-mc one game pixel is 0.1em, so 27em fills the box. */
-@utility server-card-motd-text {
+@utility motd-ingame-text {
   font-size: calc(100cqw / 27);
 
   /* Set on the lines so it beats MotdText's own leading */
