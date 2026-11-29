@@ -32,6 +32,11 @@ import type { FeaturedServer } from '~/components/ServerList/FeaturedServerAd';
 
 // US visitors see a server list card instead of the bottom banner ad. The
 // server is picked at random, weighted by its votes this month.
+//
+// Loaders default to serializationStrategy 'never': the value isn't sent with
+// the page, so the client re-fetches it on first read, the server picks again,
+// and the card swaps to a different server right after load. 'always' sends
+// the server's pick with the page so the client keeps it.
 export const useFeaturedServer = routeLoader$(
   async (event): Promise<FeaturedServer | null> => {
     if (getRegion(event).country !== 'US') return null;
@@ -43,7 +48,8 @@ export const useFeaturedServer = routeLoader$(
       console.error('Error fetching featured server for RGBirdflop:', err);
       return null;
     }
-  }
+  },
+  { serializationStrategy: 'always' }
 );
 
 export const useRGBCookies = routeLoader$(async ({ cookie, url }) => {
