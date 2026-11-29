@@ -26,6 +26,12 @@
   @apply grid w-full gap-2 md:grid-cols-2;
 }
 
+/* A lone card in a home-grid: one column wide and centered. The half-gap
+   (gap-2 / 2 = 1 spacing unit) keeps it exactly as wide as a column. */
+@utility home-grid-centered {
+  @apply md:col-span-2 md:w-[calc(50%-var(--spacing))] md:justify-self-center;
+}
+
 @utility home-card {
   @apply lum-card lum-grad-bg-lum-card-bg max-w-full min-w-0;
 }

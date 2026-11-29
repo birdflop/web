@@ -180,33 +180,36 @@ export default component$(() => {
           );
         })}
       </div>
-      <div
-        class="home-card-hover mt-2 w-full max-w-6xl justify-center px-6"
-        onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
-        onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
-      >
-        <h4 class="home-card-title">
-          <Star class="home-icon" />
-          More
-        </h4>
-        <p class="text-lum-text-secondary">
-          Check out our Trustpilot or Google page for more testimonials.
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <a
-            href="https://www.trustpilot.com/review/birdflop.com"
-            class="lum-btn lum-btn-p-3 rounded-lum-3 flex-1 fill-current"
-          >
-            <SiTrustpilot />
-            Trustpilot
-          </a>
-          <a
-            href="https://maps.app.goo.gl/R1AYXVd1Q6YvTLBT8"
-            class="lum-btn lum-btn-p-3 rounded-lum-3 flex-1 fill-current"
-          >
-            <SiGoogle />
-            Google
-          </a>
+      {/* Same grid as above so the card is exactly one column wide */}
+      <div class="home-grid mt-2 max-w-6xl">
+        <div
+          class="home-card-hover home-grid-centered justify-center"
+          onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
+          onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
+        >
+          <h4 class="home-card-title">
+            <Star class="home-icon" />
+            More
+          </h4>
+          <p class="text-lum-text-secondary">
+            Check out our Trustpilot or Google page for more testimonials.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <a
+              href="https://www.trustpilot.com/review/birdflop.com"
+              class="lum-btn lum-btn-p-3 rounded-lum-3 flex-1 fill-current"
+            >
+              <SiTrustpilot />
+              Trustpilot
+            </a>
+            <a
+              href="https://maps.app.goo.gl/R1AYXVd1Q6YvTLBT8"
+              class="lum-btn lum-btn-p-3 rounded-lum-3 flex-1 fill-current"
+            >
+              <SiGoogle />
+              Google
+            </a>
+          </div>
         </div>
       </div>
     </section>
