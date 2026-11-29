@@ -235,6 +235,43 @@ async function selectRanked(
   return { rows, statuses };
 }
 
+/**
+ * Pick one listing at random, each weighted by its votes this month, with
+ * its stored status. Null when no listing has a vote this month.
+ */
+export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
+  server: PublicServerWithVotes;
+  status: ServerStatus | null;
+} | null> {
+  const counts = await db
+    .select({
+      serverId: serverVotes.serverId,
+      votes: sql<number>`COUNT(*)`,
+    })
+    .from(serverVotes)
+    .where(sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`)
+    .groupBy(serverVotes.serverId);
+
+  const total = counts.reduce((sum, c) => sum + Number(c.votes), 0);
+  if (total === 0) return null;
+
+  let roll = Math.random() * total;
+  const picked =
+    counts.find((c) => (roll -= Number(c.votes)) < 0) ?? counts.at(-1)!;
+
+  const now = Date.now();
+  const { rows, statuses } = await selectRanked(
+    db,
+    eq(servers.id, picked.serverId),
+    'votes',
+    now,
+    1,
+    0
+  );
+  const server = rows[0];
+  return server ? { server, status: statuses[server.id] ?? null } : null;
+}
+
 export async function queryServers(
   db: AppDatabase,
   params: ServerListParams

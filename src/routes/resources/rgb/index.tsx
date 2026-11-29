@@ -26,6 +26,26 @@ import { eq, or } from 'drizzle-orm';
 import { getDB, servers } from '~/util/db';
 import { loadPreset, type rgbPreset } from '~/util/rgb/presets';
 import { slugify } from '~/util/serverlist/validation';
+import { getRegion } from '~/util/region';
+import { pickServerByMonthlyVotes } from '~/util/serverlist/queries';
+import type { FeaturedServer } from '~/components/ServerList/FeaturedServerAd';
+
+// US visitors see a server list card instead of the bottom banner ad. The
+// server is picked at random, weighted by its votes this month.
+export const useFeaturedServer = routeLoader$(
+  async (event): Promise<FeaturedServer | null> => {
+    if (getRegion(event).country !== 'US') return null;
+    try {
+      const db = getDB();
+      if (!db) return null;
+      return await pickServerByMonthlyVotes(db);
+    } catch (err) {
+      console.error('Error fetching featured server for RGBirdflop:', err);
+      return null;
+    }
+  }
+);
+
 export const useRGBCookies = routeLoader$(async ({ cookie, url }) => {
   const cookies = getCookies<Partial<typeof rgbDefaults>>(
     cookie,
@@ -91,6 +111,7 @@ export default component$(() => {
   const t = inlineTranslate();
   const useCookiesValue = useRGBCookies().value;
   const { cookies: rgbCookies, errors } = useCookiesValue;
+  const featuredServer = useFeaturedServer().value;
 
   const rgbStore = useStore(
     {
@@ -109,7 +130,11 @@ export default component$(() => {
   useContextProvider(showAllGradientsContext, showAllGradients);
 
   return (
-    <RGBirdflop errors={errors} output={generateOutput(rgbStore)}>
+    <RGBirdflop
+      errors={errors}
+      output={generateOutput(rgbStore)}
+      featuredServer={featuredServer}
+    >
       <h1 class="page-title" q:slot="header">
         <Palette size={32} />
         {t('nav.resources.hexGradient.title@@RGBirdflop')}
