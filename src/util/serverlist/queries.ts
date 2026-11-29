@@ -236,20 +236,27 @@ async function selectRanked(
 }
 
 /**
- * Pick one listing at random, each weighted by its votes this month, with
- * its stored status. Null when no listing has a vote this month.
+ * Pick one online listing at random, each weighted by its votes this month,
+ * with its stored status. Null when no online listing has a vote this month.
  */
 export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   server: PublicServerWithVotes;
   status: ServerStatus | null;
 } | null> {
+  const now = Date.now();
   const counts = await db
     .select({
       serverId: serverVotes.serverId,
       votes: sql<number>`COUNT(*)`,
     })
     .from(serverVotes)
-    .where(sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`)
+    .innerJoin(serverStatus, eq(serverStatus.serverId, serverVotes.serverId))
+    .where(
+      and(
+        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`,
+        onlineCondition(now)
+      )
+    )
     .groupBy(serverVotes.serverId);
 
   const total = counts.reduce((sum, c) => sum + Number(c.votes), 0);
@@ -259,7 +266,6 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   const picked =
     counts.find((c) => (roll -= Number(c.votes)) < 0) ?? counts.at(-1)!;
 
-  const now = Date.now();
   const { rows, statuses } = await selectRanked(
     db,
     eq(servers.id, picked.serverId),
