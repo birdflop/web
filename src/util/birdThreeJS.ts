@@ -252,20 +252,27 @@ export default async function birdThreeJS(
     // Pin the bubble's bottom-right corner to the head so it grows up and to
     // the left. Its width then depends only on `right`, which comes from the
     // head, not from a measurement, so it can't oscillate between frames.
-    // margin-left keeps it 16px off the left edge; clamping the anchor to the
-    // narrowest toast's min-width keeps even that toast fully on screen.
+    // margin-left keeps it 16px off the left edge; clamping the anchor between
+    // the narrowest toast's min-width and the far edges keeps it on screen
+    // even when the bird is past an edge (e.g. after the window shrinks).
     const edge = 16;
     const toast = el.firstElementChild;
     const minToastWidth = toast
       ? parseFloat(getComputedStyle(toast).minWidth) || 0
       : 0;
-    const x = Math.max(headX, minToastWidth + edge);
+    const x = Math.min(
+      Math.max(headX, minToastWidth + edge),
+      clientWidth - edge
+    );
     el.style.left = 'auto';
     el.style.top = 'auto';
     el.style.marginLeft = `${edge}px`;
     el.style.right = `${clientWidth - x}px`;
     // Height follows the width just set, not `bottom`, so this is stable too.
-    const y = Math.max(screen.y, el.offsetHeight + edge);
+    const y = Math.min(
+      Math.max(screen.y, el.offsetHeight + edge),
+      clientHeight - edge
+    );
     el.style.bottom = `${clientHeight - y}px`;
   }
 

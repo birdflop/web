@@ -301,7 +301,7 @@ export default component$(() => {
               id={notification.id}
               class={{
                 [notification.bgColor ?? 'lum-grad-bg-lum-input-bg/60']: true,
-                'lum-card sm:rounded-lum max-w-lg min-w-84 gap-0 p-4 text-left backdrop-blur-xl': true,
+                'lum-card sm:rounded-lum max-w-lg min-w-[min(21rem,calc(100vw-2rem))] gap-0 p-4 text-left backdrop-blur-xl': true,
                 'animate-in fade-in slide-in-from-bottom-8 sm:slide-in-from-right-8 duration-500': true,
               }}
               key={notification.id}
