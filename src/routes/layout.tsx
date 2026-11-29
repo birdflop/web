@@ -267,20 +267,11 @@ export default component$(() => {
       <Slot />
       <div
         ref={anchorElementRef}
-        class={{
-          'fixed z-50 flex max-w-full flex-col gap-1 md:max-w-2/2 lg:max-w-2/3 xl:max-w-2/4': true,
-          'right-4 bottom-4': !settingsStore.flopbird?.toggle,
-        }}
+        // Bottom-right by default; with Flopbird on, birdThreeJS moves this
+        // next to the bird's head once the bird has loaded.
+        class="fixed right-4 bottom-4 z-50 flex max-w-full flex-col gap-1 md:max-w-2/2 lg:max-w-2/3 xl:max-w-2/4"
         id="notifications"
-        style={{
-          '--lum-border-radius': '1rem',
-
-          ...(settingsStore.flopbird?.toggle
-            ? {
-                transform: 'translate(-100%, -100%)',
-              }
-            : {}),
-        }}
+        style={{ '--lum-border-radius': '1rem' }}
       >
         {notifications.map((notification) => {
           if (!notification) return null;
@@ -310,7 +301,7 @@ export default component$(() => {
               id={notification.id}
               class={{
                 [notification.bgColor ?? 'lum-grad-bg-lum-input-bg/60']: true,
-                'lum-card sm:rounded-lum max-w-lg min-w-84 gap-0 p-4 text-left backdrop-blur-xl': true,
+                'lum-card sm:rounded-lum max-w-lg min-w-[min(21rem,calc(100vw-2rem))] gap-0 p-4 text-left backdrop-blur-xl': true,
                 'animate-in fade-in slide-in-from-bottom-8 sm:slide-in-from-right-8 duration-500': true,
               }}
               key={notification.id}

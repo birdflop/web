@@ -235,16 +235,52 @@ export default async function birdThreeJS(
     return new THREE.Vector3(worldX, worldY, 0);
   }
 
-  // Anchor speech bubble to head
+  // Anchor speech bubble to head. Until this first runs, the notifications
+  // keep their default bottom-right position from the layout.
+  const anchorProps = ['left', 'top', 'right', 'bottom', 'margin-left'];
   function updateAnchorElement() {
-    if (!head || !anchorElementRef.value) return;
+    const el = anchorElementRef.value;
+    if (!head || !el) return;
     head.getWorldPosition(headWorldPos);
 
     const screen = worldToScreen(headWorldPos, camera);
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    if (!isMobile) anchorElementRef.value.style.left = `${screen.x}px`;
-    else anchorElementRef.value.style.left = 'calc(100% - 10px)'; // fixed position on mobile
-    anchorElementRef.value.style.top = `${screen.y}px`;
+    // Fixed positions measure from the viewport without its scrollbar.
+    const { clientWidth, clientHeight } = document.documentElement;
+    const headX = isMobile ? clientWidth - 10 : screen.x; // fixed position on mobile
+
+    // Pin the bubble's bottom-right corner to the head so it grows up and to
+    // the left. Its width then depends only on `right`, which comes from the
+    // head, not from a measurement, so it can't oscillate between frames.
+    // margin-left keeps it 16px off the left edge; clamping the anchor between
+    // the narrowest toast's min-width and the far edges keeps it on screen
+    // even when the bird is past an edge (e.g. after the window shrinks).
+    const edge = 16;
+    const toast = el.firstElementChild;
+    const minToastWidth = toast
+      ? parseFloat(getComputedStyle(toast).minWidth) || 0
+      : 0;
+    const x = Math.min(
+      Math.max(headX, minToastWidth + edge),
+      clientWidth - edge
+    );
+    el.style.left = 'auto';
+    el.style.top = 'auto';
+    el.style.marginLeft = `${edge}px`;
+    el.style.right = `${clientWidth - x}px`;
+    // Height follows the width just set, not `bottom`, so this is stable too.
+    const y = Math.min(
+      Math.max(screen.y, el.offsetHeight + edge),
+      clientHeight - edge
+    );
+    el.style.bottom = `${clientHeight - y}px`;
+  }
+
+  // Flopbird turned off: the canvas is gone, so give the notifications their
+  // default placement back and let the animation loop stop.
+  function releaseAnchorElement() {
+    const el = anchorElementRef.value;
+    if (el) for (const prop of anchorProps) el.style.removeProperty(prop);
   }
 
   let targetPos: THREE.Vector3 | undefined;
@@ -333,6 +369,8 @@ export default async function birdThreeJS(
     0
   );
   const animate = (time: number) => {
+    if (!birdRef.value?.isConnected) return releaseAnchorElement();
+
     const deltaTime = (time - lastTime) / 1000; // seconds
     lastTime = time;
 
