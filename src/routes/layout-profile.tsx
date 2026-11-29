@@ -18,6 +18,7 @@ import { inlineTranslate } from 'qwik-speak';
 
 import Layout, { useIsAdmin } from './layout';
 import { getAnonymousId } from '~/util/umami';
+import Avatar from '~/components/Elements/Avatar';
 
 // Re-export route loaders used by Layout component
 export * from './layout';
@@ -96,12 +97,10 @@ export default component$(() => {
         <div class="flex-1">
           <h1 class="mb-2 flex items-center gap-4 text-3xl font-extrabold">
             {session.value.user.image && (
-              <img
-                alt={session.value.user.name || 'User'}
+              <Avatar
                 src={session.value.user.image}
-                width={36}
-                height={36}
-                class="h-9 w-9 rounded-full!"
+                alt={session.value.user.name || 'User'}
+                size={36}
               />
             )}
             {t('nav.profile.hey@@Hey')}, {session.value.user.name || 'User'}!

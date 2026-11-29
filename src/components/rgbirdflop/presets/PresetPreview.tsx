@@ -34,7 +34,7 @@ import { useIsAdmin } from '~/routes/layout';
 import SiGithub from 'simple-icons-qwik/icons/SiGithub';
 import RgbPreview from '../RgbPreview';
 import { getFormattingClasses } from '../preview';
-const fallbackpfp = '/branding/icon.png';
+import Avatar from '~/components/Elements/Avatar';
 
 interface PresetPreviewProps extends LinkProps {
   Preset: PresetPartial;
@@ -104,17 +104,11 @@ export default component$<PresetPreviewProps>(
                   class="lum-btn lum-bg-transparent rounded-lum-2 lum-btn-p-1 -ml-1 cursor-pointer gap-2 font-semibold"
                 >
                   {Preset.user.image && Preset.user.name && (
-                    <object
-                      data={Preset.user.image}
-                      class="normal h-6 w-6 rounded-full! text-white"
-                    >
-                      <img
-                        src={fallbackpfp}
-                        alt={Preset.user.name}
-                        width="100"
-                        height="100"
-                      />
-                    </object>
+                    <Avatar
+                      src={Preset.user.image}
+                      alt={Preset.user.name}
+                      size={24}
+                    />
                   )}
                   {Preset.user.name}
                 </Link>

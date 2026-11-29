@@ -18,6 +18,7 @@ import {
 import UsersPublicPresets, {
   getUsersPresets,
 } from '~/components/rgbirdflop/presets/UsersPublicPresets';
+import Avatar from '~/components/Elements/Avatar';
 
 export const useUser = routeLoader$(async ({ params }) => {
   return getUsersPresets(params.id);
@@ -72,12 +73,10 @@ export default component$(() => {
     <section class="page-container">
       <h1 class="page-title">
         {userInfo.image && (
-          <img
+          <Avatar
             src={userInfo.image}
-            width={48}
-            height={48}
-            class="rounded-full!"
             alt={userInfo.name || 'User'}
+            size={48}
           />
         )}
         {userInfo?.name || 'User'}
