@@ -75,6 +75,16 @@
   @apply rounded-lum-1 lum-bg-transparent p-2 md:p-3;
 }
 
+/* Server card shown in an ad position (FeaturedServerAd) */
+
+@utility serverlist-featured {
+  @apply flex flex-col gap-1;
+}
+
+@utility serverlist-featured-cta {
+  @apply text-lum-text-secondary text-center text-xs;
+}
+
 /* Server card */
 
 @utility server-card {
