@@ -29,6 +29,9 @@ import TestTube2 from 'lucide-icons-qwik/icons/TestTube2';
 import Palette from 'lucide-icons-qwik/icons/Palette';
 import Rainbow from 'lucide-icons-qwik/icons/Rainbow';
 import AdSlot from '~/components/Elements/AdSlot';
+import FeaturedServerAd, {
+  type FeaturedServer,
+} from '~/components/ServerList/FeaturedServerAd';
 import { obfuscateText } from '~/util/rgb/obfuscator';
 
 import Input from '~/components/rgbirdflop/Input';
@@ -60,10 +63,13 @@ export default component$(
     errors,
     output,
     advanced,
+    featuredServer,
   }: {
     errors: string[];
     output: string;
     advanced?: boolean;
+    /** Shown in place of the bottom banner ad when set. */
+    featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
     const loc = useLocation();
@@ -433,10 +439,17 @@ export default component$(
                   <Decode hidden={!openItems.value.includes('decode')} />
                 </div>
                 <Slot name="column2" />
-                <AdSlot
-                  position="Horizontal"
-                  class="flex md:col-span-2 2xl:hidden"
-                />
+                {featuredServer ? (
+                  <FeaturedServerAd
+                    featured={featuredServer}
+                    class="md:col-span-2 2xl:hidden"
+                  />
+                ) : (
+                  <AdSlot
+                    position="Horizontal"
+                    class="flex md:col-span-2 2xl:hidden"
+                  />
+                )}
               </div>
             </div>
 
