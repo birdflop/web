@@ -71,7 +71,7 @@ export const useServers = routeLoader$(async ({ url }) => {
     tag,
     sort,
     onlineOnly: sp.get('online') === 'true',
-    version: sp.get('version') || '',
+    version: (sp.get('version') || '').trim(),
     verifiedOnly: sp.get('verified') === 'true',
   };
 
@@ -329,7 +329,12 @@ export default component$(() => {
 export const head: DocumentHead = ({ resolveValue, url }) => {
   const data = resolveValue(useServers);
   // Use the page the loader actually served (it clamps past-the-end pages).
-  const view = { ...serverListView(url.searchParams), page: data.page };
+  // A custom page size shows different ranks than the same page number at
+  // the default size, so those pages canonicalize to the first page.
+  const view = {
+    ...serverListView(url.searchParams),
+    page: data.perPage === 20 ? data.page : 1,
+  };
 
   // ItemList of the listings shown, in rank order, so search and AI answers
   // can read the ranking without running the page's scripts.
