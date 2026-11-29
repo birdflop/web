@@ -232,177 +232,149 @@ export default component$(
     });
 
     return (
-      <section class="relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
-        <AdSlot position="Left" />
-        <div class="min-h-15 max-w-6xl">
-          <div class="flex items-start gap-2">
-            <div class="flex flex-1 flex-col gap-1">
-              <Slot name="header" />
+      <section class="relative mx-auto flex min-h-svh w-full flex-col pt-20">
+        <div class="flex w-full justify-center gap-8 px-6">
+          <AdSlot position="Left" />
+          <div class="min-h-15 max-w-6xl">
+            <div class="flex items-start gap-2">
+              <div class="flex flex-1 flex-col gap-1">
+                <Slot name="header" />
+              </div>
+
+              <ButtonContainer class="[&>a]:lum-btn-p-1! hidden sm:block">
+                {!loc.url.pathname.startsWith('/resources/rgb') && (
+                  <Link href="/resources/rgb">
+                    <Palette size={18} />
+                    {t('nav.resources.hexGradient.title@@RGBirdflop')}
+                  </Link>
+                )}
+                {!loc.url.pathname.startsWith('/resources/animtab') && (
+                  <Link href="/resources/animtab">
+                    <Rainbow size={18} />
+                    {t('nav.resources.animatedTAB.title@@Animated TAB')}
+                  </Link>
+                )}
+                {!loc.url.pathname.startsWith('/resources/advancedrgb') && (
+                  <Link href="/resources/advancedrgb">
+                    <TestTube2 size={18} />
+                    {t(
+                      'nav.resources.hexGradient.advanced.title@@RGBirdflop Advanced'
+                    )}
+                  </Link>
+                )}
+              </ButtonContainer>
             </div>
 
-            <ButtonContainer class="[&>a]:lum-btn-p-1! hidden sm:block">
-              {!loc.url.pathname.startsWith('/resources/rgb') && (
-                <Link href="/resources/rgb">
-                  <Palette size={18} />
-                  {t('nav.resources.hexGradient.title@@RGBirdflop')}
-                </Link>
-              )}
-              {!loc.url.pathname.startsWith('/resources/animtab') && (
-                <Link href="/resources/animtab">
-                  <Rainbow size={18} />
-                  {t('nav.resources.animatedTAB.title@@Animated TAB')}
-                </Link>
-              )}
-              {!loc.url.pathname.startsWith('/resources/advancedrgb') && (
-                <Link href="/resources/advancedrgb">
-                  <TestTube2 size={18} />
-                  {t(
-                    'nav.resources.hexGradient.advanced.title@@RGBirdflop Advanced'
-                  )}
-                </Link>
-              )}
-            </ButtonContainer>
-          </div>
+            <Input advanced={advanced}>
+              <Slot name="input" />
+            </Input>
 
-          <Input advanced={advanced}>
-            <Slot name="input" />
-          </Input>
+            <Slot name="input-extra" />
+            {!advanced && (
+              <>
+                <ColorMap />
+                {rgbStore.shadowColors && <ColorMap id="shadow" />}
+              </>
+            )}
 
-          <Slot name="input-extra" />
-          {!advanced && (
-            <>
-              <ColorMap />
-              {rgbStore.shadowColors && <ColorMap id="shadow" />}
-            </>
-          )}
+            <div class="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+              <MobileNavbar>
+                <Slot name="mobile-navbar" />
+              </MobileNavbar>
 
-          <div class="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
-            <MobileNavbar>
-              <Slot name="mobile-navbar" />
-            </MobileNavbar>
+              <div class="relative flex flex-col gap-2" id="column1">
+                {!advanced && (
+                  <>
+                    <ColorList hidden={!openItems.value.includes('colors')} />
+                    {(rgbStore.colorFormat.color === 'MiniMessage' ||
+                      rgbStore.colorFormat.color === 'JSON' ||
+                      rgbStore.shadowColors) && (
+                      <>
+                        <Toggle
+                          id="textshadowtoggle"
+                          checked={!!rgbStore.shadowColors}
+                          onChange$={(e, el) => {
+                            if (!el.checked) rgbStore.shadowColors = null;
+                            else if (!rgbStore.shadowColors)
+                              rgbStore.shadowColors = getShadowColors(rgbStore);
+                          }}
+                        >
+                          {t('rgb.colors.shadow.enable@@Custom Text Shadow')}
+                        </Toggle>
+                        {rgbStore.shadowColors && (
+                          <ColorList
+                            id="shadow"
+                            hidden={!openItems.value.includes('colors')}
+                          />
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+                <Slot name="column1" />
+              </div>
 
-            <div class="relative flex flex-col gap-2" id="column1">
-              {!advanced && (
-                <>
-                  <ColorList hidden={!openItems.value.includes('colors')} />
-                  {(rgbStore.colorFormat.color === 'MiniMessage' ||
-                    rgbStore.colorFormat.color === 'JSON' ||
-                    rgbStore.shadowColors) && (
-                    <>
-                      <Toggle
-                        id="textshadowtoggle"
-                        checked={!!rgbStore.shadowColors}
-                        onChange$={(e, el) => {
-                          if (!el.checked) rgbStore.shadowColors = null;
-                          else if (!rgbStore.shadowColors)
-                            rgbStore.shadowColors = getShadowColors(rgbStore);
-                        }}
-                      >
-                        {t('rgb.colors.shadow.enable@@Custom Text Shadow')}
-                      </Toggle>
-                      {rgbStore.shadowColors && (
-                        <ColorList
-                          id="shadow"
-                          hidden={!openItems.value.includes('colors')}
-                        />
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-              <Slot name="column1" />
-            </div>
-
-            <div
-              class="border-lum-border/10 flex flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
-              id="column2"
-            >
-              <Output
-                class="font-mc h-32"
-                hidden={!openItems.value.includes('output')}
-                value={output}
+              <div
+                class="border-lum-border/10 flex flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
+                id="column2"
               >
-                <Slot name="output" q:slot="label" />
-                <button
-                  class={{
-                    'lum-btn lum-btn-p-1': true,
-                    'lum-bg-lum-accent hover:lum-bg-lum-accent/50':
-                      rgbStore.lowercase,
-                  }}
-                  q:slot="label"
-                  title={t('rgb.colors.lowercase.title@@Lowercase Hex Codes')}
-                  id="lowercase"
-                  onClick$={() => (rgbStore.lowercase = !rgbStore.lowercase)}
+                <Output
+                  class="font-mc h-32"
+                  hidden={!openItems.value.includes('output')}
+                  value={output}
                 >
-                  <Hash size={20} />
-                  {rgbStore.lowercase ? (
-                    <CaseLower size={20} />
-                  ) : (
-                    <CaseUpper size={20} />
-                  )}
-                </button>
-                <SelectMenu
-                  q:slot="label"
-                  align="right"
-                  title={t('rgb.colors.format@@Color Format')}
-                  id="format"
-                  value={
-                    rgbStore.customFormat
-                      ? 'custom'
-                      : Math.max(
-                          0,
-                          colorFormats.findIndex(
-                            (f) => f.color === rgbStore.colorFormat?.color
-                          )
-                        ).toString()
-                  }
-                  class="lum-btn-p-1 w-full text-sm whitespace-nowrap"
-                  btnProps={{
-                    class: 'lum-btn-p-1',
-                  }}
-                  outerProps={{
-                    class: 'max-w-3/4',
-                  }}
-                  onChange$={(e, el) => {
-                    if (el.value == 'custom') {
-                      rgbStore.customFormat = true;
-                    } else {
-                      rgbStore.customFormat = false;
-                      rgbStore.colorFormat = colorFormats[parseInt(el.value)];
+                  <Slot name="output" q:slot="label" />
+                  <button
+                    class={{
+                      'lum-btn lum-btn-p-1': true,
+                      'lum-bg-lum-accent hover:lum-bg-lum-accent/50':
+                        rgbStore.lowercase,
+                    }}
+                    q:slot="label"
+                    title={t('rgb.colors.lowercase.title@@Lowercase Hex Codes')}
+                    id="lowercase"
+                    onClick$={() => (rgbStore.lowercase = !rgbStore.lowercase)}
+                  >
+                    <Hash size={20} />
+                    {rgbStore.lowercase ? (
+                      <CaseLower size={20} />
+                    ) : (
+                      <CaseUpper size={20} />
+                    )}
+                  </button>
+                  <SelectMenu
+                    q:slot="label"
+                    align="right"
+                    title={t('rgb.colors.format@@Color Format')}
+                    id="format"
+                    value={
+                      rgbStore.customFormat
+                        ? 'custom'
+                        : Math.max(
+                            0,
+                            colorFormats.findIndex(
+                              (f) => f.color === rgbStore.colorFormat?.color
+                            )
+                          ).toString()
                     }
-                  }}
-                  values={[
-                    ...colorFormats.map((format, i) => ({
-                      name: format.color
-                        .replace('$1', 'r')
-                        .replace('$2', 'r')
-                        .replace('$3', 'g')
-                        .replace('$4', 'g')
-                        .replace('$5', 'b')
-                        .replace('$6', 'b')
-                        .replace(
-                          '$f',
-                          buildFormatCodes(rgbStore.baseFormatting, rgbStore)
-                        )
-                        .replace('$c', ''),
-                      value: i.toString(),
-                    })),
-                    {
-                      name: t('rgb.colors.customFormat@@Custom Format'),
-                      value: 'custom',
-                    },
-                  ]}
-                />
-              </Output>
-
-              <div class="mt-2 grid gap-2 md:grid-cols-2">
-                {rgbStore.customFormat && (
-                  <div class="col-span-2 flex flex-col">
-                    <Accordion sectionName="formatoptions" pcOnly>
-                      <Settings />
-                      {t('rgb.formatting.options@@Format Options')}
-                      <span class="text-lum-text-secondary text-xs text-ellipsis">
-                        {rgbStore.colorFormat.color
+                    class="lum-btn-p-1 w-full text-sm whitespace-nowrap"
+                    btnProps={{
+                      class: 'lum-btn-p-1',
+                    }}
+                    outerProps={{
+                      class: 'max-w-3/4',
+                    }}
+                    onChange$={(e, el) => {
+                      if (el.value == 'custom') {
+                        rgbStore.customFormat = true;
+                      } else {
+                        rgbStore.customFormat = false;
+                        rgbStore.colorFormat = colorFormats[parseInt(el.value)];
+                      }
+                    }}
+                    values={[
+                      ...colorFormats.map((format, i) => ({
+                        name: format.color
                           .replace('$1', 'r')
                           .replace('$2', 'r')
                           .replace('$3', 'g')
@@ -413,53 +385,91 @@ export default component$(
                             '$f',
                             buildFormatCodes(rgbStore.baseFormatting, rgbStore)
                           )
-                          .replace('$c', '')}
+                          .replace('$c', ''),
+                        value: i.toString(),
+                      })),
+                      {
+                        name: t('rgb.colors.customFormat@@Custom Format'),
+                        value: 'custom',
+                      },
+                    ]}
+                  />
+                </Output>
+
+                <div class="mt-2 grid gap-2 md:grid-cols-2">
+                  {rgbStore.customFormat && (
+                    <div class="col-span-2 flex flex-col">
+                      <Accordion sectionName="formatoptions" pcOnly>
+                        <Settings />
+                        {t('rgb.formatting.options@@Format Options')}
+                        <span class="text-lum-text-secondary text-xs text-ellipsis">
+                          {rgbStore.colorFormat.color
+                            .replace('$1', 'r')
+                            .replace('$2', 'r')
+                            .replace('$3', 'g')
+                            .replace('$4', 'g')
+                            .replace('$5', 'b')
+                            .replace('$6', 'b')
+                            .replace(
+                              '$f',
+                              buildFormatCodes(
+                                rgbStore.baseFormatting,
+                                rgbStore
+                              )
+                            )
+                            .replace('$c', '')}
+                        </span>
+                      </Accordion>
+                      <CustomFormat
+                        hidden={!openItems.value.includes('formatoptions')}
+                      />
+                    </div>
+                  )}
+                  <div class="flex flex-col">
+                    <Accordion sectionName="options" pcOnly>
+                      <Settings />
+                      {t('rgb.advancedoptions@@Advanced Options')}
+                    </Accordion>
+                    <Options hidden={!openItems.value.includes('options')} />
+                  </div>
+                  <div class="flex flex-col">
+                    <Accordion sectionName="decode" pcOnly>
+                      <Sparkles />
+                      {t('rgb.decode.title@@Decode')}
+                      <span class="lum-grad-bg-blue/50 rounded-lum-1 px-2 py-1 text-xs">
+                        {t('nav.experimental@@experimental')}
                       </span>
                     </Accordion>
-                    <CustomFormat
-                      hidden={!openItems.value.includes('formatoptions')}
-                    />
+                    <Decode hidden={!openItems.value.includes('decode')} />
                   </div>
-                )}
-                <div class="flex flex-col">
-                  <Accordion sectionName="options" pcOnly>
-                    <Settings />
-                    {t('rgb.advancedoptions@@Advanced Options')}
-                  </Accordion>
-                  <Options hidden={!openItems.value.includes('options')} />
+                  <Slot name="column2" />
+                  {!featuredServer && (
+                    <AdSlot
+                      position="Horizontal"
+                      class="flex md:col-span-2 2xl:hidden"
+                    />
+                  )}
                 </div>
-                <div class="flex flex-col">
-                  <Accordion sectionName="decode" pcOnly>
-                    <Sparkles />
-                    {t('rgb.decode.title@@Decode')}
-                    <span class="lum-grad-bg-blue/50 rounded-lum-1 px-2 py-1 text-xs">
-                      {t('nav.experimental@@experimental')}
-                    </span>
-                  </Accordion>
-                  <Decode hidden={!openItems.value.includes('decode')} />
-                </div>
-                <Slot name="column2" />
-                {featuredServer ? (
-                  <FeaturedServerAd
-                    featured={featuredServer}
-                    class="md:col-span-2 2xl:hidden"
-                  />
-                ) : (
-                  <AdSlot
-                    position="Horizontal"
-                    class="flex md:col-span-2 2xl:hidden"
-                  />
-                )}
+              </div>
+
+              <div class="mb-4 flex flex-col gap-2" id="column3">
+                <Presets hidden={!openItems.value.includes('presets')} />
+
+                <Slot name="column3" />
               </div>
             </div>
-
-            <div class="mb-4 flex flex-col gap-2" id="column3">
-              <Presets hidden={!openItems.value.includes('presets')} />
-
-              <Slot name="column3" />
-            </div>
           </div>
-          <div class="text-lum-text-secondary mt-8 flex flex-col gap-2 text-sm sm:flex-row">
+          <AdSlot position="Right" />
+        </div>
+        {/* Full width, between the tool and the description below */}
+        {featuredServer && (
+          <FeaturedServerAd
+            featured={featuredServer}
+            class="mt-8 w-full px-6"
+          />
+        )}
+        <div class="mx-auto w-full max-w-6xl px-6">
+          <div class="text-lum-text-secondary mt-8 mb-4 flex flex-col gap-2 text-sm sm:flex-row">
             <p class="sm:border-lum-border/10 sm:border-r">
               RGBirdflop (RGB Birdflop) is a free and open-source Minecraft RGB
               gradient creator that generates hex formatted text. RGB Birdflop
@@ -489,7 +499,6 @@ export default component$(
             </p>
           </div>
         </div>
-        <AdSlot position="Right" />
       </section>
     );
   }

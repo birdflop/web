@@ -20,7 +20,7 @@ interface FeaturedServerAdProps extends PropsOf<'div'> {
 export default component$<FeaturedServerAdProps>(({ featured, ...props }) => (
   <div class={['flex flex-col gap-1', props.class]}>
     <ServerCard server={featured.server} status={featured.status} />
-    <p class="text-lum-text-secondary text-xs">
+    <p class="text-lum-text-secondary text-center text-xs">
       <Link href="/serverlist/submit" class="text-lum-accent hover:underline">
         Add your server to our server list
       </Link>{' '}
