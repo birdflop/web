@@ -442,7 +442,7 @@ export default component$(
                 {!featuredServer && (
                   <AdSlot
                     position="Horizontal"
-                    class="flex md:col-span-2 2xl:hidden"
+                    class="3xl:hidden flex md:col-span-2"
                   />
                 )}
               </div>

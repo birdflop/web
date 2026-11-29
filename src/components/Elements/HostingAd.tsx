@@ -114,8 +114,7 @@ export default component$<HostingAdProps>(({ variant, position, ...props }) => {
   return (
     <div
       class={{
-        'hidden justify-center 2xl:flex': position === 'Left',
-        '3xl:flex hidden justify-center': position === 'Right',
+        '3xl:flex hidden justify-center': position !== 'Horizontal',
         'flex justify-center': position === 'Horizontal',
         ...getClassObject(props.class),
       }}
