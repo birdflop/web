@@ -4,58 +4,9 @@ import { Anchor, Hoverable } from '@luminescent/ui-qwik';
 import { generateHead } from '~/root';
 import CircleUser from 'lucide-icons-qwik/icons/CircleUser';
 import Star from 'lucide-icons-qwik/icons/Star';
-import SiGoogle from 'simple-icons-qwik/icons/SiGoogle';
 import SiTrustpilot from 'simple-icons-qwik/icons/SiTrustpilot';
 
 const testimonials = [
-  {
-    image:
-      'https://lh3.googleusercontent.com/a-/ALV-UjUNDQylUlWQB3O8Hu6QMwbxIfP1OMRqpGYZ3fW72-JuVt-wZ5eFvQ=w72-h72-p-rp-mo-ba3-br100',
-    name: 'Mikkel Hansen',
-    description: `
-      I'm happy with my subscription, providing nearly full system access at a great price point.
-      They've proven to be reliable, trustworthy and transparent. It's clear that actual humans run this place and their support is S tier
-      (if you don't mind the need to be part of their Discord server).
-    `,
-    link: 'https://maps.app.goo.gl/6zZBB1HSqdGyTmeT6',
-  },
-  {
-    image:
-      'https://lh3.googleusercontent.com/a-/ALV-UjWgGf8lxvVXxJ-XLj4lR_fg9vpg6Es7yyO3L_kn5bFA-mlE2So=w72-h72-p-rp-mo-ba2-br100',
-    name: 'Hunter Smith',
-    description: `
-      Great service! I like hosting my Minecraft server here and the customer service that is provided is awesome.
-    `,
-    link: 'https://maps.app.goo.gl/muRrvsTKKVYFgtYq9',
-  },
-  {
-    image:
-      'https://lh3.googleusercontent.com/a-/ALV-UjVUyTs5IBGv7tzc6vfl3LPjoJqE3fYZx3AkVP7-Yb_qClOeecg=w72-h72-p-rp-mo-br100',
-    name: 'Rensura',
-    description: `
-      Absolutely amazing service. Ever since setting up my server they have been absolutely phenomenal in response time,
-      their support is unrivaled and I couldn't be happier to have them as my host. I'll recommend them to everybody!
-    `,
-    link: 'https://maps.app.goo.gl/GEc5uhvu9GpkMyN47',
-  },
-  {
-    image:
-      'https://lh3.googleusercontent.com/a-/ALV-UjXgAKImQtGZT54-UxHCp0q1qKxXxvN5bWtW25WsMXp_GXpo5tg=w72-h72-p-rp-mo-br100',
-    name: 'Voldechu The Second',
-    description: `
-      Server has run off of Birdflop for years now, and when the rare problem occurs they're on top of it in minutes!
-    `,
-    link: 'https://maps.app.goo.gl/UYenFJwRmsW6ZFZj8',
-  },
-  {
-    image:
-      'https://lh3.googleusercontent.com/a-/ALV-UjU4YKyizffiGFijCfoFHF6L-Y1yvfCFc_0DdXHXlvj9irg21sjEUQ=w72-h72-p-rp-mo-ba3-br100',
-    name: 'Muhammad Saboor Bilal',
-    description: `
-      amazing host fr top tier, the fact that it's non-profit makes it also cheaper than other hosts
-    `,
-    link: 'https://maps.app.goo.gl/8ACmFHJhU2JLd8g89',
-  },
   {
     image:
       'https://user-images.trustpilot.com/65a592af0b3452001203b7e7/73x73.png',
@@ -192,7 +143,7 @@ export default component$(() => {
             More
           </h4>
           <p class="text-lum-text-secondary">
-            Check out our Trustpilot or Google page for more testimonials.
+            Check out our Trustpilot page for more testimonials.
           </p>
           <div class="flex flex-wrap gap-2">
             <a
@@ -201,13 +152,6 @@ export default component$(() => {
             >
               <SiTrustpilot />
               Trustpilot
-            </a>
-            <a
-              href="https://maps.app.goo.gl/R1AYXVd1Q6YvTLBT8"
-              class="lum-btn lum-btn-p-3 rounded-lum-3 flex-1 fill-current"
-            >
-              <SiGoogle />
-              Google
             </a>
           </div>
         </div>
