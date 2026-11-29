@@ -1,0 +1,73 @@
+---
+title: Backing Up Your Server
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Create, schedule, download and restore backups of your Minecraft server
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Backups let you undo griefing, a bad plugin update or an accidental deletion. This guide shows you how to make backups, run them automatically and restore one when something goes wrong.
+
+---
+
+## Making a backup
+
+1. Log in to the [panel](https://panel.birdflop.com) and open your server.
+2. Go to the **Backups** tab.
+3. Click **Create Backup**.
+4. Give it a name you'll recognise later, like `before 1.21 update`.
+5. Optionally, list files or folders to leave out under **Ignored Files**, such as large log or cache folders.
+
+Your plan has a limit on how many backups you can keep. When you reach it, delete an old backup before making a new one, or lock the backups you want to keep.
+
+> **Always back up before** updating Minecraft, switching server software, installing big plugins or mods, or uploading a new world.
+
+---
+
+## Making automatic backups
+
+You can have the panel make backups for you on a schedule.
+
+1. Go to the **Schedules** tab and click **Create Schedule**.
+2. Give it a name and set when it should run. For example, every day at 4:00 would be:
+   - **Minute:** `0`
+   - **Hour:** `4`
+   - **Day of month**, **Month** and **Day of week:** `*`
+3. Save the schedule, open it and click **New Task**.
+4. Set the action to **Create backup** and save.
+
+> If you're at your backup limit, the scheduled backup can fail. Keep a free slot, or use a schedule that rotates out old backups.
+
+---
+
+## Downloading a backup
+
+Keep a copy of important backups on your own computer too.
+
+1. In the **Backups** tab, click the menu next to a backup.
+2. Choose **Download**.
+
+---
+
+## Restoring a backup
+
+Restoring replaces your server's files with the files in the backup.
+
+1. **Stop your server** from the **Console** tab.
+2. In the **Backups** tab, click the menu next to the backup and choose **Restore**.
+3. Choose whether to **delete all files** before restoring. This gives you an exact copy of the backup, but removes anything created since.
+4. Confirm, wait for the restore to finish, then start your server.
+
+---
+
+## Restoring only part of a backup
+
+If you only need one thing back, like a single world or a plugin's config:
+
+1. Download the backup to your computer.
+2. Extract it and find the files you need.
+3. Stop the server and upload just those files from the **Files** tab.

@@ -32,21 +32,27 @@ export const Breadcrumbs = component$(() => {
         <Home size={19} />
       </a>
 
-      {breadcrumbs.map((crumb, index) => (
-        <div class="flex items-center gap-1" key={index}>
-          <ChevronRight class="h-4 w-4 text-gray-400" />
-          <Link
-            href={crumb.href}
-            class={{
-              'lum-btn lum-btn-p-1 rounded-full text-sm': true,
-              'lum-bg-transparent': index < breadcrumbs.length - 1,
-              'lum-grad-bg-blue/30': index === breadcrumbs.length - 1,
-            }}
-          >
-            {crumb.text}
-          </Link>
-        </div>
-      ))}
+      {breadcrumbs.map((crumb, index) => {
+        const crumbClass = {
+          'lum-btn lum-btn-p-1 rounded-full text-sm': true,
+          'lum-bg-transparent': index < breadcrumbs.length - 1,
+          'lum-grad-bg-blue/30': index === breadcrumbs.length - 1,
+        };
+        // Folders like "Guides" or "Minecraft" have no page of their own.
+        const isPage = !!crumb.href && crumb.href in markdownItems.value;
+        return (
+          <div class="flex items-center gap-1" key={index}>
+            <ChevronRight class="h-4 w-4 text-gray-400" />
+            {isPage ? (
+              <Link href={crumb.href} class={crumbClass}>
+                {crumb.text}
+              </Link>
+            ) : (
+              <span class={crumbClass}>{crumb.text}</span>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 });

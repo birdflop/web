@@ -1,0 +1,130 @@
+---
+title: How to Get Players
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: List your Minecraft server on server lists like the Birdflop Server List and set up voting to grow your player base
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+A great server still needs players to find it. The most reliable way to get steady new players is to **list your server on server lists**, such as the [Birdflop Server List](/serverlist), and **set up voting**, so your players push you up the rankings every day.
+
+By the end of this guide your server will be listed, players will be able to vote for it, and they'll get an in-game reward each time they do.
+
+### Prerequisites
+
+- **A Minecraft server that's ready for players** — [Get one here](/plans)
+- **An address players can join with** — your server IP, or a domain pointed at it. Check it works with the [Server Status Checker](/resources/status) before you list it
+- **A server icon and MOTD** — first impressions matter on a server list. Make one with the [MOTD Designer](/resources/motd)
+
+---
+
+## Step 1: List your server on a server list
+
+A good place to start is the [Birdflop Server List](/serverlist). It's free, run by Birdflop as part of our nonprofit, and works for Java, Bedrock or both.
+
+1. Go to the [submit page](/serverlist/submit) on the Birdflop Server List.
+2. Log in with Discord, so you can manage your listing later.
+3. Fill in your listing:
+   - **Server name** and a one-line **short description** that says what makes your server different.
+   - A **description** with what players can do, your rules and any events.
+   - Up to **5 tags** that match your gamemodes, like Survival, Skyblock or Lifesteal. Players filter by these, so pick the ones that fit best.
+   - Your **edition**, the **versions** you support and your **address** and port.
+   - A **banner image**, plus your **website** and **Discord invite** if you have them.
+4. Optionally, pick an [RGBirdflop](/resources/rgb) preset to give your server name a gradient on your listing.
+5. Submit your listing.
+
+Servers are ranked by **votes this month** by default, so a new server can climb quickly once players start voting. We'll set that up in the next steps.
+
+> **Tip:** If you use [ServersPulse](https://serverspulse.com), you can connect it from your listing's edit page to show live stats. In ServersPulse, open your server's **Discovery** tab → **Connected sites** → **Generate link code**, then paste the code into your listing.
+
+---
+
+## Step 2: Install NuVotifier
+
+When someone votes for your server, the Birdflop Server List sends a message to your server using **Votifier**. **NuVotifier** is the plugin that receives these votes.
+
+1. Download [NuVotifier](https://github.com/NuVotifier/NuVotifier/releases) and upload it to your server's `plugins` folder from the **Files** tab in the [panel](https://panel.birdflop.com).
+2. Restart your server so NuVotifier generates its config.
+3. Open `plugins/Votifier/config.yml` in the **Files** tab.
+
+### Give Votifier its own port
+
+Votifier needs a port that's separate from the port players join on. The default is `8192`.
+
+1. In the panel, open the **Network** tab and check which ports (allocations) your server has.
+2. If you have a spare one, use it. If you don't, open a ticket in our [Discord](https://discord.gg/nmgtX5z) and we'll help you get one.
+3. In `config.yml`, set `port` to that port number and save.
+4. Restart your server.
+
+### Find your token
+
+NuVotifier uses a token so only the server lists you give it to can send votes. In `config.yml`, look under `tokens:` for the `default` token. **Keep this private**: anyone with it can send fake votes.
+
+> **Running a proxy?** If your network uses Velocity or BungeeCord, install NuVotifier on the proxy and set up forwarding to your backend servers. See the NuVotifier wiki for details.
+
+---
+
+## Step 3: Connect voting to your listing
+
+On the Birdflop Server List, edit your listing and fill in the **Votifier** section:
+
+- **Votifier host** — your server's address
+- **Port** — the Votifier port from Step 2
+- **Votifier token** — the `default` token from your NuVotifier config
+
+Then click **Test Votifier Connection**. This sends a real test vote to your server, so you can check that everything is connected before players start voting.
+
+Votes on the Birdflop Server List count toward your ranking even without Votifier, but setting it up is what lets you reward players, and rewards are what keep them voting.
+
+---
+
+## Step 4: Reward players for voting
+
+NuVotifier only receives votes. To give players something for voting, install a vote rewards plugin such as **VotingPlugin** or **SuperbVote**. These let you:
+
+- Give items, money or ranks for each vote
+- Reward vote streaks and monthly top voters
+- Remind players to vote when they join
+- Add a `/vote` command that links to your listing
+
+Keep rewards worthwhile but not game-breaking. Small, regular rewards (a few coins, a crate key) work better than one huge one.
+
+---
+
+## Step 5: Ask players to vote
+
+Players won't vote if they don't know about it. A few easy wins:
+
+- Put your vote link in a `/vote` command, your Discord and your website.
+- Announce voting in chat every so often, and when someone votes.
+- Show the top voters of the month on a leaderboard or hologram.
+- Mention it in your MOTD or welcome message.
+
+---
+
+## Step 6: List your server on other server lists too
+
+Once everything is working on the Birdflop Server List, you might want to list your server on other server lists as well. Every extra list is another place new players can find you.
+
+- You can reuse the same name, description and banner on each one.
+- If a list supports Votifier, use the same host, port and token from Step 2. NuVotifier accepts votes from every list, so your rewards work everywhere.
+- Add each list's vote link to your `/vote` command, so players can vote on all of them.
+
+---
+
+## Checking it works
+
+1. Vote for your own server on the [Birdflop Server List](/serverlist) using your Minecraft username.
+2. You should get your reward in-game, and the vote count on your listing should go up.
+
+**Didn't get a reward?**
+
+- Run **Test Votifier Connection** on your listing and check the result.
+- Make sure the port in `config.yml` matches the one on your listing and in the **Network** tab.
+- Make sure the token on your listing matches the `default` token exactly, with no spaces.
+- Check your server console for Votifier errors when the vote comes in.
+- Each Minecraft username can vote for a server on the Birdflop Server List once every 24 hours.

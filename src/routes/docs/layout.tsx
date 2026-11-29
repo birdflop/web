@@ -18,11 +18,19 @@ export const menuItemPriority: {
   [key: string]: number;
 } = {
   Overview: 1,
-  Panel: 2,
-  Games: 3,
+  Guides: 2,
+  Panel: 3,
   'Non Profit': 4,
   'Open Source': 5,
   Rgbirdflop: 6,
+};
+
+// Order of groups inside a section (e.g. under Guides). Unlisted items come
+// after these, alphabetically.
+export const subMenuItemPriority: {
+  [key: string]: number;
+} = {
+  Minecraft: 1,
 };
 
 export const getMarkdownItems = async () => {

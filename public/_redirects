@@ -1,1 +1,7 @@
 # https://developers.cloudflare.com/pages/platform/redirects/
+/docs/games/hytale/ /docs/guides/hytale/server_setup/ 301
+/docs/games/hytale /docs/guides/hytale/server_setup/ 301
+/docs/games/minecraft_forge/ /docs/guides/minecraft/forge_server_setup/ 301
+/docs/games/minecraft_forge /docs/guides/minecraft/forge_server_setup/ 301
+/docs/games/ /docs/ 301
+/docs/games /docs/ 301

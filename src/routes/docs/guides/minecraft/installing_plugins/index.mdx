@@ -1,0 +1,78 @@
+---
+title: Installing Plugins
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Find, install, configure and update plugins on your Minecraft server
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Plugins add features to your server, like permissions, economies, land claims and minigames, without players needing to install anything. This guide shows you how to install, configure and update them.
+
+### Prerequisites
+
+- **A server running plugin software** such as Paper or Purpur. See [Choosing Server Software](/docs/guides/minecraft/choosing_server_software/).
+
+---
+
+## Step 1: Find a plugin
+
+Download plugins only from trusted sites:
+
+- [Modrinth](https://modrinth.com/plugins)
+- [Hangar](https://hangar.papermc.io/) (PaperMC's plugin site)
+- [SpigotMC](https://www.spigotmc.org/resources/)
+- The plugin's own GitHub releases page
+
+Before downloading, check that the plugin supports **your Minecraft version** and **your server software**, and that it's been updated recently.
+
+> **Never download "cracked" or leaked premium plugins.** They're a common way for malware and backdoors to get onto servers.
+
+---
+
+## Step 2: Upload it to your server
+
+Plugins come as `.jar` files.
+
+1. Log in to the [panel](https://panel.birdflop.com) and open your server.
+2. Go to the **Files** tab and open the `plugins` folder.
+3. Click **Upload** and select the plugin's `.jar` file.
+4. Restart your server from the **Console** tab.
+
+Don't use `/reload` or plugin managers to load plugins while the server is running. They often cause bugs and memory leaks. A full restart is always safest.
+
+> **Uploading lots of files?** You can also connect with an SFTP client. Your SFTP details are in the **Settings** tab.
+
+---
+
+## Step 3: Check that it loaded
+
+After the restart:
+
+- Run `plugins` in the console, or `/plugins` in-game. Loaded plugins show in green, and plugins that failed to load show in red.
+- If a plugin is red or missing, scroll up in the console to find its error. The most common causes are a wrong Minecraft version or a missing **dependency** (another plugin it needs). The plugin's download page lists its dependencies.
+- Asking for help with an error? Upload your console log to [Binflop](https://bin.birdflop.com/) and share the link instead of a screenshot.
+
+---
+
+## Step 4: Configure it
+
+Most plugins create a folder inside `plugins` the first time they run, with a `config.yml` inside.
+
+1. Open the file from the **Files** tab and edit it.
+2. Save, then restart the server. Some plugins also have their own reload command, like `/luckperms reload`. Check the plugin's documentation.
+
+YAML config files care about indentation. Use spaces, not tabs, and keep the same spacing as the lines around your edit.
+
+---
+
+## Keeping plugins updated
+
+Outdated plugins are a common cause of bugs and security issues, and you'll need updates when you move to a new Minecraft version.
+
+Birdflop's [Plugin Updates](/resources/plugins) tool lets you keep track of updates for all your plugins without checking each plugin page by hand.
+
+To update a plugin, delete the old `.jar` from `plugins`, upload the new one and restart. Keep the plugin's folder so your settings carry over.

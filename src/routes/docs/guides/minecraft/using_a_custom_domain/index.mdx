@@ -1,0 +1,79 @@
+---
+title: Using a Custom Domain
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Let players join with an address like play.example.com instead of an IP and port
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+An address like `play.example.com` is much easier to remember and share than an IP and port. It also means you can move your server later without telling everyone a new address. This guide shows you how to point your own domain at your server.
+
+### Prerequisites
+
+- **A domain** you own, from any registrar, like Cloudflare, Namecheap or Porkbun
+- **Access to your domain's DNS settings**
+- **Your server's address and port**, from the **Network** tab in the [panel](https://panel.birdflop.com)
+
+---
+
+## Step 1: Find your server's address
+
+1. Log in to the [panel](https://panel.birdflop.com) and open your server.
+2. Go to the **Network** tab.
+3. Note the **address** (an IP or hostname) and the **port** of your main allocation.
+
+---
+
+## Step 2: Add the DNS records
+
+Which records you need depends on your port.
+
+### If your port is 25565
+
+Minecraft's default port is `25565`, so players don't need to type it. Add one record:
+
+| Type | Name   | Value                    |
+| ---- | ------ | ------------------------ |
+| `A`  | `play` | Your server's IP address |
+
+If your server's address is a hostname instead of an IP, use a `CNAME` record with the hostname as the value.
+
+### If your port is anything else
+
+Add an **SRV record** so players don't have to type the port. First add an `A` record (or `CNAME`) as above, but with a different name, for example `mc`. Then add:
+
+| Field        | Value                                       |
+| ------------ | ------------------------------------------- |
+| **Type**     | `SRV`                                       |
+| **Name**     | `_minecraft._tcp.play`                      |
+| **Priority** | `0`                                         |
+| **Weight**   | `5`                                         |
+| **Port**     | Your server's port                          |
+| **Target**   | `mc.example.com` (the record you just made) |
+
+Some DNS providers have separate **Service** (`_minecraft`) and **Protocol** (`_tcp`) fields instead of putting them in the name.
+
+> **Using Cloudflare?** Set the `A` record to **DNS only** (grey cloud). Cloudflare's proxy (orange cloud) doesn't work for Minecraft.
+
+---
+
+## Step 3: Wait and test
+
+DNS changes usually work within a few minutes, but can take up to a day.
+
+- Check your domain with Birdflop's [Server Status Checker](/resources/status). If it shows your server, players can join with it.
+- Then try joining with `play.example.com` in Minecraft.
+
+> **Bedrock players:** Bedrock doesn't support SRV records. They need to use the address with your Bedrock port typed in separately. See [Letting Bedrock Players Join](/docs/guides/minecraft/letting_bedrock_players_join/).
+
+---
+
+## Troubleshooting
+
+- **"Unknown host":** the record hasn't spread yet, or the name has a typo. Check it in your DNS settings.
+- **Connects with the IP but not the domain:** check the SRV record's port and target, and that the target record exists.
+- **Works for some players but not others:** wait a little longer. Some players' internet providers take longer to see DNS changes.

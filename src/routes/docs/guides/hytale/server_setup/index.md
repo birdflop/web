@@ -8,20 +8,20 @@ contributors:
   - bwmp
 ---
 
-# Introduction
+## Introduction
 
 This guide will help you get a Hytale server up and running with birdflop!
 
-## Prerequisites
+### Prerequisites
 
 Before you begin, ensure you have the following:
 
 - **A birdflop server** — [Get one here](/plans)
 - **A Hytale account** — Required to download server files and run the game in online mode ([Sign up here](https://store.hytale.com/))
 
-## Setting Up Your Hytale Server
+### Setting Up Your Hytale Server
 
-### Step 1: Switch Your Server to Hytale
+#### Step 1: Switch Your Server to Hytale
 
 1. Log in to your birdflop control panel
 2. Navigate to the **Settings** tab of your server
@@ -30,7 +30,7 @@ Before you begin, ensure you have the following:
 5. Enable **Reinstall server** & **Wipe Server Files**
 6. Click **Change Egg** to confirm
 
-### Step 2: Start Your Server for the First Time
+#### Step 2: Start Your Server for the First Time
 
 1. Go to the **Console** tab of your server
 2. Click the **Start** button to power on your server
@@ -38,7 +38,7 @@ Before you begin, ensure you have the following:
 4. Click the link and log in with your Hytale account credentials
 5. After logging in, the server will automatically download the necessary files and start up
 
-### Step 3: Configure Authentication
+#### Step 3: Configure Authentication
 
 1. Once the server has fully started, you will see a message: `No server tokens configured. Use /auth login to authenticate.`
 2. In the console, type:

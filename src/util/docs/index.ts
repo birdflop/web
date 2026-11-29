@@ -1,5 +1,9 @@
 import { type ContentMenu } from '@qwik.dev/router';
-import { menuItemPriority, type MarkdownItems } from '~/routes/docs/layout';
+import {
+  menuItemPriority,
+  subMenuItemPriority,
+  type MarkdownItems,
+} from '~/routes/docs/layout';
 
 function capitalizeWords(string: string) {
   return string
@@ -133,6 +137,18 @@ export function buildMenu(markdownItems: MarkdownItems): ContentMenu[] {
       }
     }
   });
+
+  // Paths were processed shortest-first, so sort each level by priority, then
+  // alphabetically. Category landing pages are added to the top afterwards.
+  function sortItems(items: MutableMenuItem[]) {
+    items.sort(
+      (a, b) =>
+        (subMenuItemPriority[a.text] || 100) -
+          (subMenuItemPriority[b.text] || 100) || a.text.localeCompare(b.text)
+    );
+    items.forEach((item) => item.items && sortItems(item.items));
+  }
+  categories.forEach((category) => sortItems(category.items!));
 
   paths.forEach((path) => {
     if (!path) return;

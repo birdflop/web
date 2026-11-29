@@ -1,0 +1,89 @@
+---
+title: Uploading a World
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Move a singleplayer world, a downloaded map or a world from another host onto your Minecraft server
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Whether it's a singleplayer world, a map you downloaded or a world from another host, you can move it onto your Birdflop server. This guide shows you how.
+
+### Prerequisites
+
+- **The world folder** you want to upload. It's the folder that contains a `level.dat` file.
+- **The same or a newer Minecraft version** on your server. Worlds can be upgraded, but loading a world in an older version than it was last played in can break it.
+
+---
+
+## Step 1: Find your world folder
+
+For a singleplayer world on Java:
+
+- **Windows:** press `Win + R`, type `%appdata%\.minecraft\saves` and press Enter.
+- **macOS:** in Finder, choose **Go → Go to Folder** and enter `~/Library/Application Support/minecraft/saves`.
+- **Linux:** `~/.minecraft/saves`
+
+Each folder in `saves` is one world. Open it and check it has a `level.dat` inside.
+
+> If you use a launcher like Prism, CurseForge or Modrinth, worlds are in that launcher's instance folder instead.
+
+---
+
+## Step 2: Zip the world
+
+Compress the world folder into a `.zip` file. Uploading one zip is much faster than uploading thousands of small files.
+
+---
+
+## Step 3: Upload it
+
+1. **Stop your server** from the **Console** tab. Uploading a world while the server is running can corrupt it.
+2. Make a backup of your current world from the **Backups** tab if you might want it later.
+3. In the **Files** tab, click **Upload** and select your `.zip`.
+4. Once it's uploaded, click the file's menu and choose **Unarchive**.
+5. Rename the extracted folder to `world`, or choose your own name in the next step. If a `world` folder already exists, delete or rename it first.
+
+> **Large world?** Big uploads can be more reliable over SFTP. Your SFTP details are in the **Settings** tab.
+
+---
+
+## Step 4: Point the server at your world
+
+1. Open `server.properties` in the **Files** tab.
+2. Set `level-name` to the name of your world folder, for example:
+   ```
+   level-name=world
+   ```
+3. Save the file.
+
+### Nether and End on Paper and Purpur
+
+Singleplayer worlds keep the Nether and End inside the world folder. Paper and Purpur store them as separate folders:
+
+- `world` — the Overworld
+- `world_nether` — the Nether
+- `world_the_end` — the End
+
+When you upload a singleplayer world, Paper usually moves the Nether and End into these folders for you the first time it starts. If they don't appear, move `DIM-1` into `world_nether` and `DIM1` into `world_the_end`.
+
+---
+
+## Step 5: Start the server
+
+Start the server from the **Console** tab and join to check your world loaded correctly. The first start can take longer while the world is upgraded or converted.
+
+If the world is large, or players will explore far beyond it, see [Fixing Lag](/docs/guides/minecraft/fixing_lag/) for how to pre-generate chunks and set a world border.
+
+---
+
+## Downloading your world
+
+To download your server's world, for example to play it in singleplayer:
+
+1. Stop the server.
+2. In the **Files** tab, select the world folder and choose **Archive** to create a zip.
+3. Download the zip from the file's menu.

@@ -1,0 +1,84 @@
+---
+title: Setting Up Permissions
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Control who can use which commands with LuckPerms ranks instead of giving out op
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Giving players **op** hands them every command on the server, which is risky even for trusted staff. A permissions plugin lets you give each group exactly the commands it needs. **LuckPerms** is the most widely used one, and this guide uses it to set up a basic rank system.
+
+### Prerequisites
+
+- **A server running Paper or Purpur**. LuckPerms also has versions for Fabric, NeoForge and proxies.
+
+---
+
+## Step 1: Install LuckPerms
+
+1. Download LuckPerms for your platform from [luckperms.net](https://luckperms.net/download).
+2. Upload it to the `plugins` folder from the **Files** tab and restart your server.
+
+See [Installing Plugins](/docs/guides/minecraft/installing_plugins/) if you haven't installed a plugin before.
+
+---
+
+## Step 2: Learn how permissions work
+
+- A **permission node** is a string like `essentials.home` that a plugin checks before letting someone run a command. Each plugin's documentation lists its nodes.
+- A **group** (or rank) is a set of permission nodes, like `default`, `helper` or `admin`.
+- Every player is in the `default` group automatically.
+- Groups can **inherit** from each other, so `admin` can include everything `helper` has.
+
+---
+
+## Step 3: Set up groups with the web editor
+
+The easiest way to manage LuckPerms is its web editor.
+
+1. In the console, run:
+   ```
+   lp editor
+   ```
+2. Open the link it gives you.
+3. Create groups, add permission nodes to them and set up inheritance.
+4. Click **Save**, then run the command it shows you in the console to apply your changes.
+
+### Or use commands
+
+```
+lp creategroup helper
+lp group helper permission set essentials.kick true
+lp group helper parent add default
+lp user Steve parent add helper
+```
+
+These create a `helper` group, let it kick players, make it inherit everything from `default` and add the player `Steve` to it.
+
+### Give your ranks a prefix
+
+LuckPerms can show a prefix like `[Admin]` before each player's name. Make a gradient prefix with [RGBirdflop](/resources/rgb), which can output the format LuckPerms uses, or browse ready-made styles in [RGBirdflop Presets](/resources/rgb/presets). To show it in chat, you'll also need a chat plugin that reads LuckPerms prefixes.
+
+If you use the TAB plugin, [Animated TAB](/resources/animtab) lets you make animated gradients for your tab list.
+
+---
+
+## Step 4: Stop using op
+
+Once your groups are set up:
+
+1. Remove op from anyone who has it, with `deop <player>`.
+2. Give your staff the right group instead.
+3. Keep op for yourself only if you need it, and use it as little as possible.
+
+---
+
+## Checking it works
+
+- Run `lp user <player> info` to see a player's groups.
+- Run `lp user <player> permission check <node>` to see whether a player has a permission and where it comes from.
+- Ask a player in the group to try the command. If it's denied, check the exact node in the plugin's documentation.

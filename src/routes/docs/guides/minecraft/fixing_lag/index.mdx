@@ -1,0 +1,91 @@
+---
+title: Fixing Lag
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Find out what's making your Minecraft server lag and fix it
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Lag usually comes from one of three places: the **server** struggling to keep up, the **player's own computer**, or the **connection** between them. This guide helps you work out which one it is and fix it.
+
+---
+
+## Step 1: Work out what kind of lag it is
+
+| What players see                                                                                 | Likely cause                                                                                                 |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Blocks reappear after breaking them, mobs freeze or jump, everything feels slow for **everyone** | **Server lag.** The server can't keep up.                                                                    |
+| Low FPS, choppy screen, but the world itself behaves normally                                    | **Client lag.** The player's computer. Lower their render distance or suggest a performance mod like Sodium. |
+| Rubber-banding or delays for **one player**, but others are fine                                 | **Connection lag.** That player's internet or distance from the server.                                      |
+
+To check server lag, look at the **TPS** (ticks per second). A healthy server runs at **20 TPS**. On Paper and Purpur, run `tps` in the console or `/tps` in-game. Also run `mspt` if it's available: anything consistently over **50ms** per tick means the server is falling behind.
+
+---
+
+## Step 2: Find the cause with spark
+
+[spark](https://spark.lucko.me/) is a free profiler that shows exactly what your server is spending its time on. It's built into recent versions of Paper and Purpur. On other software, install it as a plugin or mod.
+
+1. While the server is lagging, run:
+   ```
+   /spark profiler start
+   ```
+2. Let it run for a few minutes while the lag happens.
+3. Stop it:
+   ```
+   /spark profiler stop
+   ```
+4. spark gives you a link to the results.
+
+Paste the link into Birdflop's [Analyze](/resources/analyze) tool. It reads the profile and suggests optimizations for your server, like settings to change and plugins to look at. It also works with Paper timings reports from older servers.
+
+> **Run a Discord community?** Add [Botflop](/resources/#botflop) to your Discord server. It replies to timings reports posted in chat with optimization suggestions.
+
+---
+
+## Step 3: Common fixes
+
+### Lower your view and simulation distance
+
+These are the biggest settings for performance. In `server.properties`:
+
+- `view-distance` controls how far players can see. `6` to `8` is plenty for most servers.
+- `simulation-distance` controls how far from players things like crops and mobs keep working. `4` to `6` is a good range.
+
+Restart after changing them. The [RAM & Hardware Planner](/resources/hardware) shows how much these distances affect the resources your server needs.
+
+### Pre-generate your world
+
+Generating new chunks is one of the heaviest things a server does. Pre-generating the area players will explore removes that cost while they play.
+
+1. Install the **Chunky** plugin (or mod).
+2. Set a world border so the world doesn't grow forever.
+3. Run `/chunky radius <blocks>` and `/chunky start`, ideally while no one is online.
+
+### Use optimized startup flags
+
+The flags Java starts with affect how smoothly memory is cleaned up. Use the [Flags Generator](/resources/flags) to get recommended flags for your server.
+
+### Limit lag machines
+
+Huge mob farms, piles of dropped items and constant redstone clocks are common causes. spark will usually point to them. Plugins that limit entities per chunk can help on busier servers.
+
+### Check your plugins and mods
+
+If spark shows a single plugin or mod taking a large share of the time, update it, check its settings or look for a lighter alternative. [Plugin Updates](/resources/plugins) helps you spot which of your plugins are out of date.
+
+### Make sure you have enough resources
+
+If your server is still struggling after all of this, it may simply need more RAM or CPU. The [RAM & Hardware Planner](/resources/hardware) estimates what your server needs based on your players, distances and plugins. Compare it to your current [plan](/plans).
+
+---
+
+## Checking it worked
+
+After making changes, check `tps` again during busy times, and run another spark profile to confirm the cause is gone.
+
+Still stuck? Open a ticket in our [Discord](https://discord.gg/nmgtX5z) with your spark link and we'll take a look. If you need to share your console log too, upload it to [Binflop](https://bin.birdflop.com/) and send the link.

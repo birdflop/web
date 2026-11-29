@@ -1,0 +1,79 @@
+---
+title: Securing Your Server
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Protect your Minecraft server and your players from griefers, hackers and stolen accounts
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Public Minecraft servers get scanned and visited by griefers all the time. A few simple settings stop most problems before they start.
+
+---
+
+## Keep online mode on
+
+In `server.properties`, make sure:
+
+```
+online-mode=true
+```
+
+This checks every player against Mojang's account servers. With it off, anyone can join using any username, including yours or your staff's.
+
+> **Running a proxy?** Backend servers behind Velocity or BungeeCord have `online-mode=false`, and the **proxy** handles authentication instead. In that case, set up the proxy's forwarding correctly (Velocity's modern forwarding is recommended), so players can't connect to backend servers directly.
+
+---
+
+## Use a whitelist for private servers
+
+If your server is only for friends, turn on the whitelist so only players you add can join.
+
+```
+whitelist on
+whitelist add Steve
+```
+
+Run these in the console. Use `whitelist list` to see who's on it, and `whitelist remove <player>` to take someone off.
+
+---
+
+## Don't hand out op
+
+Op gives a player every command, including ones that can wipe your world or take over the server. Use a permissions plugin to give staff only what they need. See [Setting Up Permissions](/docs/guides/minecraft/setting_up_permissions/).
+
+---
+
+## Only install trusted plugins and mods
+
+- Download from trusted sites like Modrinth, Hangar, SpigotMC and CurseForge, or the project's own GitHub.
+- **Never use cracked or leaked premium plugins.** They're one of the most common ways servers get backdoored.
+- Remove plugins you no longer use, and keep the rest updated.
+
+---
+
+## Protect your panel account
+
+Your [panel](https://panel.birdflop.com) account controls everything on your server.
+
+- Use a strong, unique password.
+- Turn on **two-factor authentication** in your panel account settings.
+- When giving staff access, add them as a **subuser** from the **Users** tab with only the permissions they need, instead of sharing your password.
+
+---
+
+## Stop griefing
+
+- Install a **land claim** plugin like GriefPrevention, or protect areas with WorldGuard.
+- Install **CoreProtect** to log block changes, so you can see who broke what and roll it back.
+- Keep regular backups. See [Backing Up Your Server](/docs/guides/minecraft/backing_up_your_server/).
+
+---
+
+## Hide what you don't need to show
+
+- In `server.properties`, `enable-query` and `enable-rcon` should stay `false` unless you specifically need them. If you do use RCON, set a long, random `rcon.password`.
+- Don't share console logs publicly without checking them for IP addresses and tokens first.

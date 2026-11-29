@@ -243,7 +243,7 @@ export default component$(() => {
       </div>
       <hr />
 
-      <h2 class="section-title">
+      <h2 id="botflop" class="section-title scroll-mt-20">
         <Bot size={30} />
         Botflop
       </h2>

@@ -1,0 +1,64 @@
+---
+title: Customizing Your MOTD and Icon
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Change the message and icon players see for your server in their multiplayer list
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+Your **MOTD** (message of the day) and **server icon** are what players see next to your server in their multiplayer list. A clear, good-looking MOTD makes your server stand out on server lists too.
+
+---
+
+## Step 1: Design your MOTD
+
+Birdflop's [MOTD Designer](/resources/motd) lets you design your MOTD with colors, gradients and formatting, see a live preview, and export it ready for your server.
+
+A good MOTD:
+
+- Has your **server name** on the first line
+- Uses the second line for what makes you special, an event or your current version
+- Is readable. A couple of colors usually looks better than a rainbow.
+
+The MOTD has two lines, and each line fits about 45 characters.
+
+---
+
+## Step 2: Set your MOTD
+
+1. Log in to the [panel](https://panel.birdflop.com), open your server and go to the **Files** tab.
+2. Open `server.properties`.
+3. Find the `motd=` line and replace it with the one from the MOTD Designer.
+4. Save the file and restart your server.
+
+To split the MOTD over two lines, put `\n` where the line break goes:
+
+```
+motd=\u00A76\u00A7lMy Server\n\u00A77Survival \u00A78| \u00A77Now on 1.21
+```
+
+> **Hex colors** (any RGB color) work on Minecraft 1.16 and newer. The MOTD Designer handles the formatting for you. Some plugins also let you set animated or per-player MOTDs.
+
+---
+
+## Step 3: Add a server icon
+
+1. Make a **64×64 pixel PNG** image. Larger images won't load, so resize it first.
+2. Name it exactly `server-icon.png`.
+3. Upload it to the main folder of your server (the same folder as `server.properties`) from the **Files** tab.
+4. Restart your server.
+
+---
+
+## Checking it works
+
+- Refresh your multiplayer list in Minecraft. It can take a refresh or two to show the new icon.
+- Or check your server with Birdflop's [Server Status Checker](/resources/status), which shows your MOTD, players and version without opening the game.
+
+**Icon not showing?** Make sure it's exactly 64×64, saved as PNG and named `server-icon.png` in lowercase.
+
+**MOTD shows strange characters?** Copy it again from the MOTD Designer, and make sure nothing else in `server.properties` was changed.

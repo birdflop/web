@@ -1,0 +1,76 @@
+---
+title: Choosing Server Software
+date_created: 11-28-2026
+last_updated: 11-28-2026
+description: Paper, Purpur, Fabric, Forge or Vanilla? Pick the right software for your Minecraft server and switch to it
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+## Introduction
+
+The software your server runs decides whether you can use **plugins**, **mods** or neither, and how well your server performs. This guide helps you pick the right one and switch your server to it.
+
+---
+
+## Plugins or mods?
+
+The first question is what you want to add to the game.
+
+- **Plugins** run only on the server. Players join with a normal, unmodded Minecraft client. Plugins are great for minigames, economies, permissions, land claims and other server features.
+- **Mods** can add new blocks, items, mobs and dimensions. Most mods must be installed **on both the server and every player's game**.
+
+You generally can't run both on the same server, so decide this first.
+
+---
+
+## The options
+
+### For plugins
+
+| Software   | Best for                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| **Paper**  | The recommended choice for most servers. Fast, stable and runs nearly every Bukkit/Spigot plugin. |
+| **Purpur** | A fork of Paper with extra gameplay settings. Use it if you want options Paper doesn't have.      |
+| **Spigot** | Only if a plugin specifically requires it. Paper runs Spigot plugins and performs better.         |
+
+### For mods
+
+| Software     | Best for                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Fabric**   | Lightweight mods and performance mods. Updates to new Minecraft versions quickly.                                            |
+| **Forge**    | Large, classic modpacks, especially on older versions. See [Forge Server Setup](/docs/guides/minecraft/forge_server_setup/). |
+| **NeoForge** | Many newer modpacks, which have moved to it from Forge.                                                                      |
+
+> **Playing a modpack?** Check which loader and version the modpack uses and match it exactly.
+
+Modded servers need a lot more memory than plugin servers. Use the [RAM & Hardware Planner](/resources/hardware) to check your plan has enough before you switch.
+
+### Vanilla
+
+Plain **Vanilla** Minecraft has no plugins or mods. It's fine for a small private server, but Paper gives you the same gameplay with better performance and the option to add plugins later.
+
+---
+
+## Switching your server's software
+
+On Birdflop, each type of server software is set up through an **egg**. You can switch with the [Egg Changer](/docs/panel/egg_changer/).
+
+> **Back up first.** Switching software, especially between plugins and mods, can change or delete files. Make a backup from the **Backups** tab before you start. See [Backing Up Your Server](/docs/guides/minecraft/backing_up_your_server/).
+
+1. Log in to the [panel](https://panel.birdflop.com) and open your server.
+2. Go to the **Settings** tab and find the **Change Egg** section.
+3. Select the egg for the software you want.
+4. Choose whether to **reinstall** the server and **wipe** its files:
+   - For a fresh start, enable both.
+   - To keep your world, leave wiping off, or back up your world folders and upload them again afterwards.
+5. Confirm the change, then start your server from the **Console** tab.
+
+After switching, the [Flags Generator](/resources/flags) can give you recommended startup flags for your new software.
+
+---
+
+## Checking it works
+
+Once the server has started, look at the first lines in the console. They show which software and Minecraft version are running. You can also run `version` in the console on Paper and Purpur.

@@ -31,7 +31,9 @@ const formatDate = (dateStr?: string): string => {
 
 export const OnThisPage = component$(({ readOnly }: { readOnly?: boolean }) => {
   const { headings } = useContent();
-  const contentHeadings = headings?.filter((h) => h.level <= 3) || [];
+  // The page title is the only h1, so content headings start at h2.
+  const contentHeadings =
+    headings?.filter((h) => h.level >= 2 && h.level <= 4) || [];
   const { frontmatter, meta } = useDocumentHead();
   const created = formatDate(frontmatter.date_created as string | undefined);
   const updated = formatDate(frontmatter.last_updated as string | undefined);
@@ -94,9 +96,9 @@ export const OnThisPage = component$(({ readOnly }: { readOnly?: boolean }) => {
                 class={{
                   'lum-btn lum-bg-transparent text-left text-ellipsis whitespace-normal': true,
                   'text-lum-accent!': activeId.value === h.id,
-                  'text-xl font-bold': h.level == 1,
-                  'text-lg font-medium': h.level == 2,
-                  'text-base font-normal': h.level == 3,
+                  'text-xl font-bold': h.level == 2,
+                  'text-lg font-medium': h.level == 3,
+                  'text-base font-normal': h.level == 4,
                   'lum-btn-p-1': true,
                 }}
               >
