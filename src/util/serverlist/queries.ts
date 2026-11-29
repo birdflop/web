@@ -101,6 +101,26 @@ function startOfMonthMs(): number {
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 }
 
+/** This month's and all-time vote counts for one listing. */
+export async function getServerVoteCounts(
+  db: AppDatabase,
+  serverId: number
+): Promise<{ monthlyVotes: number; totalVotes: number }> {
+  const monthStart = startOfMonthMs();
+  const row = await db
+    .select({
+      monthlyVotes: sql<number>`COALESCE(SUM(CASE WHEN ${serverVotes.createdAt} >= ${monthStart} THEN 1 ELSE 0 END), 0)`,
+      totalVotes: sql<number>`COUNT(*)`,
+    })
+    .from(serverVotes)
+    .where(eq(serverVotes.serverId, serverId))
+    .get();
+  return {
+    monthlyVotes: Number(row?.monthlyVotes ?? 0),
+    totalVotes: Number(row?.totalVotes ?? 0),
+  };
+}
+
 /** Escape LIKE wildcards so user input matches literally (ESCAPE '\\'). */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');

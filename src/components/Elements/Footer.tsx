@@ -9,25 +9,25 @@ export default component$(() => {
     <footer class="bg-lum-card-bg border-t-lum-border/10 text-lum-text-secondary relative mt-20 flex w-full items-center justify-center gap-10 border-t p-6 pb-20 text-sm">
       <p>
         Birdflop is a registered 501(c)(3){' '}
-        <a href={nonprofitLink} class="text-lum-accent hover:underline">
+        <a href={nonprofitLink} class="text-link">
           nonprofit organization
         </a>{' '}
         (EIN: 93-2401009). Learn more at{' '}
-        <a href={nonprofitLink} class="text-lum-accent hover:underline">
+        <a href={nonprofitLink} class="text-link">
           birdflop.org
         </a>{' '}
         and{' '}
-        <a href={csroomLink} class="text-lum-accent hover:underline">
+        <a href={csroomLink} class="text-link">
           csroom.org
         </a>
         .
         <br />
         By using this site, you agree to our{' '}
-        <a href="/terms" class="text-lum-accent hover:underline">
+        <a href="/terms" class="text-link">
           {t('nav.termsofService@@Terms of Service')}
         </a>{' '}
         and{' '}
-        <a href="/privacy" class="text-lum-accent hover:underline">
+        <a href="/privacy" class="text-link">
           {t('nav.privacyPolicy@@Privacy Policy')}
         </a>
         .<br />

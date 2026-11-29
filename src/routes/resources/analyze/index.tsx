@@ -9,10 +9,7 @@ export default component$(() => {
       <Analyze>
         <p class="my-12">
           1.{' '}
-          <a
-            href="https://spark.lucko.me/"
-            class="text-lum-accent hover:underline"
-          >
+          <a href="https://spark.lucko.me/" class="text-link">
             Install spark
           </a>{' '}
           on your server and restart

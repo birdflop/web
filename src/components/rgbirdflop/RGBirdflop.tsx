@@ -29,6 +29,9 @@ import TestTube2 from 'lucide-icons-qwik/icons/TestTube2';
 import Palette from 'lucide-icons-qwik/icons/Palette';
 import Rainbow from 'lucide-icons-qwik/icons/Rainbow';
 import AdSlot from '~/components/Elements/AdSlot';
+import FeaturedServerAd, {
+  type FeaturedServer,
+} from '~/components/ServerList/FeaturedServerAd';
 import { obfuscateText } from '~/util/rgb/obfuscator';
 
 import Input from '~/components/rgbirdflop/Input';
@@ -60,10 +63,13 @@ export default component$(
     errors,
     output,
     advanced,
+    featuredServer,
   }: {
     errors: string[];
     output: string;
     advanced?: boolean;
+    /** Shown above the page description, in place of the bottom banner ad. */
+    featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
     const loc = useLocation();
@@ -433,10 +439,12 @@ export default component$(
                   <Decode hidden={!openItems.value.includes('decode')} />
                 </div>
                 <Slot name="column2" />
-                <AdSlot
-                  position="Horizontal"
-                  class="flex md:col-span-2 2xl:hidden"
-                />
+                {!featuredServer && (
+                  <AdSlot
+                    position="Horizontal"
+                    class="flex md:col-span-2 2xl:hidden"
+                  />
+                )}
               </div>
             </div>
 
@@ -446,6 +454,9 @@ export default component$(
               <Slot name="column3" />
             </div>
           </div>
+          {featuredServer && (
+            <FeaturedServerAd featured={featuredServer} class="mt-8" />
+          )}
           <div class="text-lum-text-secondary mt-8 flex flex-col gap-2 text-sm sm:flex-row">
             <p class="sm:border-lum-border/10 sm:border-r">
               RGBirdflop (RGB Birdflop) is a free and open-source Minecraft RGB
@@ -459,17 +470,11 @@ export default component$(
             <p>
               Want to automate generating gradients or use this in your own
               project? We have{' '}
-              <a
-                class="text-lum-accent hover:underline"
-                href="/docs/rgbirdflop/npm_package"
-              >
+              <a class="text-link" href="/docs/rgbirdflop/npm_package">
                 an NPM package
               </a>{' '}
               and{' '}
-              <a
-                class="text-lum-accent hover:underline"
-                href="/docs/rgbirdflop/api"
-              >
+              <a class="text-link" href="/docs/rgbirdflop/api">
                 an API
               </a>
               !
