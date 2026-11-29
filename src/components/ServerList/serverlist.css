@@ -89,10 +89,6 @@
   @apply text-lum-text text-sm font-semibold;
 }
 
-@utility serverlist-featured-cta {
-  @apply text-lum-text-secondary text-center text-xs;
-}
-
 /* Server card */
 
 @utility server-card {

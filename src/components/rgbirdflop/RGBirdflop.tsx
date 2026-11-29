@@ -68,7 +68,7 @@ export default component$(
     errors: string[];
     output: string;
     advanced?: boolean;
-    /** Shown above the input, in place of the banner ad. */
+    /** Shown below the tool, in place of the banner ad. */
     featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
@@ -266,10 +266,6 @@ export default component$(
             </ButtonContainer>
           </div>
 
-          {featuredServer && (
-            <FeaturedServerAd featured={featuredServer} class="mt-4 mb-2" />
-          )}
-
           <Input advanced={advanced}>
             <Slot name="input" />
           </Input>
@@ -460,6 +456,9 @@ export default component$(
               <Slot name="column3" />
             </div>
           </div>
+          {featuredServer && (
+            <FeaturedServerAd featured={featuredServer} class="mt-8" />
+          )}
           <div class="text-lum-text-secondary mt-8 flex flex-col gap-2 text-sm sm:flex-row">
             <p class="sm:border-lum-border/10 sm:border-r">
               RGBirdflop (RGB Birdflop) is a free and open-source Minecraft RGB
