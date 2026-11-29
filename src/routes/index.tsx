@@ -244,10 +244,8 @@ export default component$(() => {
                 AI Assistant
               </h4>
               <p class="text-lum-text-secondary">
-                Ask it in plain English. It reads your console, finds the right
-                plugin version for your server, installs it, edits configs, and
-                tracks down errors. Nothing changes until you approve it, and
-                every plan includes monthly assistant credits based on its RAM.
+                An AI Assistant can help with installing plugins, editing
+                configs, debugging errors, or setting up your server.
               </p>
             </div>
             <div class="home-chat" aria-hidden="true">
@@ -492,10 +490,7 @@ export default component$(() => {
   );
 });
 
-const cheapest = Math.min(...planNames.map((n) => fromPrice(plans[n])));
-
 export const head = generateHead({
-  title: `Nonprofit Minecraft Server Hosting from $${cheapest}/mo | Birdflop`,
   head: {
     scripts: [
       {
