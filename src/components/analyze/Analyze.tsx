@@ -29,7 +29,7 @@ export default component$(() => {
         See{' '}
         <a
           href="https://eternity.community/index.php/paper-optimization/"
-          class="text-lum-accent hover:underline"
+          class="text-link"
         >
           this guide
         </a>{' '}
@@ -112,10 +112,7 @@ export default component$(() => {
         </span>
         <br />
         Powered by{' '}
-        <a
-          href="https://github.com/birdflop/botflop"
-          class="text-lum-accent hover:underline"
-        >
+        <a href="https://github.com/birdflop/botflop" class="text-link">
           botflop
         </a>
       </p>

@@ -421,11 +421,7 @@ export default component$(() => {
                 for an admin to review and approve it. Once approved and the
                 preset has saves, it will not be able to be deleted. If you want
                 to delete this preset after it's approved, please contact us on{' '}
-                <a
-                  href={discordLink}
-                  target="_blank"
-                  class="text-lum-accent hover:underline"
-                >
+                <a href={discordLink} target="_blank" class="text-link">
                   Discord
                 </a>
                 .
