@@ -135,6 +135,8 @@ export default component$(() => {
                       'lum-grad-bg-blue-500/30 hover:lum-bg-blue-500/30':
                         plansStore.plan == planName,
                     }}
+                    type="button"
+                    aria-pressed={plansStore.plan == planName}
                     data-umami-event="Plan Pick Click"
                     data-umami-event-page="plans"
                     data-umami-event-variant={planName}
@@ -165,11 +167,15 @@ export default component$(() => {
                       <br />
                       capped at ${plan.$PerGB}/GB
                     </span>
-                    <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
-                      {plan.features.map((feature) => {
-                        return <li key={feature}>{feature}</li>;
-                      })}
-                    </ul>
+                    {/* <button> only allows phrasing content, so the feature
+                        list uses spans displayed as list items instead of <ul>. */}
+                    <span class="text-lum-text-secondary ml-4 block list-disc">
+                      {plan.features.map((feature) => (
+                        <span class="list-item" key={feature}>
+                          {feature}
+                        </span>
+                      ))}
+                    </span>
                   </button>
                 );
               }
