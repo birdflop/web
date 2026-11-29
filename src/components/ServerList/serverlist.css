@@ -33,7 +33,7 @@
 }
 
 @utility serverlist-vote-done {
-  @apply lum-bg-green/20 rounded-lum-1 flex flex-col gap-3 p-3;
+  @apply rounded-lum-1 flex flex-col gap-3 p-3;
 }
 
 @utility serverlist-vote-countdown {
