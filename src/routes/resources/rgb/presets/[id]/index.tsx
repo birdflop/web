@@ -42,6 +42,7 @@ import { useIsAdmin } from '~/routes/layout-profile';
 import { discordLink, donateLink } from '~/components/Elements/Nav';
 import SiGithub from 'simple-icons-qwik/icons/SiGithub';
 import RgbPreview from '~/components/rgbirdflop/RgbPreview';
+import Avatar from '~/components/Elements/Avatar';
 
 export const usePreset = routeLoader$(async ({ params }) => {
   const db = getDB();
@@ -186,12 +187,10 @@ export default component$(() => {
             class="lum-btn lum-bg-transparent -ml-1 cursor-pointer p-1 text-xl font-semibold text-inherit!"
           >
             {presetInfo.user.image && presetInfo.user.name && (
-              <img
+              <Avatar
                 src={presetInfo.user.image}
                 alt={presetInfo.user.name}
-                width={32}
-                height={32}
-                class="h-8 w-8 rounded-full!"
+                size={32}
               />
             )}
             {presetInfo.user.name}

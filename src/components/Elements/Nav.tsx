@@ -33,6 +33,7 @@ import { languages } from '~/speak-config';
 import { SettingsContext } from '~/routes/layout';
 import { setCookies, setUserData } from '~/util/dataUtils';
 import ExternalLink from 'lucide-icons-qwik/icons/ExternalLink';
+import Avatar from '~/components/Elements/Avatar';
 
 // Links used in multiple places, defined here to avoid duplication and potential inconsistencies
 export const donateLink =
@@ -210,12 +211,10 @@ export default component$(() => {
       >
         <Fragment q:slot="dropdown">
           {session.value?.user?.image && (
-            <img
-              alt={session.value?.user.name || 'User'}
-              src={session.value?.user.image}
-              width={20}
-              height={20}
-              class="h-5 min-w-5 rounded-full!"
+            <Avatar
+              src={session.value.user.image}
+              alt={session.value.user.name || 'User'}
+              size={20}
             />
           )}
           {session.value?.user?.name}
