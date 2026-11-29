@@ -18,10 +18,10 @@ interface FeaturedServerAdProps extends PropsOf<'div'> {
  * owners to list their own server.
  */
 export default component$<FeaturedServerAdProps>(({ featured, ...props }) => (
-  <div class={['flex flex-col gap-1', props.class]}>
+  <div class={['serverlist-featured', props.class]}>
     <ServerCard server={featured.server} status={featured.status} />
-    <p class="text-lum-text-secondary text-center text-xs">
-      <Link href="/serverlist/submit" class="text-lum-accent hover:underline">
+    <p class="serverlist-featured-cta">
+      <Link href="/serverlist/submit" class="text-link">
         Add your server to our server list
       </Link>{' '}
       to give it the chance to be featured here.

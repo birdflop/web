@@ -5,7 +5,7 @@ import {
   type DocumentHead,
   type DocumentHeadValue,
 } from '@qwik.dev/router';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import Globe from 'lucide-icons-qwik/icons/Globe';
 import ServerIcon from 'lucide-icons-qwik/icons/Server';
 import Output from '~/components/Elements/Output';
@@ -21,7 +21,7 @@ import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 import { generateHead } from '~/root';
-import { getDB, servers, serverVotes, users } from '~/util/db';
+import { getDB, servers, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
 import {
@@ -35,7 +35,11 @@ import {
 import { getPublicServersPulseStats } from '~/util/serverlist/serverspulse';
 import ServersPulsePanel from '~/components/ServerList/ServersPulsePanel';
 import MotdText from '~/components/Elements/MotdText';
-import { toPublicOwner, toPublicServer } from '~/util/serverlist/queries';
+import {
+  getServerVoteCounts,
+  toPublicOwner,
+  toPublicServer,
+} from '~/util/serverlist/queries';
 import { useIsAdmin } from '~/routes/layout';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
@@ -63,30 +67,8 @@ export const useServer = routeLoader$(async (event) => {
     serverRow = { ...serverRow, birdflopHosted: hosted };
   }
 
-  const monthStart = Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    1
-  );
-  const [monthlyRow, totalRow] = await Promise.all([
-    db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(serverVotes)
-      .where(
-        and(
-          eq(serverVotes.serverId, server.server.id),
-          gte(serverVotes.createdAt, new Date(monthStart))
-        )
-      )
-      .get(),
-    db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(serverVotes)
-      .where(eq(serverVotes.serverId, server.server.id))
-      .get(),
-  ]);
-
-  const [status, serverspulse, plugins] = await Promise.all([
+  const [votes, status, serverspulse, plugins] = await Promise.all([
+    getServerVoteCounts(db, serverRow.id),
     // One live ping, falling back to the cron-polled status if it fails.
     getLiveOrStoredStatus(db, serverRow),
     // Cached ServersPulse payload written by the background poller — a pure
@@ -104,8 +86,7 @@ export const useServer = routeLoader$(async (event) => {
     status,
     serverspulse,
     plugins,
-    monthlyVotes: Number(monthlyRow?.count ?? 0),
-    totalVotes: Number(totalRow?.count ?? 0),
+    ...votes,
     sitekey: event.env.get('TURNSTILE_SITEKEY') ?? '',
   };
 });

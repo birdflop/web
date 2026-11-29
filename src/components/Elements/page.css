@@ -15,6 +15,11 @@
   @apply border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4;
 }
 
+/* Inline accent link in body text */
+@utility text-link {
+  @apply text-lum-accent hover:underline;
+}
+
 /* Section or card heading with a leading icon */
 @utility section-title {
   @apply mb-2 flex items-center gap-2 text-2xl font-bold;

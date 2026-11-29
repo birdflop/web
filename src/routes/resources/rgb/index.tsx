@@ -22,12 +22,16 @@ import RGBirdflop, {
 } from '~/components/rgbirdflop/RGBirdflop';
 import AllGradientsPreview from '~/components/rgbirdflop/AllGradientsPreview';
 
-import { and, eq, gte, or, sql } from 'drizzle-orm';
-import { getDB, servers, serverVotes, users } from '~/util/db';
+import { eq, or } from 'drizzle-orm';
+import { getDB, servers, users } from '~/util/db';
 import { loadPreset, type rgbPreset } from '~/util/rgb/presets';
 import { slugify } from '~/util/serverlist/validation';
 import { getRegion } from '~/util/region';
-import { toPublicOwner, toPublicServer } from '~/util/serverlist/queries';
+import {
+  getServerVoteCounts,
+  toPublicOwner,
+  toPublicServer,
+} from '~/util/serverlist/queries';
 import { getStoredStatus } from '~/util/serverlist/status';
 import type { FeaturedServer } from '~/components/ServerList/FeaturedServerAd';
 
@@ -49,26 +53,8 @@ export const useFeaturedServer = routeLoader$(
         .get();
       if (!row) return null;
 
-      const now = new Date();
-      const monthStart = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
-      );
-      const [monthlyRow, totalRow, statuses] = await Promise.all([
-        db
-          .select({ count: sql<number>`COUNT(*)` })
-          .from(serverVotes)
-          .where(
-            and(
-              eq(serverVotes.serverId, row.server.id),
-              gte(serverVotes.createdAt, monthStart)
-            )
-          )
-          .get(),
-        db
-          .select({ count: sql<number>`COUNT(*)` })
-          .from(serverVotes)
-          .where(eq(serverVotes.serverId, row.server.id))
-          .get(),
+      const [votes, statuses] = await Promise.all([
+        getServerVoteCounts(db, row.server.id),
         // Stored status only: a live ping would slow down the RGB page.
         getStoredStatus(db, [row.server.id]),
       ]);
@@ -77,8 +63,7 @@ export const useFeaturedServer = routeLoader$(
         server: {
           ...toPublicServer(row.server),
           owner: toPublicOwner(row.owner),
-          monthlyVotes: Number(monthlyRow?.count ?? 0),
-          totalVotes: Number(totalRow?.count ?? 0),
+          ...votes,
         },
         status: statuses[row.server.id] ?? null,
       };
