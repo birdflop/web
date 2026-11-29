@@ -157,16 +157,34 @@
   @apply text-lum-text-secondary mb-1 line-clamp-2 text-sm;
 }
 
-@utility server-card-banner {
-  @apply bg-lum-input-bg/20 rounded-lum-2 pointer-events-none relative order-first mt-2 max-w-full shrink-0 self-start overflow-hidden lg:order-none lg:mt-0 lg:ml-auto lg:self-auto;
+/* Banner and MOTD share one 468x60 box so every card's media is the same size */
+@utility server-card-media-box {
+  @apply rounded-lum-2 pointer-events-none relative order-first mt-2 aspect-[468/60] w-117 max-w-full shrink-0 self-start overflow-hidden lg:order-none lg:mt-0 lg:ml-auto lg:self-auto;
 }
 
+@utility server-card-banner {
+  @apply server-card-media-box bg-lum-input-bg/20;
+}
+
+/* A container so the text can scale with the box's width */
 @utility server-card-motd {
-  @apply rounded-lum-2 motd-box pointer-events-none relative order-first mt-2 max-h-15 max-w-full shrink-0 self-start overflow-hidden px-2 py-1 text-xs whitespace-pre lg:order-none lg:mt-0 lg:ml-auto lg:self-auto;
+  @apply server-card-media-box motd-box @container flex flex-col justify-center px-2 whitespace-pre;
+}
+
+/* Matches the in-game server list: the MOTD gets 270 game pixels of width
+   and 9px lines. In font-mc one game pixel is 0.1em, so 27em fills the box. */
+@utility server-card-motd-text {
+  font-size: calc(100cqw / 27);
+
+  /* Set on the lines so it beats MotdText's own leading */
+  & > div {
+    min-height: 0.9em;
+    line-height: 0.9em;
+  }
 }
 
 @utility server-card-banner-image {
-  @apply h-auto max-h-15 w-auto max-w-full object-contain;
+  @apply h-full w-full object-contain;
   image-rendering: pixelated;
 }
 
