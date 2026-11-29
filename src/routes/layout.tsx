@@ -330,7 +330,7 @@ export default component$(() => {
                 }, 300);
               }}
             >
-              <h5 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+              <h5 class="section-title">
                 <span class="flex flex-1 items-center gap-2">
                   {notification.title}
                 </span>
@@ -372,7 +372,7 @@ export default component$(() => {
           }}
         >
           <div>
-            <h5 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+            <h5 class="section-title">
               <Cookie size={24} />
               {t('nav.cookies.title@@Cookies')}
             </h5>

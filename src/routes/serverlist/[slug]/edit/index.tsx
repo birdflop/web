@@ -65,34 +65,26 @@ export default component$(() => {
     useEditServer().value;
 
   return (
-    <section class="relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
-      <div class="min-h-15 max-w-6xl">
-        <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
-          <Pencil size={32} />
-          Edit {server ? server.name : 'server'}
-        </h1>
-        <Link
-          href={`/serverlist/${slug}`}
-          class="text-lum-text-secondary hover:text-lum-accent mb-4 inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft size={16} />
-          Back to listing
-        </Link>
+    <section class="page-container">
+      <h1 class="page-title">
+        <Pencil size={32} />
+        Edit {server ? server.name : 'server'}
+      </h1>
+      <Link href={`/serverlist/${slug}`} class="serverlist-back-link mb-4">
+        <ArrowLeft size={16} />
+        Back to listing
+      </Link>
 
-        {canManage && server ? (
-          <ServerForm mode="edit" initial={server} plugins={plugins}>
-            <ServersPulseLinkPanel
-              serverId={server.id}
-              initial={serverspulse}
-            />
-          </ServerForm>
-        ) : (
-          <p class="lum-card lum-bg-red/20 flex items-center gap-2">
-            <ShieldAlert size={20} class="text-red-400" />
-            You don't have permission to edit this listing.
-          </p>
-        )}
-      </div>
+      {canManage && server ? (
+        <ServerForm mode="edit" initial={server} plugins={plugins}>
+          <ServersPulseLinkPanel serverId={server.id} initial={serverspulse} />
+        </ServerForm>
+      ) : (
+        <p class="lum-card lum-bg-red/20 flex items-center gap-2">
+          <ShieldAlert size={20} class="text-red-400" />
+          You don't have permission to edit this listing.
+        </p>
+      )}
     </section>
   );
 });

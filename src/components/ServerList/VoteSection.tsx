@@ -12,6 +12,7 @@ import CheckCircle2 from 'lucide-icons-qwik/icons/CheckCircle2';
 import Clock from 'lucide-icons-qwik/icons/Clock';
 import { Notification, NotificationContext } from '~/util/Notification';
 import { voteForServer } from '~/util/serverlist/actions';
+import { VOTE_COOLDOWN_MS } from '~/util/serverlist/constants';
 import Turnstile from './Turnstile';
 
 interface VoteSectionProps {
@@ -20,16 +21,36 @@ interface VoteSectionProps {
   monthlyVotes: number;
 }
 
+function countdownParts(ms: number) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  return {
+    h: Math.floor(totalSeconds / 3600),
+    m: Math.floor((totalSeconds % 3600) / 60),
+    s: totalSeconds % 60,
+  };
+}
+
+// Short form for notifications: "23h 4m", "4m 10s" or "10s".
 function formatCountdown(ms: number): string {
-  if (ms <= 0) return '0s';
-  const totalSeconds = Math.ceil(ms / 1000);
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  if (h > 0) return `${h}h ${m}m ${s}s`;
+  const { h, m, s } = countdownParts(ms);
+  if (h > 0) return `${h}h ${m}m`;
   if (m > 0) return `${m}m ${s}s`;
   return `${s}s`;
 }
+
+// "at 5:36 PM" today, otherwise "tomorrow at 5:36 PM".
+function formatAvailableAt(at: number): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return date.toDateString() === new Date().toDateString()
+    ? `at ${time}`
+    : `tomorrow at ${time}`;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export default component$<VoteSectionProps>(
   ({ serverId, sitekey, monthlyVotes }) => {
@@ -41,25 +62,28 @@ export default component$<VoteSectionProps>(
     const voting = useSignal(false);
     const votes = useSignal(monthlyVotes);
     const voted = useSignal(false);
+    // False when the vote was refused because of an earlier one.
+    const votedNow = useSignal(false);
     // Unix ms when the user can vote again (0 = not on cooldown)
     const nextVoteAt = useSignal(0);
-    const countdown = useSignal('');
+    // Milliseconds left on the cooldown, ticked client-side.
+    const remaining = useSignal(0);
 
-    // eslint-disable-next-line qwik/no-use-visible-task
+    // oxlint-disable-next-line qwik/no-use-visible-task
     useVisibleTask$(({ track, cleanup }) => {
       track(() => nextVoteAt.value);
       if (nextVoteAt.value <= 0) {
-        countdown.value = '';
+        remaining.value = 0;
         return;
       }
       const tick = () => {
-        const remaining = nextVoteAt.value - Date.now();
-        if (remaining <= 0) {
-          countdown.value = '';
+        const left = nextVoteAt.value - Date.now();
+        if (left <= 0) {
+          remaining.value = 0;
           nextVoteAt.value = 0;
           voted.value = false;
         } else {
-          countdown.value = formatCountdown(remaining);
+          remaining.value = left;
         }
       };
       tick();
@@ -98,7 +122,8 @@ export default component$<VoteSectionProps>(
         );
         if (result.success) {
           voted.value = true;
-          nextVoteAt.value = Date.now() + 24 * 60 * 60 * 1000;
+          votedNow.value = true;
+          nextVoteAt.value = Date.now() + VOTE_COOLDOWN_MS;
           if (typeof result.monthlyVotes === 'number')
             votes.value = result.monthlyVotes;
           notifications.push(
@@ -116,10 +141,11 @@ export default component$<VoteSectionProps>(
           let description = result.error ?? 'Please try again.';
           if (result.nextVoteAt) {
             voted.value = true;
+            votedNow.value = false;
             nextVoteAt.value = result.nextVoteAt;
-            const remaining = result.nextVoteAt - Date.now();
-            if (remaining > 0) {
-              description += ` Come back in ${formatCountdown(remaining)}.`;
+            const wait = result.nextVoteAt - Date.now();
+            if (wait > 0) {
+              description += ` Come back in ${formatCountdown(wait)}.`;
             }
           }
           notifications.push(
@@ -139,10 +165,12 @@ export default component$<VoteSectionProps>(
       }
     });
 
+    const left = countdownParts(remaining.value);
+
     return (
       <div class="lum-card gap-3">
         <div class="flex items-center justify-between">
-          <h2 class="flex items-center gap-2 text-lg font-bold">
+          <h2 class="serverlist-panel-heading">
             <ChevronUp size={20} />
             Vote
           </h2>
@@ -155,21 +183,41 @@ export default component$<VoteSectionProps>(
         </div>
 
         {voted.value ? (
-          <p class="flex items-center gap-1.5 text-green-400">
-            {countdown.value ? (
+          <div class="serverlist-vote-done">
+            <p class="flex items-center gap-2 font-semibold">
+              <CheckCircle2 size={18} class="shrink-0 text-green-400" />
+              {votedNow.value ? 'Thanks for voting!' : "You've already voted"}
+            </p>
+            {remaining.value > 0 && (
               <>
-                <Clock size={18} />
-                Come back in{' '}
-                <span class="font-mono font-bold">{countdown.value}</span> to
-                vote again.
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={18} />
-                You've voted! Come back in 24 hours to vote again.
+                <div class="flex flex-col gap-1">
+                  <span class="serverlist-stat-label text-xs">
+                    <Clock size={12} />
+                    Vote again in
+                  </span>
+                  <span class="serverlist-vote-countdown">
+                    {left.h}
+                    <span class="serverlist-vote-unit">h</span>
+                    {pad(left.m)}
+                    <span class="serverlist-vote-unit">m</span>
+                    {pad(left.s)}
+                    <span class="serverlist-vote-unit">s</span>
+                  </span>
+                </div>
+                <div class="serverlist-vote-progress">
+                  <div
+                    class="h-full bg-green-400 transition-[width] duration-1000 ease-linear"
+                    style={{
+                      width: `${(1 - remaining.value / VOTE_COOLDOWN_MS) * 100}%`,
+                    }}
+                  />
+                </div>
+                <p class="text-lum-text-secondary text-xs">
+                  You can vote again {formatAvailableAt(nextVoteAt.value)}.
+                </p>
               </>
             )}
-          </p>
+          </div>
         ) : (
           <>
             <Label for="mc-username" label="Minecraft username">

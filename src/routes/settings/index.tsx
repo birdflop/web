@@ -21,12 +21,12 @@ export default component$(() => {
   const settingsStore = useContext(SettingsContext);
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <Settings size={32} />
         {t('nav.settings.title@@Settings')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+      <p class="page-intro">
         {t(
           'nav.settings.description@@Manage your settings and preferences here.'
         )}

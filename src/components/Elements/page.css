@@ -1,0 +1,56 @@
+/* Shared page building blocks used across the site */
+
+/* Standard content page: centered, below the fixed nav */
+@utility page-container {
+  @apply mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20;
+}
+
+/* Page <h1> with a leading icon */
+@utility page-title {
+  @apply my-2 flex items-center gap-3 text-2xl font-extrabold;
+}
+
+/* Muted lead paragraph under the page title, with a divider */
+@utility page-intro {
+  @apply border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4;
+}
+
+/* Section or card heading with a leading icon */
+@utility section-title {
+  @apply mb-2 flex items-center gap-2 text-2xl font-bold;
+}
+
+@utility section-intro {
+  @apply text-lum-text-secondary mt-1 mb-4;
+}
+
+/* Resources page tiles */
+
+@utility resource-card {
+  @apply lum-card lum-grad-bg-lum-card-bg/30 relative transition-all duration-200!;
+}
+
+/* Soft colored glow behind a card: <div card-glow-wrap><div card-glow bg-COLOR/30/></div> */
+@utility card-glow-wrap {
+  @apply rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200;
+}
+
+@utility card-glow {
+  @apply absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl;
+}
+
+/* Nav bar */
+
+@utility nav-btn {
+  @apply lum-btn lum-bg-transparent hover:lum-bg-nav-bg;
+}
+
+/* Links inside the nav dropdowns */
+@utility nav-menu-link {
+  @apply nav-btn rounded-lum-1;
+}
+
+/* Compact icon + label links in the mobile menu */
+@utility nav-menu-tile {
+  @apply nav-btn lum-btn-p-1! rounded-lum-2;
+}

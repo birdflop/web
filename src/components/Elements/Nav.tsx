@@ -64,11 +64,7 @@ export default component$(() => {
         },
       }}
     >
-      <Link
-        q:slot="start"
-        href="/"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg p-2"
-      >
+      <Link q:slot="start" href="/" class="nav-btn p-2">
         <Birdflop size={24} fillGradient={['#54daf4', '#545eb6']} />
         <span class="-ml-1 font-semibold">Birdflop</span>
         <div
@@ -80,11 +76,7 @@ export default component$(() => {
           <Loader2 size={16} class="animate-spin" />
         </div>
       </Link>
-      <Link
-        q:slot="end"
-        href="/docs"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg hidden sm:flex"
-      >
+      <Link q:slot="end" href="/docs" class="nav-btn hidden sm:flex">
         <Book size={20} />
         {t('nav.docs@@Docs')}
       </Link>
@@ -101,31 +93,19 @@ export default component$(() => {
           <Birdflop size={20} />
           {t('nav.hosting.title@@Hosting')}
         </Fragment>
-        <a
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-          href="https://panel.birdflop.com/"
-        >
+        <a class="nav-menu-link" href="https://panel.birdflop.com/">
           <AppWindow size={20} />
           {t('nav.hosting.panel@@Panel')}
         </a>
-        <Link
-          href="/plans"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/plans" class="nav-menu-link">
           <ShoppingCart size={20} />
           {t('nav.hosting.plans@@Plans')}
         </Link>
-        <a
-          href="https://client.birdflop.com/"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <a href="https://client.birdflop.com/" class="nav-menu-link">
           <DollarSign size={20} />
           {t('nav.hosting.billing@@Billing')}
         </a>
-        <Link
-          href="/node-stats"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/node-stats" class="nav-menu-link">
           <Activity size={20} />
           {t('nav.hosting.nodeStats.title@@Node Stats')}
         </Link>
@@ -143,61 +123,36 @@ export default component$(() => {
           <Box size={20} />
           {t('nav.resources.title@@Resources')}
         </Fragment>
-        <Link
-          href="/resources/rgb"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/rgb" class="nav-menu-link">
           <Palette size={20} />
           {t('nav.resources.hexGradient.title@@RGBirdflop')}
         </Link>
-        <Link
-          href="/resources/animtab"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/animtab" class="nav-menu-link">
           <Rainbow size={20} />
           {t('nav.resources.animatedTAB.title@@Animated TAB')}
         </Link>
-        <Link
-          href="/resources/analyze"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/analyze" class="nav-menu-link">
           <Zap size={20} />
           {t('nav.resources.analyze.title@@Analyze')}
         </Link>
-        <Link
-          href="/resources/status"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/status" class="nav-menu-link">
           <Server size={20} />
           {t('nav.resources.status.title@@Server Status')}
         </Link>
-        <Link
-          href="/resources/flags"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/flags" class="nav-menu-link">
           <Flag size={20} />
           {t('nav.resources.flags.title@@Flags Generator')}
         </Link>
-        <Link
-          href="/resources/banner"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources/banner" class="nav-menu-link">
           <Presentation size={20} class="shrink-0" />
           {t('nav.resources.banner.title@@Banner Generator')}
         </Link>
-        <Link
-          href="/resources"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-        >
+        <Link href="/resources" class="nav-menu-link">
           <Ellipsis size={20} />
           {t('nav.resources.more@@More Resources')}
         </Link>
       </Dropdown>
-      <Link
-        q:slot="end"
-        href="/serverlist"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg"
-      >
+      <Link q:slot="end" href="/serverlist" class="nav-btn">
         <Gamepad2 size={20} />
         {t('nav.resources.serverList.title@@Server List')}
       </Link>
@@ -235,7 +190,7 @@ export default component$(() => {
       <Link
         q:slot="end"
         href="/settings"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg p-2"
+        class="nav-btn p-2"
         aria-label={t('nav.settings.title@@Settings')}
         title={t('nav.settings.title@@Settings')}
       >
@@ -269,7 +224,7 @@ export default component$(() => {
         <Link
           href="https://panel.birdflop.com/"
           target="_blank"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
+          class="nav-menu-link"
         >
           <AppWindow size={20} />
           {t('nav.hosting.panel@@Panel')}
@@ -278,17 +233,14 @@ export default component$(() => {
         <Link
           href="https://client.birdflop.com/"
           target="_blank"
-          class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
+          class="nav-menu-link"
         >
           <DollarSign size={20} />
           {t('nav.hosting.billing@@Billing')}
           <ExternalLink size={16} />
         </Link>
         {session.value && (
-          <Link
-            href="/profile"
-            class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1"
-          >
+          <Link href="/profile" class="nav-menu-link">
             <User size={20} />
             {t('nav.profile.title@@Profile')}
           </Link>
@@ -301,13 +253,13 @@ export default component$(() => {
             value={loc.url.pathname + loc.url.search}
           />
           {session.value && (
-            <button class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1">
+            <button class="nav-menu-link">
               <LogOut size={20} />
               {t('nav.profile.logout@@Logout')}
             </button>
           )}
           {!session.value && (
-            <button class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-1">
+            <button class="nav-menu-link">
               <LogIn size={20} />
               {t('nav.profile.login@@Login')}
             </button>
@@ -338,31 +290,19 @@ export default component$(() => {
           <Server size={20} q:slot="dropdown" />
           {t('nav.hosting.title@@Hosting')}
         </Fragment>
-        <a
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-          href="https://panel.birdflop.com/"
-        >
+        <a class="nav-menu-tile" href="https://panel.birdflop.com/">
           <AppWindow size={20} />
           {t('nav.hosting.panel@@Panel')}
         </a>
-        <Link
-          href="/plans"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/plans" class="nav-menu-tile">
           <ShoppingCart size={20} />
           {t('nav.hosting.plans@@Plans')}
         </Link>
-        <a
-          href="https://client.birdflop.com/"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <a href="https://client.birdflop.com/" class="nav-menu-tile">
           <DollarSign size={20} />
           {t('nav.hosting.billing@@Billing')}
         </a>
-        <Link
-          href="/node-stats"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/node-stats" class="nav-menu-tile">
           <Activity size={20} />
           {t('nav.hosting.nodeStats.title@@Node Stats')}
         </Link>
@@ -398,31 +338,19 @@ export default component$(() => {
           <Box size={20} />
           {t('nav.resources.title@@Resources')}
         </Fragment>
-        <Link
-          href="/resources/animtab"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/resources/animtab" class="nav-menu-tile">
           <Rainbow size={20} />
           {t('nav.resources.animatedTAB.title@@Animated TAB')}
         </Link>
-        <Link
-          href="/resources/flags"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/resources/flags" class="nav-menu-tile">
           <Flag size={20} />
           {t('nav.resources.flags.title@@Flags Generator')}
         </Link>
-        <Link
-          href="/resources/banner"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/resources/banner" class="nav-menu-tile">
           <Presentation size={20} />
           {t('nav.resources.banner.title@@Banner Generator')}
         </Link>
-        <Link
-          href="/resources"
-          class="lum-btn lum-btn-p-1! lum-bg-transparent hover:lum-bg-nav-bg rounded-lum-2"
-        >
+        <Link href="/resources" class="nav-menu-tile">
           <Ellipsis size={20} />
           {t('nav.resources.more@@More Resources')}
         </Link>
@@ -437,14 +365,14 @@ export const SocialButtons = component$(() => {
       <a
         href="https://github.com/birdflop/web"
         title="GitHub"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg fill-current p-2"
+        class="nav-btn fill-current p-2"
       >
         <SiGithub size={20} />
       </a>
       <a
         href={discordLink}
         title="Discord"
-        class="lum-btn lum-bg-transparent hover:lum-bg-nav-bg fill-current p-2"
+        class="nav-btn fill-current p-2"
         data-umami-event="discord-link"
         data-umami-source="nav"
       >

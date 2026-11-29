@@ -55,10 +55,7 @@ export default component$(() => {
 
   return (
     <div class="mt-4">
-      <h2
-        class="mb-2 flex items-center gap-2 text-2xl font-bold"
-        id="my-presets"
-      >
+      <h2 class="section-title" id="my-presets">
         <CircleUserRound size={30} />
         <span class="flex-1">
           {t('rgb.presets.myPrivate@@My Private RGBirdflop Presets')}
@@ -96,7 +93,7 @@ export default component$(() => {
         class="text-lum-text lum-card lum-grad-bg-lum-card-bg/50 open:animate-in open:fade-in open:slide-in-from-top-8 animate-out fade-out slide-in-from-top-8 m-auto hidden min-w-1/4 overflow-visible drop-shadow-2xl backdrop-blur-xl duration-300 open:flex open:duration-300"
       >
         <div class="border-lum-border/10 flex flex-col border-b pb-4">
-          <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+          <h3 class="section-title">
             <Palette size={28} />
             Publish a preset
           </h3>

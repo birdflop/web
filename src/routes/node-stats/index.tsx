@@ -55,16 +55,16 @@ export default component$(() => {
   return (
     <>
       <section
-        class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20"
+        class="page-container"
         style={{
           '--lum-border-radius': '1.5rem',
         }}
       >
-        <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+        <h1 class="page-title">
           <Activity size={32} />
           {t('nav.hosting.nodeStats.title@@Node Stats')}
         </h1>
-        <p class="border-lum-border/10 text-lum-text-secondary mb-4 border-b pb-4">
+        <p class="page-intro">
           {t(
             "nav.hosting.nodeStats.description@@Check the status of Birdflop's server nodes."
           )}
@@ -94,17 +94,15 @@ export default component$(() => {
               onMouseMove$={(e, el) => Hoverable.onMouseMove$(e, el)}
               onMouseLeave$={(e, el) => Hoverable.onMouseLeave$(e, el)}
             >
-              <div class="rounded-lum absolute inset-0 -z-10 h-full w-full overflow-clip object-cover saturate-200">
+              <div class="card-glow-wrap">
                 <div
                   class={{
-                    'absolute top-0 h-full w-full -translate-y-1/2 scale-75 rounded-full blur-2xl': true,
+                    'card-glow': true,
                     [node.color]: true,
                   }}
                 />
               </div>
-              <h3 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                {node.name}
-              </h3>
+              <h3 class="section-title">{node.name}</h3>
               <p class="text-lum-text-secondary">
                 {node.location}
                 <br />

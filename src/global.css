@@ -3,6 +3,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@luminescent/ui';
+@import './components/Elements/page.css';
 @import './components/ServerList/serverlist.css';
 @import './components/home/home.css';
 
@@ -64,6 +65,11 @@
     --color-lum-text: var(--color-neutral-900);
     --color-lum-text-secondary: var(--color-neutral-700);
   }
+}
+
+/* Dark, translucent backdrop that Minecraft-style MOTD text is drawn on */
+@utility motd-box {
+  @apply border border-white/10 bg-black/45;
 }
 
 a.lum-btn,

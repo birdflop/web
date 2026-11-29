@@ -70,12 +70,12 @@ export default component$(() => {
   });
 
   return (
-    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6 pt-20">
-      <h1 class="my-2 flex items-center gap-3 text-2xl font-extrabold">
+    <section class="page-container">
+      <h1 class="page-title">
         <Server size={32} />
         {t('status.title@@Server Status Checker')}
       </h1>
-      <p class="border-lum-border/10 text-lum-text-secondary mb-6 border-b pb-4">
+      <p class="page-intro mb-6">
         {t(
           'status.description@@Ping any Java or Bedrock Minecraft server for live player counts, version info, latency, and exact 1.16+ RGB hex MOTDs.'
         )}

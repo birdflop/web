@@ -142,10 +142,7 @@ export default component$(() => {
       errors={[...rgbErrors, ...animTABErrors]}
       output={AnimationOutput(rgbStore, animtabStore)}
     >
-      <h1
-        class="my-2 flex items-center gap-3 text-2xl font-extrabold"
-        q:slot="header"
-      >
+      <h1 class="page-title" q:slot="header">
         <Rainbow size={32} />
         {t('nav.resources.animatedTAB.title@@Animated TAB')}
       </h1>

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   validateServerInput,
   formatVersionRange,
+  formatServerAddress,
+  formatJavaAddress,
+  formatBedrockAddress,
   isServerSoftware,
   isValidMcUsername,
   sanitizeRgbPreset,
@@ -232,5 +235,33 @@ describe('isServerSoftware', () => {
     expect(isServerSoftware('bukkit')).toBe(false);
     expect(isServerSoftware('toString')).toBe(false);
     expect(isServerSoftware(1)).toBe(false);
+  });
+});
+
+describe('server addresses', () => {
+  it('omits the default port', () => {
+    expect(formatServerAddress('play.example.com', 25565, 25565)).toBe(
+      'play.example.com'
+    );
+    expect(formatServerAddress('play.example.com', null, 25565)).toBe(
+      'play.example.com'
+    );
+    expect(formatServerAddress('play.example.com', 25566, 25565)).toBe(
+      'play.example.com:25566'
+    );
+  });
+
+  it('returns null without a host', () => {
+    expect(formatServerAddress('', 25566, 25565)).toBeNull();
+    expect(formatServerAddress(null, 25566, 25565)).toBeNull();
+  });
+
+  it('uses each edition default', () => {
+    expect(formatJavaAddress({ javaHost: 'a.com', javaPort: 19132 })).toBe(
+      'a.com:19132'
+    );
+    expect(
+      formatBedrockAddress({ bedrockHost: 'b.com', bedrockPort: 19132 })
+    ).toBe('b.com');
   });
 });

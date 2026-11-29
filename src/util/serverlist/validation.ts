@@ -4,6 +4,8 @@ import { loadPreset, type rgbPreset } from '../rgb/presets';
 import type { PluginSource, PluginType } from '../plugins/ServerPlugin';
 import type { PluginsType, ServerType } from '../plugins/types';
 import {
+  DEFAULT_BEDROCK_PORT,
+  DEFAULT_JAVA_PORT,
   LIMITS,
   isServerEdition,
   isServerTag,
@@ -440,4 +442,36 @@ export function formatVersionRange(
   if (min) return `${min}+`;
   if (max) return `Up to ${max}`;
   return fallbackStatusVersion?.trim() || null;
+}
+
+// "host" or "host:port", leaving the port off when it's the edition default.
+export function formatServerAddress(
+  host: string | null | undefined,
+  port: number | null | undefined,
+  defaultPort: number
+): string | null {
+  if (!host) return null;
+  return port && port !== defaultPort ? `${host}:${port}` : host;
+}
+
+export function formatJavaAddress(server: {
+  javaHost?: string | null;
+  javaPort?: number | null;
+}): string | null {
+  return formatServerAddress(
+    server.javaHost,
+    server.javaPort,
+    DEFAULT_JAVA_PORT
+  );
+}
+
+export function formatBedrockAddress(server: {
+  bedrockHost?: string | null;
+  bedrockPort?: number | null;
+}): string | null {
+  return formatServerAddress(
+    server.bedrockHost,
+    server.bedrockPort,
+    DEFAULT_BEDROCK_PORT
+  );
 }

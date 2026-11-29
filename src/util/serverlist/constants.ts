@@ -49,6 +49,12 @@ export function isServerEdition(value: unknown): value is ServerEdition {
   );
 }
 
+export const EDITION_LABELS: Record<ServerEdition, string> = {
+  java: 'Java',
+  bedrock: 'Bedrock',
+  both: 'Java & Bedrock',
+};
+
 // Sort options for the public listing.
 // "votes" = current-month votes (the default ranking).
 export const SERVER_SORTS = [

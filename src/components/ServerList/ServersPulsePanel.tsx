@@ -346,7 +346,7 @@ export default component$<{ stats: PublicServersPulseStats }>(({ stats }) => {
   return (
     <div ref={rootRef} class="lum-card gap-4">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="flex items-center gap-2 text-lg font-bold">
+        <h2 class="serverlist-panel-heading">
           <Activity size={20} /> Live Performance
         </h2>
         <a
@@ -386,7 +386,7 @@ export default component$<{ stats: PublicServersPulseStats }>(({ stats }) => {
       </div>
 
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <div class="lum-bg-lum-input-bg/30 rounded-lum-1 flex flex-col gap-1 p-2.5">
+        <div class="serverlist-stat-tile">
           <span class="text-lum-text-secondary flex items-center gap-1.5 text-xs">
             <Users size={13} /> Players online
           </span>
@@ -406,7 +406,7 @@ export default component$<{ stats: PublicServersPulseStats }>(({ stats }) => {
             )}
           </span>
         </div>
-        <div class="lum-bg-lum-input-bg/30 rounded-lum-1 flex flex-col gap-1 p-2.5">
+        <div class="serverlist-stat-tile">
           <span class="text-lum-text-secondary flex items-center gap-1.5 text-xs">
             <Gauge size={13} /> 7-day uptime
           </span>
@@ -421,7 +421,7 @@ export default component$<{ stats: PublicServersPulseStats }>(({ stats }) => {
           </span>
         </div>
         {(stats.platform || stats.mcVersion) && (
-          <div class="lum-bg-lum-input-bg/30 rounded-lum-1 col-span-2 flex flex-col gap-1 p-2.5 sm:col-span-1">
+          <div class="serverlist-stat-tile col-span-2 sm:col-span-1">
             <span class="text-lum-text-secondary flex items-center gap-1.5 text-xs">
               <ServerIcon size={13} /> Software
             </span>
