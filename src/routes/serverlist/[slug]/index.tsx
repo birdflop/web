@@ -116,7 +116,7 @@ const ConnectRow = component$<{
     <Output
       compact
       value={address}
-      class="lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 flex-1 cursor-pointer p-1.5 px-2 font-mono text-xs backdrop-brightness-150 backdrop-saturate-150"
+      class="lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 min-w-0 cursor-pointer p-1.5 px-2 text-left font-mono text-xs break-all backdrop-brightness-150 backdrop-saturate-150"
     />
   </div>
 ));

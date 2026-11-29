@@ -8,6 +8,7 @@ import {
 import { Label } from '@luminescent/ui-qwik';
 import ChevronUp from 'lucide-icons-qwik/icons/ChevronUp';
 import User from 'lucide-icons-qwik/icons/User';
+import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
 import CheckCircle2 from 'lucide-icons-qwik/icons/CheckCircle2';
 import Clock from 'lucide-icons-qwik/icons/Clock';
 import { Notification, NotificationContext } from '~/util/Notification';
@@ -183,9 +184,19 @@ export default component$<VoteSectionProps>(
         </div>
 
         {voted.value ? (
-          <div class="serverlist-vote-done">
+          <div
+            class={{
+              'serverlist-vote-done': true,
+              'lum-bg-green/20': votedNow.value,
+              'lum-bg-red/20': !votedNow.value,
+            }}
+          >
             <p class="flex items-center gap-2 font-semibold">
-              <CheckCircle2 size={18} class="shrink-0 text-green-400" />
+              {votedNow.value ? (
+                <CheckCircle2 size={18} class="shrink-0 text-green-400" />
+              ) : (
+                <AlertCircle size={18} class="shrink-0 text-red-400" />
+              )}
               {votedNow.value ? 'Thanks for voting!' : "You've already voted"}
             </p>
             {remaining.value > 0 && (
@@ -206,7 +217,11 @@ export default component$<VoteSectionProps>(
                 </div>
                 <div class="serverlist-vote-progress">
                   <div
-                    class="h-full bg-green-400 transition-[width] duration-1000 ease-linear"
+                    class={{
+                      'h-full transition-[width] duration-1000 ease-linear': true,
+                      'bg-green-400': votedNow.value,
+                      'bg-red-400': !votedNow.value,
+                    }}
                     style={{
                       width: `${(1 - remaining.value / VOTE_COOLDOWN_MS) * 100}%`,
                     }}
