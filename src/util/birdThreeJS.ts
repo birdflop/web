@@ -235,16 +235,25 @@ export default async function birdThreeJS(
     return new THREE.Vector3(worldX, worldY, 0);
   }
 
-  // Anchor speech bubble to head
+  // Anchor speech bubble to head. Until this first runs, the notifications
+  // keep their default bottom-right position from the layout.
   function updateAnchorElement() {
-    if (!head || !anchorElementRef.value) return;
+    const el = anchorElementRef.value;
+    if (!head || !el) return;
     head.getWorldPosition(headWorldPos);
 
     const screen = worldToScreen(headWorldPos, camera);
     const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    if (!isMobile) anchorElementRef.value.style.left = `${screen.x}px`;
-    else anchorElementRef.value.style.left = 'calc(100% - 10px)'; // fixed position on mobile
-    anchorElementRef.value.style.top = `${screen.y}px`;
+    const x = isMobile ? window.innerWidth - 10 : screen.x; // fixed position on mobile
+
+    // The bubble sits above and to the left of the head; clamp so it never
+    // goes past the left or top edge when the bird is near one.
+    const edge = 16;
+    el.style.left = `${Math.max(x, el.offsetWidth + edge)}px`;
+    el.style.top = `${Math.max(screen.y, el.offsetHeight + edge)}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.transform = 'translate(-100%, -100%)';
   }
 
   let targetPos: THREE.Vector3 | undefined;
