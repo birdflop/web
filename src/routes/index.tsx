@@ -490,10 +490,7 @@ export default component$(() => {
   );
 });
 
-const cheapest = Math.min(...planNames.map((n) => fromPrice(plans[n])));
-
 export const head = generateHead({
-  title: `Nonprofit Minecraft Server Hosting from $${cheapest}/mo | Birdflop`,
   head: {
     scripts: [
       {
