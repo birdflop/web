@@ -30,8 +30,9 @@ export default component$<FeaturedServerAdProps>(({ featured, ...props }) => (
     <p class="serverlist-featured-header">
       <span class="serverlist-featured-label">Featured Server</span>
       <span>
+        Add your server to our{' '}
         <Link href="/serverlist/submit" class="text-link">
-          Add your server to our server list
+          server list
         </Link>{' '}
         to give it the chance to be featured here.
       </span>
