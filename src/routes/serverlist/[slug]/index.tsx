@@ -21,6 +21,7 @@ import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 import { generateHead } from '~/root';
+import { absoluteUrl, jsonLdScript } from '~/util/seo';
 import { getDB, servers, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
@@ -158,6 +159,7 @@ export default component$(() => {
         }}
         status={data.status}
         showMotd={false}
+        heading
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">
@@ -297,11 +299,71 @@ export default component$(() => {
 
 export const head: DocumentHead = ({ resolveValue }) => {
   const data = resolveValue(useServer);
+  const s = data.server;
+  const url = absoluteUrl(`/serverlist/${s.slug}/`);
+  const description =
+    s.shortDescription || stripBBCode(s.description).slice(0, 150);
+
+  // schema.org GameServer: lets search and AI answers quote the address,
+  // live player count and status accurately. Only facts the page shows.
+  const gameServer = {
+    '@context': 'https://schema.org',
+    '@type': 'GameServer',
+    '@id': `${url}#server`,
+    name: s.name,
+    url,
+    description: stripBBCode(s.description).slice(0, 500) || description,
+    ...(s.bannerUrl ? { image: s.bannerUrl } : {}),
+    game: {
+      '@type': 'VideoGame',
+      name: 'Minecraft',
+      ...(s.edition === 'java'
+        ? { gamePlatform: 'Minecraft: Java Edition' }
+        : s.edition === 'bedrock'
+          ? { gamePlatform: 'Minecraft: Bedrock Edition' }
+          : {
+              gamePlatform: [
+                'Minecraft: Java Edition',
+                'Minecraft: Bedrock Edition',
+              ],
+            }),
+    },
+    ...(data.status
+      ? {
+          serverStatus: data.status.online
+            ? 'https://schema.org/OnlineServerStatus'
+            : 'https://schema.org/OfflineTemporarilyServerStatus',
+          ...(data.status.online
+            ? { playersOnline: data.status.players.online }
+            : {}),
+        }
+      : {}),
+    ...(s.tags?.length ? { keywords: s.tags.join(', ') } : {}),
+    ...([s.website, s.discord].some(Boolean)
+      ? { sameAs: [s.website, s.discord].filter(Boolean) }
+      : {}),
+  };
+
+  const breadcrumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Server List',
+        item: absoluteUrl('/serverlist/'),
+      },
+      { '@type': 'ListItem', position: 2, name: s.name, item: url },
+    ],
+  };
+
   return generateHead({
-    title: `${data.server.name} - Birdflop Server List`,
-    description:
-      data.server.shortDescription ||
-      stripBBCode(data.server.description).slice(0, 150),
-    image: data.server.bannerUrl || undefined,
+    title: `${s.name} - Birdflop Server List`,
+    description,
+    image: s.bannerUrl || undefined,
+    head: {
+      scripts: [jsonLdScript(gameServer), jsonLdScript(breadcrumbs)],
+    },
   }) as DocumentHeadValue;
 };

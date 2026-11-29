@@ -6,7 +6,11 @@ import Home from 'lucide-icons-qwik/icons/Home';
 import { inlineTranslate } from 'qwik-speak';
 import { defaultDescription, generateHead } from '~/root';
 
-export const onGet: RequestHandler = ({ json, request }) => {
+export const onGet: RequestHandler = ({ json, request, status }) => {
+  // Send a real 404 so search engines drop dead URLs instead of indexing
+  // this page as content (a "soft 404").
+  status(404);
+
   // check if contenttype is json
   if (request.headers.get('content-type') !== 'application/json') return;
 

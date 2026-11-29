@@ -1,6 +1,7 @@
 import { type RequestHandler } from '@qwik.dev/router';
 import { createSitemap } from './create-sitemap';
-import { sitemapRoutes } from './routes';
+import { serverListEntries, sitemapRoutes } from './routes';
+import { getDB, servers } from '~/util/db';
 
 // Every page file under src/routes, read at build time. Only the keys are
 // used; the lazy imports are never called.
@@ -8,11 +9,37 @@ const routeFiles = Object.keys(
   import.meta.glob('/src/routes/**/index*.{tsx,md,mdx}')
 );
 
-export const onGet: RequestHandler = (ev) => {
+export const onGet: RequestHandler = async (ev) => {
+  let listings: Parameters<typeof serverListEntries>[0] = [];
+  try {
+    listings = await getDB()
+      .select({
+        slug: servers.slug,
+        edition: servers.edition,
+        tags: servers.tags,
+        updatedAt: servers.updatedAt,
+      })
+      .from(servers)
+      .all();
+  } catch (err) {
+    // The static pages are still worth serving if D1 is unavailable.
+    console.error('Sitemap: failed to load server listings:', err);
+  }
+
   // A Response keeps its own Content-Type; send(200, string) served text/html.
   throw ev.send(
-    new Response(createSitemap(sitemapRoutes(routeFiles)), {
-      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
-    })
+    new Response(
+      createSitemap([
+        ...sitemapRoutes(routeFiles),
+        ...serverListEntries(listings),
+      ]),
+      {
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          // Listings change often enough for an hour of staleness to be fine.
+          'Cache-Control': 'public, max-age=3600',
+        },
+      }
+    )
   );
 };

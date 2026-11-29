@@ -20,6 +20,36 @@ import MotdText from '~/components/Elements/MotdText';
 import { getFormattingClasses } from '~/components/rgbirdflop/preview';
 import { Birdflop } from '@luminescent/icons-qwik';
 
+/** The card's name link, with the listing's RGB preset when it has one. */
+const ServerTitle = component$<{
+  server: PublicServerWithVotes;
+  titlePreset: ReturnType<typeof sanitizeRgbPreset> | null;
+}>(({ server, titlePreset }) => (
+  <Link href={`/serverlist/${server.slug}`} class="server-card-title">
+    {titlePreset ? (
+      <span
+        class={{
+          ...getFormattingClasses(
+            titlePreset.baseFormatting,
+            titlePreset.colorFormat?.class
+          ),
+        }}
+      >
+        <RgbPreview
+          rgbStore={{
+            ...rgbDefaults,
+            ...titlePreset,
+            text: server.name,
+          }}
+          shadowLength={2}
+        />
+      </span>
+    ) : (
+      server.name
+    )}
+  </Link>
+));
+
 interface ServerCardProps {
   server: PublicServerWithVotes;
   status: ServerStatus | null;
@@ -27,10 +57,12 @@ interface ServerCardProps {
   /** Show the MOTD where the banner goes when there's no banner. Off on the
    *  detail page, which shows the full MOTD right under the card. */
   showMotd?: boolean;
+  /** Render the server name as the page's <h1> (detail page). */
+  heading?: boolean;
 }
 
 export default component$<ServerCardProps>(
-  ({ server, status, rank, showMotd = true }) => {
+  ({ server, status, rank, showMotd = true, heading = false }) => {
     const preview = server.shortDescription || stripBBCode(server.description);
     const versionText = formatVersionRange(
       server.minVersion,
@@ -107,32 +139,15 @@ export default component$<ServerCardProps>(
                     {rank}
                   </p>
                 )}
-                <Link
-                  href={`/serverlist/${server.slug}`}
-                  class="server-card-title"
-                >
-                  {titlePreset ? (
-                    <span
-                      class={{
-                        ...getFormattingClasses(
-                          titlePreset.baseFormatting,
-                          titlePreset.colorFormat?.class
-                        ),
-                      }}
-                    >
-                      <RgbPreview
-                        rgbStore={{
-                          ...rgbDefaults,
-                          ...titlePreset,
-                          text: server.name,
-                        }}
-                        shadowLength={2}
-                      />
-                    </span>
-                  ) : (
-                    server.name
-                  )}
-                </Link>
+                {/* `contents` keeps the h1 out of layout, so the title looks
+                    the same as on the list; the Link sets its own size. */}
+                {heading ? (
+                  <h1 class="contents">
+                    <ServerTitle server={server} titlePreset={titlePreset} />
+                  </h1>
+                ) : (
+                  <ServerTitle server={server} titlePreset={titlePreset} />
+                )}
               </div>
 
               {server.tags && server.tags.length > 0 && (
@@ -141,7 +156,7 @@ export default component$<ServerCardProps>(
                   {server.tags.map((tag) => (
                     <Link
                       key={tag}
-                      href={`/serverlist?tag=${encodeURIComponent(tag)}`}
+                      href={`/serverlist/?tag=${encodeURIComponent(tag)}`}
                     >
                       {tag}
                     </Link>
