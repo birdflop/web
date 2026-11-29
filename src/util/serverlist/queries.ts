@@ -237,11 +237,14 @@ async function selectRanked(
 
 /**
  * Pick one listing at random, each weighted by its votes this month, with
- * its stored status. Null when no listing has a vote this month.
+ * its stored status and the month's vote total across all listings (so each
+ * vote's share of showings is 1 / monthlyVoteTotal). Null when no listing has
+ * a vote this month.
  */
 export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   server: PublicServerWithVotes;
   status: ServerStatus | null;
+  monthlyVoteTotal: number;
 } | null> {
   const counts = await db
     .select({
@@ -269,7 +272,13 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
     0
   );
   const server = rows[0];
-  return server ? { server, status: statuses[server.id] ?? null } : null;
+  return server
+    ? {
+        server,
+        status: statuses[server.id] ?? null,
+        monthlyVoteTotal: total,
+      }
+    : null;
 }
 
 export async function queryServers(

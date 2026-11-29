@@ -68,7 +68,7 @@ export default component$(
     errors: string[];
     output: string;
     advanced?: boolean;
-    /** Shown above the page description, in place of the bottom banner ad. */
+    /** Shown under the output, in place of the banner ad. */
     featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
@@ -316,7 +316,7 @@ export default component$(
             </div>
 
             <div
-              class="border-lum-border/10 flex flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
+              class="border-lum-border/10 flex min-w-0 flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
               id="column2"
             >
               <Output
@@ -397,6 +397,17 @@ export default component$(
                 />
               </Output>
 
+              {featuredServer && (
+                <FeaturedServerAd
+                  featured={featuredServer}
+                  class={[
+                    'mt-2',
+                    // Mobile shows one panel at a time; follow the output's.
+                    !openItems.value.includes('output') && 'max-sm:hidden',
+                  ]}
+                />
+              )}
+
               <div class="mt-2 grid gap-2 md:grid-cols-2">
                 {rgbStore.customFormat && (
                   <div class="col-span-2 flex flex-col">
@@ -456,9 +467,6 @@ export default component$(
               <Slot name="column3" />
             </div>
           </div>
-          {featuredServer && (
-            <FeaturedServerAd featured={featuredServer} class="mt-8" />
-          )}
           <div class="text-lum-text-secondary mt-8 flex flex-col gap-2 text-sm sm:flex-row">
             <p class="sm:border-lum-border/10 sm:border-r">
               RGBirdflop (RGB Birdflop) is a free and open-source Minecraft RGB

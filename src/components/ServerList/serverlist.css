@@ -81,6 +81,14 @@
   @apply flex flex-col gap-1;
 }
 
+@utility serverlist-featured-header {
+  @apply text-lum-text-secondary flex flex-wrap items-baseline gap-x-2 text-xs;
+}
+
+@utility serverlist-featured-label {
+  @apply text-lum-text text-sm font-semibold;
+}
+
 @utility serverlist-featured-cta {
   @apply text-lum-text-secondary text-center text-xs;
 }
