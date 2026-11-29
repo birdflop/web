@@ -13,7 +13,13 @@ export const RouterHead = component$(() => {
       <title>{`${head.title}`}</title>
       <meta content={`${head.title}`} property="og:title" />
       <meta content="#54a5da" name="theme-color" />
-      <meta content="/branding/icon.png" property="og:image" />
+      <meta content="website" property="og:type" />
+      <meta content="Birdflop" property="og:site_name" />
+      <meta
+        content={`${loc.url.origin}${loc.url.pathname}`}
+        property="og:url"
+      />
+      <meta content="summary" name="twitter:card" />
 
       <link
         rel="preload"
@@ -40,7 +46,7 @@ export const RouterHead = component$(() => {
         crossOrigin="anonymous"
       />
 
-      <link rel="canonical" href={loc.url.href} />
+      <link rel="canonical" href={`${loc.url.origin}${loc.url.pathname}`} />
       <link rel="icon" type="image/png" href="/branding/icon.svg" />
       <link rel="apple-touch-icon" href="/branding/apple-icon.png" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />

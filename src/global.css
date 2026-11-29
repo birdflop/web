@@ -6,6 +6,7 @@
 @import './components/Elements/page.css';
 @import './components/ServerList/serverlist.css';
 @import './components/home/home.css';
+@import './components/plans/plans.css';
 
 .markdown {
   @import '@luminescent/ui/formatting';
