@@ -68,7 +68,7 @@ export default component$(
     errors: string[];
     output: string;
     advanced?: boolean;
-    /** Shown above the page description, in place of the bottom banner ad. */
+    /** Shown below the tool, in place of the banner ad. */
     featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
@@ -236,7 +236,7 @@ export default component$(
         {/* From 3xl the side ads sit in equal gutters, so the content stays
             centered whether an ad shows, fails to load, or is hidden. */}
         <AdSlot position="Left" class="3xl:col-start-1 3xl:justify-end" />
-        <div class="3xl:col-start-2 3xl:row-start-1 min-h-15 max-w-6xl">
+        <div class="3xl:col-start-2 3xl:row-start-1 min-h-15 max-w-6xl min-w-0">
           <div class="flex items-start gap-2">
             <div class="flex flex-1 flex-col gap-1">
               <Slot name="header" />

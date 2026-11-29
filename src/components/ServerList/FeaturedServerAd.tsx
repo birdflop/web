@@ -14,17 +14,23 @@ interface FeaturedServerAdProps extends PropsOf<'div'> {
 }
 
 /**
- * A server list card shown in an ad position, with a line inviting server
- * owners to list their own server.
+ * A server list card shown in an ad position, labelled as featured, with a
+ * line inviting server owners to list their own server and saying how the
+ * pick is weighted.
  */
 export default component$<FeaturedServerAdProps>(({ featured, ...props }) => (
-  <div class={['serverlist-featured', props.class]}>
-    <ServerCard server={featured.server} status={featured.status} />
-    <p class="serverlist-featured-cta">
-      <Link href="/serverlist/submit" class="text-link">
-        Add your server to our server list
-      </Link>{' '}
-      to give it the chance to be featured here.
+  <div {...props} class={['serverlist-featured', props.class]}>
+    <p class="serverlist-featured-header">
+      <span class="serverlist-featured-label">Featured Server</span>
+      <span>
+        Add your server to our{' '}
+        <Link href="/serverlist/submit" class="text-link">
+          server list
+        </Link>{' '}
+        to give it the chance to be featured here. Chances are proportional to
+        votes this month.
+      </span>
     </p>
+    <ServerCard server={featured.server} status={featured.status} />
   </div>
 ));
