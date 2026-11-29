@@ -1,5 +1,11 @@
 import { $, component$, useSignal } from '@qwik.dev/core';
-import { routeLoader$, useNavigate, Link } from '@qwik.dev/router';
+import {
+  routeLoader$,
+  useNavigate,
+  Link,
+  type DocumentHead,
+  type DocumentHeadValue,
+} from '@qwik.dev/router';
 import { Dropdown, Label, SelectMenu, Toggle } from '@luminescent/ui-qwik';
 import Search from 'lucide-icons-qwik/icons/Search';
 import Gamepad2 from 'lucide-icons-qwik/icons/Gamepad2';
@@ -24,6 +30,16 @@ import {
 import { useSession } from '~/routes/plugin@auth';
 import ServerCard from '~/components/ServerList/ServerCard';
 import Pagination from '~/components/Elements/Pagination';
+import {
+  absoluteUrl,
+  indexableVersion,
+  jsonLdScript,
+  serverListCanonicalPath,
+  serverListDescription,
+  serverListHeading,
+  serverListTitle,
+  serverListView,
+} from '~/util/seo';
 
 export const useServers = routeLoader$(async ({ url }) => {
   const sp = url.searchParams;
@@ -55,7 +71,7 @@ export const useServers = routeLoader$(async ({ url }) => {
     tag,
     sort,
     onlineOnly: sp.get('online') === 'true',
-    version: sp.get('version') || '',
+    version: (sp.get('version') || '').trim(),
     verifiedOnly: sp.get('verified') === 'true',
   };
 
@@ -123,7 +139,11 @@ export default component$(() => {
       <h1 class="page-title">
         <span class="flex flex-1 items-center gap-3">
           <Gamepad2 size={32} />
-          Minecraft Server List
+          {serverListHeading({
+            tag: data.tag,
+            edition: data.edition,
+            version: indexableVersion(data.version),
+          })}
         </span>
         {session.value?.user ? (
           <Link
@@ -306,8 +326,41 @@ export default component$(() => {
   );
 });
 
-export const head = generateHead({
-  title: 'Minecraft Server List - Birdflop',
-  description:
-    'Browse and vote for Minecraft servers. Find Java and Bedrock servers by gamemode, vote daily, and climb the monthly rankings.',
-});
+export const head: DocumentHead = ({ resolveValue, url }) => {
+  const data = resolveValue(useServers);
+  // Use the page the loader actually served (it clamps past-the-end pages).
+  // A custom page size shows different ranks than the same page number at
+  // the default size, so those pages canonicalize to the first page.
+  const view = {
+    ...serverListView(url.searchParams),
+    page: data.perPage === 20 ? data.page : 1,
+  };
+
+  // ItemList of the listings shown, in rank order, so search and AI answers
+  // can read the ranking without running the page's scripts.
+  const baseRank = (data.page - 1) * data.perPage;
+  const itemList = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: serverListHeading(view),
+    numberOfItems: data.total,
+    itemListOrder: 'https://schema.org/ItemListOrderDescending',
+    itemListElement: data.rows.map((server, i) => ({
+      '@type': 'ListItem',
+      position: baseRank + i + 1,
+      name: server.name,
+      url: absoluteUrl(`/serverlist/${server.slug}/`),
+    })),
+  };
+
+  return generateHead({
+    title: serverListTitle(view),
+    description: serverListDescription(view, data.total),
+    head: {
+      links: [
+        { rel: 'canonical', href: absoluteUrl(serverListCanonicalPath(view)) },
+      ],
+      scripts: data.rows.length ? [jsonLdScript(itemList)] : [],
+    },
+  }) as DocumentHeadValue;
+};
