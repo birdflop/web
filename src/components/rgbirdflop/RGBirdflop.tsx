@@ -232,9 +232,11 @@ export default component$(
     });
 
     return (
-      <section class="relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
-        <AdSlot position="Left" />
-        <div class="min-h-15 max-w-6xl">
+      <section class="3xl:grid 3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] relative mx-auto flex min-h-svh w-full justify-center gap-8 px-6 pt-20">
+        {/* From 3xl the side ads sit in equal gutters, so the content stays
+            centered whether an ad shows, fails to load, or is hidden. */}
+        <AdSlot position="Left" class="3xl:col-start-1 3xl:justify-end" />
+        <div class="3xl:col-start-2 3xl:row-start-1 min-h-15 max-w-6xl">
           <div class="flex items-start gap-2">
             <div class="flex flex-1 flex-col gap-1">
               <Slot name="header" />
@@ -481,7 +483,10 @@ export default component$(
             </p>
           </div>
         </div>
-        <AdSlot position="Right" />
+        <AdSlot
+          position="Right"
+          class="3xl:col-start-3 3xl:row-start-1 3xl:justify-start"
+        />
       </section>
     );
   }
