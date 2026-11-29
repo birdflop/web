@@ -85,7 +85,7 @@ export default component$(() => {
         q:slot="end"
         hover
         panelProps={{
-          class: 'lum-grad-bg-nav-bg',
+          class: 'nav-panel',
         }}
         class="lum-bg-transparent hover:lum-bg-nav-bg hidden sm:flex"
       >
@@ -115,7 +115,7 @@ export default component$(() => {
         q:slot="end"
         hover
         panelProps={{
-          class: 'lum-grad-bg-nav-bg',
+          class: 'nav-panel',
         }}
         class="lum-bg-transparent hover:lum-bg-nav-bg hidden sm:flex"
       >
@@ -166,7 +166,7 @@ export default component$(() => {
         id="lang-picker"
         customDropdownButton
         panelProps={{
-          class: 'lum-grad-bg-nav-bg',
+          class: 'nav-panel',
         }}
         values={config.supportedLocales.map((value) => ({
           name: languages[value.lang as keyof typeof languages],
@@ -205,7 +205,7 @@ export default component$(() => {
         class="lum-bg-transparent hover:lum-bg-nav-bg gap-1 p-2"
         id="profile"
         panelProps={{
-          class: 'lum-grad-bg-nav-bg',
+          class: 'nav-panel',
         }}
       >
         <Fragment q:slot="dropdown">
@@ -282,7 +282,7 @@ export default component$(() => {
         top
         align="center"
         panelProps={{
-          class: 'lum-grad-bg-nav-bg/100 rounded-lum-1',
+          class: 'nav-panel rounded-lum-1',
         }}
         class="hover:lum-bg-nav-bg! lum-bg-transparent rounded-lum-1 flex-col! gap-1! p-1! text-[0.65rem]!"
       >
@@ -330,7 +330,7 @@ export default component$(() => {
         top
         align="right"
         panelProps={{
-          class: 'lum-grad-bg-nav-bg/100 rounded-lum-1',
+          class: 'nav-panel rounded-lum-1',
         }}
         class="hover:lum-bg-nav-bg! lum-bg-transparent rounded-lum-1 flex-col! gap-1! p-1! text-[0.65rem]!"
       >

@@ -59,3 +59,9 @@
 @utility nav-menu-tile {
   @apply nav-btn lum-btn-p-1! rounded-lum-2;
 }
+
+/* Dropdown panels: same tint as the nav bar, but on an opaque base */
+@utility nav-panel {
+  @apply lum-grad-bg-nav-bg;
+  background-color: var(--color-bg);
+}
