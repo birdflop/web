@@ -65,6 +65,45 @@
   }
 }
 
+/* Full-width feature card: text beside an example, stacked on phones. */
+@utility home-feature-wide {
+  @apply gap-6! md:col-span-2 md:flex-row! md:items-center!;
+}
+
+/* Mock assistant exchange beside the AI Assistant copy. */
+@utility home-chat {
+  @apply flex w-full min-w-0 flex-col gap-2 text-sm md:max-w-sm;
+}
+
+@utility home-chat-user {
+  @apply text-lum-text ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-blue-500/30 px-3 py-2;
+}
+
+@utility home-chat-bot {
+  @apply bg-lum-input-bg text-lum-text-secondary mr-auto max-w-[85%] rounded-2xl rounded-bl-sm px-3 py-2;
+}
+
+@utility home-chat-draft {
+  @apply text-lum-text mr-auto flex max-w-full items-center gap-2 rounded-xl border border-green-500/50 bg-green-500/15 px-3 py-1.5 font-mono text-xs;
+}
+
+/* One plan's RAM shown as three servers. */
+@utility home-split {
+  @apply text-lum-text mt-4 flex h-9 w-full gap-1 text-xs font-semibold;
+
+  & span {
+    @apply flex items-center justify-center truncate rounded-lg px-1;
+  }
+}
+
+@utility home-chips {
+  @apply mt-4 flex flex-wrap gap-1.5 text-xs;
+
+  & li {
+    @apply bg-lum-input-bg text-lum-text-secondary rounded-full px-2.5 py-1;
+  }
+}
+
 @utility home-title-gradient {
   background: linear-gradient(180deg, #54daf4, #545eb6);
   background-clip: text;

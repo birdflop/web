@@ -14,6 +14,9 @@ import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import AlertTriangle from 'lucide-icons-qwik/icons/AlertTriangle';
 import Box from 'lucide-icons-qwik/icons/Box';
 import Settings from 'lucide-icons-qwik/icons/Settings';
+import Sparkles from 'lucide-icons-qwik/icons/Sparkles';
+import Split from 'lucide-icons-qwik/icons/Split';
+import Package from 'lucide-icons-qwik/icons/Package';
 import { initiateTyper } from '~/util/Typer';
 
 import { fromPrice, planNames, plans, trustpilot } from '~/util/plans';
@@ -225,6 +228,76 @@ export default component$(() => {
             Pterodactyl Panel for server management, and a 3-day satisfaction
             guarantee.
           </p>
+        </div>
+      </section>
+      <section class="home-section">
+        <Anchor id="panel">
+          <h3 id="panel" class="home-heading-anchored">
+            Built into your panel
+          </h3>
+        </Anchor>
+        <div class="home-grid max-w-5xl">
+          <div class="home-card home-feature-wide">
+            <div class="flex min-w-0 flex-1 flex-col">
+              <h4 class="home-card-title">
+                <Sparkles class="home-icon" />
+                AI Assistant
+              </h4>
+              <p class="text-lum-text-secondary">
+                Ask it in plain English. It reads your console, finds the right
+                plugin version for your server, installs it, edits configs, and
+                tracks down errors. Nothing changes until you approve it, and
+                every plan includes monthly assistant credits based on its RAM.
+              </p>
+            </div>
+            <div class="home-chat" aria-hidden="true">
+              <p class="home-chat-user">
+                Players can't break blocks at spawn, can you fix it?
+              </p>
+              <p class="home-chat-bot">
+                Spawn protection is set to 16 in server.properties. I've drafted
+                a change to set it to 0.
+              </p>
+              <p class="home-chat-draft">
+                <CheckCircle class="size-4 shrink-0" />
+                spawn-protection: 16 → 0 · Approve
+              </p>
+            </div>
+          </div>
+          <div class="home-card">
+            <h4 class="home-card-title">
+              <Split class="home-icon" />
+              Server Splitting
+            </h4>
+            <p class="text-lum-text-secondary">
+              Split one plan into several servers. Run a proxy, a lobby, and
+              survival from a single purchase, each with its own share of RAM,
+              CPU, and disk.
+            </p>
+            <div class="home-split" aria-hidden="true">
+              <span class="w-1/6 bg-sky-500/40">Proxy</span>
+              <span class="w-1/4 bg-blue-500/40">Lobby</span>
+              <span class="flex-1 bg-indigo-500/40">Survival</span>
+            </div>
+          </div>
+          <div class="home-card">
+            <h4 class="home-card-title">
+              <Package class="home-icon" />
+              One-Click Modpacks
+            </h4>
+            <p class="text-lum-text-secondary">
+              Search for a modpack, pick a version, and install it. The panel
+              sets up the pack and its mod loader for you.
+            </p>
+            <ul class="home-chips" aria-label="Supported modpack sources">
+              <li>CurseForge</li>
+              <li>Modrinth</li>
+              <li>FTB</li>
+              <li>Technic</li>
+              <li>ATLauncher</li>
+              <li>VoidsWrath</li>
+            </ul>
+          </div>
         </div>
       </section>
       <section class="home-section">
