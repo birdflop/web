@@ -132,7 +132,7 @@ export default component$(() => {
                   </span>
                   {!p.outOfStock && (
                     <span class="plans-net">
-                      {money(fromPriceAfterRebate(p))} after reimbursement
+                      ~{money(fromPriceAfterRebate(p))} after reimbursement
                     </span>
                   )}
                   <span class="text-lum-text-secondary text-sm">
@@ -342,7 +342,7 @@ export default component$(() => {
                       <strong>${price.billed}</strong>/mo
                     </span>
                     <span class="plans-net">
-                      {money(price.afterRebate)} after reimbursement
+                      ~{money(price.afterRebate)} after reimbursement
                     </span>
                   </button>
                 );
@@ -368,7 +368,7 @@ export default component$(() => {
                 <div class="plans-line plans-net">
                   <span>After reimbursement</span>
                   <span>
-                    {money(monthlyPrice(plan, plansStore.gb).afterRebate)}/mo
+                    ~{money(monthlyPrice(plan, plansStore.gb).afterRebate)}/mo
                   </span>
                 </div>
                 <div class="text-lum-text-secondary text-sm">
