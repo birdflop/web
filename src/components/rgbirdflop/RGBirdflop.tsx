@@ -68,7 +68,7 @@ export default component$(
     errors: string[];
     output: string;
     advanced?: boolean;
-    /** Shown under the output, in place of the banner ad. */
+    /** Shown above the input, in place of the banner ad. */
     featuredServer?: FeaturedServer | null;
   }) => {
     const t = inlineTranslate();
@@ -236,7 +236,7 @@ export default component$(
         {/* From 3xl the side ads sit in equal gutters, so the content stays
             centered whether an ad shows, fails to load, or is hidden. */}
         <AdSlot position="Left" class="3xl:col-start-1 3xl:justify-end" />
-        <div class="3xl:col-start-2 3xl:row-start-1 min-h-15 max-w-6xl">
+        <div class="3xl:col-start-2 3xl:row-start-1 min-h-15 max-w-6xl min-w-0">
           <div class="flex items-start gap-2">
             <div class="flex flex-1 flex-col gap-1">
               <Slot name="header" />
@@ -265,6 +265,10 @@ export default component$(
               )}
             </ButtonContainer>
           </div>
+
+          {featuredServer && (
+            <FeaturedServerAd featured={featuredServer} class="mt-4 mb-2" />
+          )}
 
           <Input advanced={advanced}>
             <Slot name="input" />
@@ -316,7 +320,7 @@ export default component$(
             </div>
 
             <div
-              class="border-lum-border/10 flex min-w-0 flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
+              class="border-lum-border/10 flex flex-col gap-1 sm:border-x sm:px-4 md:col-span-2"
               id="column2"
             >
               <Output
@@ -396,17 +400,6 @@ export default component$(
                   ]}
                 />
               </Output>
-
-              {featuredServer && (
-                <FeaturedServerAd
-                  featured={featuredServer}
-                  class={[
-                    'mt-2',
-                    // Mobile shows one panel at a time; follow the output's.
-                    !openItems.value.includes('output') && 'max-sm:hidden',
-                  ]}
-                />
-              )}
 
               <div class="mt-2 grid gap-2 md:grid-cols-2">
                 {rgbStore.customFormat && (
