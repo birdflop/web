@@ -7,17 +7,10 @@ import type { ServerStatus } from '~/util/serverlist/status';
 export interface FeaturedServer {
   server: PublicServerWithVotes;
   status: ServerStatus | null;
-  /** Votes this month across all listings; each is 1/total of showings. */
-  monthlyVoteTotal: number;
 }
 
 interface FeaturedServerAdProps extends PropsOf<'div'> {
   featured: FeaturedServer;
-}
-
-/** "0.4%", "12%", "100%": two significant digits at most. */
-function formatShare(share: number): string {
-  return `${(share * 100).toLocaleString('en-US', { maximumSignificantDigits: 2 })}%`;
 }
 
 /**
@@ -39,8 +32,7 @@ export default component$<FeaturedServerAdProps>(({ featured, ...props }) => (
     </p>
     <ServerCard server={featured.server} status={featured.status} />
     <p class="serverlist-featured-cta">
-      Chances are proportional to votes this month: each vote earns{' '}
-      {formatShare(1 / featured.monthlyVoteTotal)} of showings.
+      Chances are proportional to votes this month.
     </p>
   </div>
 ));
