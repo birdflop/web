@@ -158,8 +158,7 @@ export default component$(() => {
           owner: data.owner,
         }}
         status={data.status}
-        showMotd={false}
-        heading
+        detailPage
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">

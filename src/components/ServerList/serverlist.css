@@ -134,8 +134,12 @@
   @apply text-lum-text-secondary flex items-center font-mono text-xs;
 }
 
+@utility server-card-name {
+  @apply min-w-0 truncate text-lg font-bold;
+}
+
 @utility server-card-title {
-  @apply hover:text-lum-accent min-w-0 truncate text-lg font-bold after:absolute after:inset-0 after:content-[''];
+  @apply server-card-name hover:text-lum-accent after:absolute after:inset-0 after:content-[''];
 }
 
 @utility server-card-chip {

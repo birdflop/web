@@ -20,49 +20,57 @@ import MotdText from '~/components/Elements/MotdText';
 import { getFormattingClasses } from '~/components/rgbirdflop/preview';
 import { Birdflop } from '@luminescent/icons-qwik';
 
-/** The card's name link, with the listing's RGB preset when it has one. */
+/** The card's name, with the listing's RGB preset when it has one. On the
+ *  list it links to the server's page and its overlay makes the whole card
+ *  clickable; on that page it's plain text. */
 const ServerTitle = component$<{
   server: PublicServerWithVotes;
   titlePreset: ReturnType<typeof sanitizeRgbPreset> | null;
-}>(({ server, titlePreset }) => (
-  <Link href={`/serverlist/${server.slug}`} class="server-card-title">
-    {titlePreset ? (
-      <span
-        class={{
-          ...getFormattingClasses(
-            titlePreset.baseFormatting,
-            titlePreset.colorFormat?.class
-          ),
+  link: boolean;
+}>(({ server, titlePreset, link }) => {
+  const name = titlePreset ? (
+    <span
+      class={{
+        ...getFormattingClasses(
+          titlePreset.baseFormatting,
+          titlePreset.colorFormat?.class
+        ),
+      }}
+    >
+      <RgbPreview
+        rgbStore={{
+          ...rgbDefaults,
+          ...titlePreset,
+          text: server.name,
         }}
-      >
-        <RgbPreview
-          rgbStore={{
-            ...rgbDefaults,
-            ...titlePreset,
-            text: server.name,
-          }}
-          shadowLength={2}
-        />
-      </span>
-    ) : (
-      server.name
-    )}
-  </Link>
-));
+        shadowLength={2}
+      />
+    </span>
+  ) : (
+    server.name
+  );
+  return link ? (
+    <Link href={`/serverlist/${server.slug}`} class="server-card-title">
+      {name}
+    </Link>
+  ) : (
+    <span class="server-card-name">{name}</span>
+  );
+});
 
 interface ServerCardProps {
   server: PublicServerWithVotes;
   status: ServerStatus | null;
   rank?: number;
-  /** Show the MOTD where the banner goes when there's no banner. Off on the
-   *  detail page, which shows the full MOTD right under the card. */
-  showMotd?: boolean;
-  /** Render the server name as the page's <h1> (detail page). */
-  heading?: boolean;
+  /** The card at the top of the server's own page rather than on the list:
+   *  the name is the page's <h1> and not a link (so the card isn't
+   *  clickable), and there's no MOTD fallback for a missing banner since the
+   *  page shows the full MOTD right under the card. */
+  detailPage?: boolean;
 }
 
 export default component$<ServerCardProps>(
-  ({ server, status, rank, showMotd = true, heading = false }) => {
+  ({ server, status, rank, detailPage = false }) => {
     const preview = server.shortDescription || stripBBCode(server.description);
     const versionText = formatVersionRange(
       server.minVersion,
@@ -91,7 +99,8 @@ export default component$<ServerCardProps>(
     const showBanner = !!server.bannerUrl && !bannerFailed.value;
 
     return (
-      // Whole card is clickable via the title link's stretched ::after overlay.
+      // On the list, the whole card is clickable via the title link's
+      // stretched ::after overlay.
       <div
         class={{
           'server-card': true,
@@ -141,12 +150,16 @@ export default component$<ServerCardProps>(
                 )}
                 {/* `contents` keeps the h1 out of layout, so the title looks
                     the same as on the list; the Link sets its own size. */}
-                {heading ? (
+                {detailPage ? (
                   <h1 class="contents">
-                    <ServerTitle server={server} titlePreset={titlePreset} />
+                    <ServerTitle
+                      server={server}
+                      titlePreset={titlePreset}
+                      link={false}
+                    />
                   </h1>
                 ) : (
-                  <ServerTitle server={server} titlePreset={titlePreset} />
+                  <ServerTitle server={server} titlePreset={titlePreset} link />
                 )}
               </div>
 
@@ -183,7 +196,7 @@ export default component$<ServerCardProps>(
                   />
                 </div>
               ) : (
-                showMotd &&
+                !detailPage &&
                 status?.motd?.raw && (
                   <div class="server-card-motd">
                     <MotdText text={status.motd.raw} class="motd-ingame-text" />
