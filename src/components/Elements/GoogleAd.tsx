@@ -127,7 +127,7 @@ export default component$<GoogleAdProps>(({ position, ...props }) => {
       <div
         class={{
           'sticky top-24': true,
-          'h-144 w-96 shrink-0': position !== 'Horizontal',
+          'h-144 w-full max-w-96': position !== 'Horizontal',
           'w-full': position === 'Horizontal',
         }}
       >
