@@ -9,6 +9,10 @@ const routeFiles = Object.keys(
 );
 
 export const onGet: RequestHandler = (ev) => {
-  ev.headers.set('Content-Type', 'text/xml');
-  throw ev.send(200, createSitemap(sitemapRoutes(routeFiles)));
+  // A Response keeps its own Content-Type; send(200, string) served text/html.
+  throw ev.send(
+    new Response(createSitemap(sitemapRoutes(routeFiles)), {
+      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+    })
+  );
 };
