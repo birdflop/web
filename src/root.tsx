@@ -77,12 +77,12 @@ export default component$(() => {
 });
 
 export const defaultDescription =
-  "Birdflop is a registered 501(c)(3) nonprofit server host aiming to provide affordable and accessible hosting and resources. Check out our plans starting at $1.48/GB RAM for some of the industry's fastest and cheapest servers, or use our free public resources.";
+  'Nonprofit Minecraft server hosting on Ryzen 9 and NVMe, from $8/mo for 4 GB with a 3-day satisfaction guarantee. Birdflop is a 501(c)(3) that pays excess profit back to clients every quarter.';
 
 export function generateHead({
   title = 'Birdflop - Server Hosting & Resources',
   description = defaultDescription,
-  image = '/branding/icon.png',
+  image = 'https://birdflop.com/branding/icon.png',
   head = {},
 }: {
   title?: string;
@@ -99,12 +99,12 @@ export function generateHead({
         content: description,
       },
       {
-        name: 'og:description',
+        property: 'og:description',
         content: description,
       },
       {
-        name: 'og:image',
-        content: image,
+        property: 'og:image',
+        content: image.startsWith('/') ? `https://birdflop.com${image}` : image,
       },
       ...(head.meta ?? []),
     ],

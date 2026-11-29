@@ -1,0 +1,111 @@
+/* /plans order page. */
+
+@utility plans-page {
+  --lum-border-radius: 1.25rem;
+  @apply mx-auto flex min-h-svh max-w-6xl flex-col gap-10 px-4 pt-24 sm:px-6;
+}
+
+@utility plans-header {
+  @apply border-lum-border/10 flex flex-col gap-3 border-b pb-6;
+}
+
+@utility plans-title {
+  @apply text-3xl font-extrabold text-balance sm:text-4xl;
+}
+
+@utility plans-proof {
+  @apply text-lum-text-secondary flex flex-wrap gap-x-6 gap-y-2 text-sm;
+
+  & li {
+    @apply flex items-center gap-1.5;
+  }
+}
+
+@utility plans-proof-icon {
+  @apply size-4 shrink-0 text-cyan-400;
+}
+
+@utility plans-step {
+  @apply flex scroll-mt-24 flex-col gap-4;
+}
+
+@utility plans-step-title {
+  @apply flex items-center gap-3 text-2xl font-extrabold;
+}
+
+@utility plans-step-n {
+  @apply flex size-8 shrink-0 items-center justify-center rounded-md bg-cyan-500/15 text-base font-bold text-cyan-300;
+}
+
+@utility plans-option {
+  @apply lum-card lum-grad-bg-lum-input-bg hover:lum-bg-lum-input-bg/70 relative min-w-0 gap-1 text-left transition duration-300 ease-out hover:duration-75;
+}
+
+@utility plans-option-selected {
+  @apply lum-grad-bg-blue-500/30 hover:lum-bg-blue-500/30 outline-2 outline-cyan-400/70;
+}
+
+@utility plans-price {
+  @apply text-lum-text-secondary;
+
+  & strong {
+    @apply text-lum-text text-2xl font-bold;
+  }
+}
+
+@utility plans-tag {
+  @apply rounded-full bg-cyan-500/20 px-2 py-0.5 text-xs font-semibold text-cyan-200;
+}
+
+@utility plans-helper {
+  @apply text-lum-text-secondary flex flex-wrap items-center gap-x-3 gap-y-2 text-sm;
+}
+
+@utility plans-helper-label {
+  @apply font-medium;
+}
+
+@utility plans-chips {
+  @apply flex flex-wrap gap-1.5;
+}
+
+@utility plans-chip {
+  @apply lum-btn lum-bg-lum-input-bg hover:lum-bg-lum-input-hover-bg rounded-full px-3 py-1 text-sm;
+}
+
+@utility plans-chip-on {
+  @apply lum-bg-cyan-600/40 hover:lum-bg-cyan-600/50;
+}
+
+@utility plans-helper-result {
+  @apply text-lum-text basis-full;
+}
+
+@utility plans-summary {
+  @apply grid gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)] md:items-end;
+}
+
+@utility plans-summary-box {
+  @apply border-lum-border/15 flex min-w-0 flex-col gap-1.5 rounded-xl border p-4;
+}
+
+@utility plans-line {
+  @apply flex justify-between gap-4 text-sm;
+
+  & > span:last-child {
+    @apply text-right;
+  }
+}
+
+@utility plans-summary-fields {
+  @apply flex min-w-0 flex-col gap-3;
+}
+
+@utility plans-summary-cta {
+  @apply flex max-w-xs flex-col gap-2;
+}
+
+/* The after-reimbursement price that sits under every billed price. */
+@utility plans-net {
+  @apply text-sm font-semibold text-cyan-300;
+}

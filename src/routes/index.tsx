@@ -16,7 +16,7 @@ import Box from 'lucide-icons-qwik/icons/Box';
 import Settings from 'lucide-icons-qwik/icons/Settings';
 import { initiateTyper } from '~/util/Typer';
 
-import { plans } from './plans';
+import { fromPrice, planNames, plans, trustpilot } from '~/util/plans';
 import HistoricLinePlot from '~/components/home/HistoricLinePlot';
 import { generateHead } from '~/root';
 import ExpensesChart from '~/components/home/ExpensesChart';
@@ -419,4 +419,32 @@ export default component$(() => {
   );
 });
 
-export const head = generateHead({});
+const cheapest = Math.min(...planNames.map((n) => fromPrice(plans[n])));
+
+export const head = generateHead({
+  title: `Nonprofit Minecraft Server Hosting from $${cheapest}/mo | Birdflop`,
+  head: {
+    scripts: [
+      {
+        props: { type: 'application/ld+json' },
+        script: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'NGO',
+          name: 'Birdflop',
+          url: 'https://birdflop.com/',
+          logo: 'https://birdflop.com/branding/icon.png',
+          description:
+            'A 501(c)(3) nonprofit that hosts Minecraft servers and publishes free server tools.',
+          sameAs: ['https://birdflop.org', trustpilot.url],
+          makesOffer: planNames.map((name) => ({
+            '@type': 'Offer',
+            name: `${name} Minecraft server`,
+            price: fromPrice(plans[name]).toFixed(2),
+            priceCurrency: 'USD',
+            url: `https://birdflop.com/plans/?plan=${encodeURIComponent(name)}`,
+          })),
+        }),
+      },
+    ],
+  },
+});

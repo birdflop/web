@@ -2,72 +2,31 @@ import { Label } from '@luminescent/ui-qwik';
 import { component$, useStore } from '@qwik.dev/core';
 import { routeLoader$ } from '@qwik.dev/router';
 
-import Package from 'lucide-icons-qwik/icons/Package';
+import ArrowRight from 'lucide-icons-qwik/icons/ArrowRight';
 import PencilLine from 'lucide-icons-qwik/icons/PencilLine';
-import ShoppingCart from 'lucide-icons-qwik/icons/ShoppingCart';
+import ShieldCheck from 'lucide-icons-qwik/icons/ShieldCheck';
 import { discordLink } from '~/components/Elements/Nav';
 import { generateHead } from '~/root';
+import {
+  checkoutUrl,
+  closestSize,
+  fromPrice,
+  fromPriceAfterRebate,
+  money,
+  monthlyPrice,
+  planNames,
+  plans,
+  playerBuckets,
+  ramOptions,
+  REFUND_DAYS,
+  reimbursedPct,
+  suggestRam,
+  type PlanName,
+  type Workload,
+} from '~/util/plans';
 
-export const plans = {
-  'EU Premium': {
-    id: 'eu-premium',
-    groupId: 9,
-    $PerGB: 2,
-    $PerGBReimbursed: 1.48,
-    ramAndId: {
-      4: 8,
-      6: 9,
-      8: 10,
-      12: 11,
-      16: 12,
-      20: 13,
-    },
-    features: [
-      'Falkenstein, Germany',
-      'Ryzen 9 5950X or Better',
-      '6 Logical Cores',
-      'Unmetered* NVMe Storage',
-    ],
-    outOfStock: false,
-  },
-  'US Premium': {
-    id: 'us-premium',
-    groupId: 7,
-    $PerGB: 3,
-    $PerGBReimbursed: 1.99,
-    ramAndId: {
-      4: 1,
-      6: 2,
-      8: 3,
-    },
-    features: [
-      'US East (NYC / Ashburn VA)',
-      'Ryzen 9 3900XT or Better',
-      '4 Logical Cores',
-      'Up to 80 GB NVMe Storage',
-      'Free upgrade to US Premium+ after 6 months',
-    ],
-    outOfStock: false,
-  },
-  'US Premium+': {
-    id: 'us-premium',
-    groupId: 7,
-    $PerGB: 3,
-    $PerGBReimbursed: 1.99,
-    ramAndId: {
-      12: 4,
-      16: 5,
-      20: 6,
-    },
-    features: [
-      'US East (NYC / Ashburn VA)',
-      'Ryzen 9 7950X or Better',
-      '6 Logical Cores',
-      'Unmetered* NVMe Storage',
-    ],
-    outOfStock: false,
-  },
-};
+// Re-exported for older imports.
+export { plans };
 
 export const useParams = routeLoader$(({ query }) => {
   return query;
@@ -75,37 +34,49 @@ export const useParams = routeLoader$(({ query }) => {
 
 export default component$(() => {
   const params = useParams().value;
+  const requested = params.get('plan') ?? '';
+  const initialPlan: PlanName | '' = planNames.includes(requested as PlanName)
+    ? (requested as PlanName)
+    : '';
   const plansStore = useStore({
-    plan: params.get('plan') as keyof typeof plans,
+    plan: initialPlan,
     showMiscPlans: false,
     gb: 0,
+    players: 0,
+    workload: '' as Workload | '',
     name: 'My server',
     desc: '',
   });
 
+  const plan = plansStore.plan ? plans[plansStore.plan] : undefined;
+  const suggested =
+    plansStore.players && plansStore.workload
+      ? suggestRam(plansStore.players, plansStore.workload)
+      : 0;
+  const suggestedSize = plan && suggested ? closestSize(plan, suggested) : 0;
+
   return (
     <>
-      <section
-        class="page-container"
-        style={{
-          '--lum-border-radius': '1.5rem',
-        }}
-      >
-        <h1 class="page-title">
-          <ShoppingCart size={32} />
-          Order your new server
-        </h1>
-        <p class="page-intro">
-          Birdflop is a registered 501(c)(3) nonprofit Minecraft host aiming to
-          provide affordable and accessible hosting and resources. Check out our
-          plans starting at $1.48/GB RAM for some of the industry\'s fastest and
-          cheapest servers, or use our free public resources.
-        </p>
-        <div class="flex flex-col">
-          <h2 class="mb-2 text-2xl font-extrabold">
-            Pick your plan
+      <section class="plans-page">
+        <header class="plans-header">
+          <h1 class="plans-title">Order a Minecraft server</h1>
+          <p class="text-lum-text-secondary max-w-2xl">
+            Pick where it runs and how much RAM it needs.
+          </p>
+          <ul class="plans-proof">
+            <li>
+              <ShieldCheck class="plans-proof-icon" />
+              {REFUND_DAYS}-day satisfaction guarantee
+            </li>
+          </ul>
+        </header>
+
+        <div class="plans-step">
+          <h2 class="plans-step-title">
+            <span class="plans-step-n">1</span>
+            Where should it run?
             <button
-              class="text-link ml-2 text-sm font-normal"
+              class="text-link ml-auto text-sm font-normal"
               onClick$={() =>
                 (plansStore.showMiscPlans = !plansStore.showMiscPlans)
               }
@@ -116,72 +87,73 @@ export default component$(() => {
           <p class="text-lum-text-secondary">
             This will be the tier and location of your new server. All plans
             come with 3 off-site backups, DDoS protection, dedicated IPs on 8+
-            GB plans, an improved Pterodactyl Panel for server management, and a
-            3-day satisfaction guarantee.
+            GB plans, an improved Pterodactyl Panel for server management, and a{' '}
+            {REFUND_DAYS}-day satisfaction guarantee.
           </p>
 
-          <div class="mt-4 grid gap-2 md:grid-cols-3">
-            {(Object.keys(plans) as Array<keyof typeof plans>).map(
-              (planName) => {
-                const plan = plans[planName];
-                const ramOptions = Object.keys(plan.ramAndId);
-                return (
-                  <button
-                    class={{
-                      'lum-card relative text-left transition duration-300 ease-out hover:duration-75': true,
-                      'opacity-50': plan.outOfStock,
-                      'lum-grad-bg-lum-input-bg hover:lum-bg-lum-input-bg/70':
-                        plansStore.plan != planName,
-                      'lum-grad-bg-blue-500/30 hover:lum-bg-blue-500/30':
-                        plansStore.plan == planName,
-                    }}
-                    type="button"
-                    aria-pressed={plansStore.plan == planName}
-                    data-umami-event="Plan Pick Click"
-                    data-umami-event-page="plans"
-                    data-umami-event-variant={planName}
-                    key={planName}
-                    onClick$={() => {
-                      if (plan.outOfStock)
-                        return window.open(discordLink, '_blank')?.focus();
-                      plansStore.plan = planName;
-                      plansStore.gb = 0;
-                      setTimeout(() => {
-                        const anchor = document.getElementById('ram');
-                        if (anchor)
-                          anchor.scrollIntoView({ behavior: 'smooth' });
-                      }, 100);
-                    }}
-                  >
-                    <span class="text-lum-text-secondary">
-                      Last quarter, clients paid{' '}
-                      <strong>${plan.$PerGBReimbursed}/GB RAM</strong> after
-                      reimbursements.
+          <div class="grid gap-2 md:grid-cols-3">
+            {planNames.map((planName) => {
+              const p = plans[planName];
+              const sizes = ramOptions(p);
+              const selected = plansStore.plan == planName;
+              return (
+                <button
+                  class={{
+                    'plans-option': true,
+                    'opacity-50': p.outOfStock,
+                    'plans-option-selected': selected,
+                  }}
+                  aria-pressed={selected}
+                  data-umami-event="Plan Pick Click"
+                  data-umami-event-page="plans"
+                  data-umami-event-variant={planName}
+                  key={planName}
+                  onClick$={() => {
+                    if (p.outOfStock)
+                      return window.open(discordLink, '_blank')?.focus();
+                    plansStore.plan = planName;
+                    plansStore.gb = 0;
+                    setTimeout(() => {
+                      document
+                        .getElementById('ram')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                    }, 100);
+                  }}
+                >
+                  <span class="text-2xl font-bold">{planName}</span>
+                  <span class="plans-price">
+                    {p.outOfStock ? (
+                      'Out of stock'
+                    ) : (
+                      <>
+                        from <strong>${fromPrice(p)}</strong>/mo
+                      </>
+                    )}
+                  </span>
+                  {!p.outOfStock && (
+                    <span class="plans-net">
+                      {money(fromPriceAfterRebate(p))} after reimbursement
                     </span>
-                    <span class="section-title">{planName}</span>
-                    <span class="text-lum-text-secondary">
-                      {ramOptions[0]} - {ramOptions[ramOptions.length - 1]} GB
-                      plans
-                      <br />
-                      capped at ${plan.$PerGB}/GB
-                    </span>
-                    {/* <button> only allows phrasing content, so the feature
-                        list uses spans displayed as list items instead of <ul>. */}
-                    <span class="text-lum-text-secondary ml-4 block list-disc">
-                      {plan.features.map((feature) => (
-                        <span class="list-item" key={feature}>
-                          {feature}
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                );
-              }
-            )}
+                  )}
+                  <span class="text-lum-text-secondary text-sm">
+                    ${p.$PerGB}/GB · {sizes[0]}–{sizes[sizes.length - 1]} GB
+                  </span>
+                  {/* Spans, not <ul>: lists aren't allowed inside <button>. */}
+                  <span class="text-lum-text-secondary mt-1 ml-4 flex flex-1 flex-col">
+                    {p.features.map((feature) => (
+                      <span key={feature} class="list-item list-disc">
+                        {feature}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+
           {plansStore.showMiscPlans && (
             <>
-              <h2 class="mb-2 text-2xl font-extrabold">Misc Plans</h2>
+              <h3 class="mt-4 text-xl font-extrabold">Misc Plans</h3>
               <p class="text-lum-text-secondary">
                 Here lies dragons! You most likely will not receive support for
                 these plans. Only proceed if you know what you're doing!
@@ -191,9 +163,10 @@ export default component$(() => {
                 <a
                   class="lum-card relative text-left transition duration-300 ease-out hover:duration-75"
                   href="https://client.birdflop.com/order/main/packages/discord/?group_id=12"
-                  target="_blank"
                 >
-                  <span class="section-title">Discord Bot Hosting*</span>
+                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    Discord Bot Hosting*
+                  </span>
                   <span class="text-lum-text-secondary">$3/mo - 1GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -204,9 +177,10 @@ export default component$(() => {
                 <a
                   class="lum-card relative text-left transition duration-300 ease-out hover:duration-75"
                   href="https://client.birdflop.com/order/config/index/us-premium/?group_id=8&pricing_id=15"
-                  target="_blank"
                 >
-                  <span class="section-title">US Dev/Hub*</span>
+                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    US Dev/Hub*
+                  </span>
                   <span class="text-lum-text-secondary">$6/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>US East (NYC / Ashburn VA)</li>
@@ -217,9 +191,10 @@ export default component$(() => {
                 <a
                   class="lum-card relative text-left transition duration-300 ease-out hover:duration-75"
                   href="https://client.birdflop.com/order/config/index/us-premium/?group_id=8&pricing_id=7"
-                  target="_blank"
                 >
-                  <span class="section-title">US Proxy*</span>
+                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    US Proxy*
+                  </span>
                   <span class="text-lum-text-secondary">$6/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>US East (NYC / Ashburn VA)</li>
@@ -230,9 +205,10 @@ export default component$(() => {
                 <a
                   class="lum-card relative text-left transition duration-300 ease-out hover:duration-75"
                   href="https://client.birdflop.com/order/config/index/eu-premium/?group_id=11&pricing_id=16"
-                  target="_blank"
                 >
-                  <span class="section-title">EU Dev/Hub*</span>
+                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    EU Dev/Hub*
+                  </span>
                   <span class="text-lum-text-secondary">$4/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -243,9 +219,10 @@ export default component$(() => {
                 <a
                   class="lum-card relative text-left transition duration-300 ease-out hover:duration-75"
                   href="https://client.birdflop.com/order/config/index/eu-premium/?group_id=11&pricing_id=14"
-                  target="_blank"
                 >
-                  <span class="section-title">EU Proxy*</span>
+                  <span class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    EU Proxy*
+                  </span>
                   <span class="text-lum-text-secondary">$4/mo - 2GB</span>
                   <ul class="text-lum-text-secondary ml-4 flex-1 list-disc">
                     <li>Falkenstein, Germany</li>
@@ -256,129 +233,204 @@ export default component$(() => {
               </div>
             </>
           )}
+        </div>
 
-          {plansStore.plan && isNaN(Number(plansStore.plan)) && (
-            <>
-              <h2 class="mt-6 mb-2 text-2xl font-extrabold" id="ram">
-                Configure your RAM amount
-              </h2>
-              <p class="text-lum-text-secondary">
-                This will be the amount of RAM in your new server.
-              </p>
-              <div class="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
-                {plans[plansStore.plan] &&
-                  Object.keys(plans[plansStore.plan].ramAndId).map((gb) => {
-                    return (
-                      <button
-                        key={`${plansStore.plan}-${gb}`}
-                        onClick$={() => {
-                          plansStore.gb = Number(gb);
-                          setTimeout(() => {
-                            const anchor = document.getElementById('summary');
-                            if (anchor)
-                              anchor.scrollIntoView({ behavior: 'smooth' });
-                          }, 100);
-                        }}
-                        class={{
-                          'lum-card relative text-left transition duration-300 ease-out hover:duration-75': true,
-                          'lum-grad-bg-lum-input-bg hover:lum-bg-lum-input-bg/70':
-                            plansStore.gb != Number(gb),
-                          'lum-grad-bg-green-500/30 hover:lum-bg-green-500/30':
-                            plansStore.gb == Number(gb),
-                        }}
-                        data-umami-event="Plan RAM Click"
-                        data-umami-event-plan={plansStore.plan}
-                        data-umami-event-amount={gb}
-                      >
-                        <span class="section-title">{gb} GB</span>
-                        <span class="text-lum-text-secondary">
-                          {`~$${(Number(gb) * plans[plansStore.plan].$PerGBReimbursed).toFixed(2)}/mo after reimbursements.\nCapped at $${Number(gb) * plans[plansStore.plan].$PerGB}/mo.`}
-                        </span>
-                      </button>
-                    );
-                  })}
+        {plan && plansStore.plan && (
+          <div class="plans-step" id="ram">
+            <h2 class="plans-step-title">
+              <span class="plans-step-n">2</span>
+              How much RAM?
+            </h2>
+
+            <div class="plans-helper">
+              <span class="plans-helper-label">Not sure? Players at once:</span>
+              <div class="plans-chips">
+                {playerBuckets.map((b) => (
+                  <button
+                    key={b.label}
+                    class={{
+                      'plans-chip': true,
+                      'plans-chip-on': plansStore.players === b.max,
+                    }}
+                    aria-pressed={plansStore.players === b.max}
+                    onClick$={() => {
+                      plansStore.players = b.max;
+                      if (!plansStore.workload) plansStore.workload = 'vanilla';
+                    }}
+                  >
+                    {b.label}
+                  </button>
+                ))}
               </div>
-            </>
-          )}
-
-          {!!plansStore.gb && (
-            <div
-              id="summary"
-              class="mt-16 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-2"
-            >
-              <Package size={72} class="flex sm:mx-5" />
-              <div class="flex-1">
-                <h3 class="section-title">Order Summary</h3>
-                <p class="text-lum-text-secondary">
-                  {plansStore.plan} {plansStore.gb} GB
-                  <br />
-                  Capped at $
-                  {(plansStore.gb * plans[plansStore.plan]?.$PerGB).toFixed(2)}
-                  /mo.
-                  <br />
-                  ~$
-                  {(
-                    plansStore.gb * plans[plansStore.plan]?.$PerGBReimbursed
-                  ).toFixed(2)}
-                  /mo after reimbursements.
+              <span class="plans-helper-label">Running:</span>
+              <div class="plans-chips">
+                {(
+                  [
+                    ['vanilla', 'Vanilla or plugins'],
+                    ['modded', 'A modpack'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    class={{
+                      'plans-chip': true,
+                      'plans-chip-on': plansStore.workload === value,
+                    }}
+                    aria-pressed={plansStore.workload === value}
+                    onClick$={() => (plansStore.workload = value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {!!suggested && (
+                <p class="plans-helper-result">
+                  We'd start with <strong>{suggested} GB</strong>.
+                  {suggestedSize !== suggested &&
+                    ` ${plansStore.plan} offers ${suggestedSize} GB as the closest size.`}{' '}
+                  <button
+                    class="text-link"
+                    data-umami-event="Plan RAM Suggest Click"
+                    data-umami-event-plan={plansStore.plan}
+                    data-umami-event-amount={suggestedSize}
+                    onClick$={() => {
+                      plansStore.gb = suggestedSize;
+                      setTimeout(() => {
+                        document
+                          .getElementById('summary')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }, 100);
+                    }}
+                  >
+                    Use {suggestedSize} GB
+                  </button>
                 </p>
+              )}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 md:grid-cols-3">
+              {ramOptions(plan).map((gb) => {
+                const price = monthlyPrice(plan, gb);
+                const selected = plansStore.gb === gb;
+                return (
+                  <button
+                    key={`${plansStore.plan}-${gb}`}
+                    onClick$={() => {
+                      plansStore.gb = gb;
+                      setTimeout(() => {
+                        document
+                          .getElementById('summary')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }, 100);
+                    }}
+                    class={{
+                      'plans-option': true,
+                      'plans-option-selected': selected,
+                    }}
+                    aria-pressed={selected}
+                    data-umami-event="Plan RAM Click"
+                    data-umami-event-plan={plansStore.plan}
+                    data-umami-event-amount={gb}
+                  >
+                    <span class="flex items-center gap-2 text-2xl font-bold">
+                      {gb} GB
+                      {gb === suggestedSize && (
+                        <span class="plans-tag">Suggested</span>
+                      )}
+                    </span>
+                    <span class="plans-price">
+                      <strong>${price.billed}</strong>/mo
+                    </span>
+                    <span class="plans-net">
+                      {money(price.afterRebate)} after reimbursement
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {plan && plansStore.plan && !!plansStore.gb && (
+          <div class="plans-step" id="summary">
+            <h2 class="plans-step-title">
+              <span class="plans-step-n">3</span>
+              Name it and check out
+            </h2>
+            <div class="plans-summary">
+              <div class="plans-summary-box">
+                <div class="plans-line">
+                  <span>
+                    {plansStore.plan} · {plansStore.gb} GB
+                  </span>
+                  <span>${monthlyPrice(plan, plansStore.gb).billed}/mo</span>
+                </div>
+                <div class="plans-line plans-net">
+                  <span>After reimbursement</span>
+                  <span>
+                    {money(monthlyPrice(plan, plansStore.gb).afterRebate)}/mo
+                  </span>
+                </div>
+                <div class="text-lum-text-secondary text-sm">
+                  {plan.location}
+                </div>
+                <div class="text-lum-text-secondary border-lum-border/10 mt-1 border-t pt-2 text-sm">
+                  Billed monthly. Reimbursement uses last quarter's{' '}
+                  {Math.round(reimbursedPct(plan))}% rate, paid as account
+                  credit.
+                </div>
               </div>
-              <Label for="server_name" label="Server name">
-                <PencilLine size={16} q:slot="before-label" />
-                <input
-                  id="server_name"
-                  placeholder="A Minecraft Server"
-                  class="lum-input"
-                  onChange$={(e, el) => (plansStore.name = el.value)}
-                />
-              </Label>
-              <Label
-                for="server_description"
-                label="Server description (optional)"
-              >
-                <PencilLine size={16} q:slot="before-label" />
-                <input
-                  id="server_description"
-                  placeholder="This is my Minecraft server!"
-                  class="lum-input"
-                  onChange$={(e, el) => (plansStore.desc = el.value)}
-                />
-              </Label>
-              <div>
+              <div class="plans-summary-fields">
+                <Label for="server_name" label="Server name">
+                  <PencilLine size={16} q:slot="before-label" />
+                  <input
+                    id="server_name"
+                    placeholder="A Minecraft Server"
+                    class="lum-input"
+                    onChange$={(e, el) => (plansStore.name = el.value)}
+                  />
+                </Label>
+                <Label
+                  for="server_description"
+                  label="Server description (optional)"
+                >
+                  <PencilLine size={16} q:slot="before-label" />
+                  <input
+                    id="server_description"
+                    placeholder="This is my Minecraft server!"
+                    class="lum-input"
+                    onChange$={(e, el) => (plansStore.desc = el.value)}
+                  />
+                </Label>
+              </div>
+              <div class="plans-summary-cta">
                 <a
-                  class="lum-btn lum-btn-p-4 lum-grad-bg-blue/80 hover:lum-bg-blue mt-auto gap-4 text-lg"
-                  href={
-                    'https://client.birdflop.com/order/config/index/' +
-                    plans[plansStore.plan]?.id +
-                    '/?group_id=' +
-                    plans[plansStore.plan]?.groupId +
-                    '&pricing_id=' +
-                    // @ts-expect-error type wont work with how this works
-                    plans[plansStore.plan]?.ramAndId[plansStore.gb] +
-                    '&server_name=' +
-                    plansStore.name +
-                    '&server_description=' +
-                    plansStore.desc +
-                    '&billing_cycle=monthly'
-                  }
-                  target="_blank"
+                  class="lum-btn lum-btn-p-4 lum-grad-bg-blue/80 hover:lum-bg-blue gap-3 text-lg"
+                  href={checkoutUrl(
+                    plan,
+                    plansStore.gb,
+                    plansStore.name,
+                    plansStore.desc
+                  )}
                   data-umami-event="Plan AddToCart Click"
                   data-umami-event-plan={plansStore.plan}
                   data-umami-event-amount={plansStore.gb}
                 >
-                  <ShoppingCart size={26} />
-                  Add to cart
+                  Continue to checkout
+                  <ArrowRight size={22} />
                 </a>
               </div>
             </div>
-          )}
-          <div class="mb-24" />
-        </div>
+          </div>
+        )}
+        <div class="mb-24" />
       </section>
     </>
   );
 });
 
 export const head = generateHead({
-  title: 'Order your new server - Birdflop',
+  title: 'Order a Minecraft Server | Birdflop',
+  description:
+    'Pick an EU (Falkenstein) or US East Minecraft server from $8/mo for 4 GB. Ryzen 9, NVMe, one-click modpacks, 3-day satisfaction guarantee. Run by a 501(c)(3) nonprofit.',
 });
