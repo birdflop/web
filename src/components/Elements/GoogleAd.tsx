@@ -118,8 +118,7 @@ export default component$<GoogleAdProps>(({ position, ...props }) => {
     <div
       ref={wrapperRef}
       class={{
-        'hidden justify-center 2xl:flex': position === 'Left',
-        '3xl:flex hidden justify-center': position === 'Right',
+        '3xl:flex hidden justify-center': position !== 'Horizontal',
         'flex justify-center': position === 'Horizontal',
         ...getClassObject(props.class),
         'hidden!': unfilled.value,
