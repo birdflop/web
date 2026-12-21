@@ -26,7 +26,8 @@ export const users = sqliteTable('user', {
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
   name: text('name'),
-  username: text('username').unique(),
+  // Discord usernames can be reassigned. The account table holds the stable ID.
+  username: text('username'),
   email: text('email').unique(),
   emailVerified: integer('emailVerified', { mode: 'timestamp_ms' }),
   image: text('image'),
@@ -67,6 +68,18 @@ export const accounts = sqliteTable(
     }),
   })
 );
+
+// A request can only be redeemed by a fresh, verified Discord sign-in.
+export const discordRecoveries = sqliteTable('discordRecovery', {
+  userId: text('userId')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  requestId: text('requestId').notNull().unique(),
+  originalDiscordId: text('originalDiscordId').notNull(),
+  newDiscordId: text('newDiscordId').notNull(),
+  expires: integer('expires').notNull(),
+  approvedBy: text('approvedBy'),
+});
 
 // -------------------- Session --------------------
 export const sessions = sqliteTable('session', {

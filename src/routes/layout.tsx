@@ -45,6 +45,7 @@ import birdThreeJS from '~/util/birdThreeJS';
 import { useSession } from '~/routes/plugin@auth';
 import { languages } from '~/speak-config';
 import { Session } from '@auth/qwik';
+import { adminIds } from '~/util/auth/admin';
 import { getRegion } from '~/util/region';
 
 export type Settings = {
@@ -72,13 +73,7 @@ export const checkAdmin = function (props: RequestEventBase) {
 
   const session = sharedMap.get('session') as Session | undefined;
   if (!session?.user?.id) return false;
-  const admins =
-    env
-      .get('ADMINS')
-      ?.split(',')
-      .map((id) => id.trim()) || [];
-
-  return admins.includes(session?.user?.id);
+  return adminIds(env.get('ADMINS')).includes(session.user.id);
 };
 
 export const isAdmin = server$(function () {

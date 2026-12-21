@@ -4,6 +4,9 @@ import { QwikAuth$ } from '@auth/qwik';
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import Discord, { DiscordProfile } from '@auth/qwik/providers/discord';
 import { getDB } from '~/util/db';
+import { registrationOnly } from '~/util/auth/account';
+import { adminIds } from '~/util/auth/admin';
+import { checkDiscordSignIn } from '~/util/auth/recovery';
 
 import {
   users,
@@ -26,6 +29,7 @@ export const { onRequest, useSession, useSignIn, useSignOut } = QwikAuth$(
       console.error('AUTH_SECRET is not set, using a temporary secret');
     const secret = secretFromEnvPlatform || secretFromEnvProcess || tempsecret;
     const db = getDB();
+    const admins = adminIds(event.env.get('ADMINS'));
 
     return {
       providers: [
@@ -54,38 +58,35 @@ export const { onRequest, useSession, useSignIn, useSignOut } = QwikAuth$(
           },
         }),
       ],
-      adapter: DrizzleAdapter(db, {
-        usersTable: users,
-        accountsTable: accounts,
-        sessionsTable: sessions,
-        verificationTokensTable: verificationTokens,
-        authenticatorsTable: undefined,
-      }),
+      adapter: registrationOnly(
+        DrizzleAdapter(db, {
+          usersTable: users,
+          accountsTable: accounts,
+          sessionsTable: sessions,
+          verificationTokensTable: verificationTokens,
+          authenticatorsTable: undefined,
+        })
+      ),
       trustHost: true,
       secret,
       callbacks: {
-        async signIn({ user, account, profile }) {
-          if (account?.provider === 'discord' && profile) {
-            try {
-              if (user.id && typeof profile.avatar === 'string') {
-                const avatarHash = profile.avatar;
-                const format = avatarHash?.startsWith('a_') ? 'gif' : 'png';
-                const newImageUrl = `https://cdn.discordapp.com/avatars/${profile.id}/${avatarHash}.${format}`;
-                user.image = newImageUrl;
-
-                await db
-                  .update(users)
-                  .set({ image: newImageUrl })
-                  .where(eq(users.id, user.id));
-              }
-            } catch (error) {
-              console.error(
-                'Failed to refresh Discord profile picture on sign in:',
-                error
-              );
-            }
-          }
-          return true;
+        async signIn({ account, profile }) {
+          if (
+            account?.provider !== 'discord' ||
+            !profile ||
+            typeof profile.id !== 'string' ||
+            profile.id !== account.providerAccountId
+          )
+            return false;
+          return checkDiscordSignIn(
+            db,
+            {
+              id: profile.id,
+              email: profile.email,
+              verified: profile.verified === true,
+            },
+            admins
+          );
         },
         async session({ session }) {
           const { id, name, email, image, privatePresets, plugins } =
@@ -114,6 +115,25 @@ export const { onRequest, useSession, useSignIn, useSignOut } = QwikAuth$(
               savedPresets: saved,
             },
           };
+        },
+      },
+      events: {
+        async signIn({ user, account, profile }) {
+          if (account?.provider !== 'discord' || !user.id || !profile) return;
+          // Sync display fields only after Auth.js has resolved the Discord ID.
+          await db
+            .update(users)
+            .set({
+              username:
+                typeof profile.username === 'string'
+                  ? profile.username
+                  : undefined,
+              image:
+                typeof profile.image_url === 'string'
+                  ? profile.image_url
+                  : undefined,
+            })
+            .where(eq(users.id, user.id));
         },
       },
     };

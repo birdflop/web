@@ -14,6 +14,7 @@ import {
   createQwikRouter,
   type PlatformCloudflarePages,
 } from '@qwik.dev/router/middleware/cloudflare-pages';
+import { lte } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../drizzle/schema';
 import { pollServersPulseLinks } from './util/serverlist/serverspulse';
@@ -33,7 +34,7 @@ const fetch = createQwikRouter({ render });
 // Page loaders only read our database and never block on — or get taken
 // down by — upstream servers or APIs.
 const scheduled = async (
-  _controller: ScheduledController,
+  controller: ScheduledController,
   env: Env,
   _ctx: ExecutionContext
 ) => {
@@ -48,6 +49,13 @@ const scheduled = async (
     console.error('ServersPulse poll run failed:', pulse.reason);
   if (status.status === 'rejected')
     console.error('Server status refresh failed:', status.reason);
+
+  // Purge expired Discord ID pairs hourly. Sign-in checks expiry independently.
+  if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
+    await db
+      .delete(schema.discordRecoveries)
+      .where(lte(schema.discordRecoveries.expires, controller.scheduledTime));
+  }
 };
 
 export { fetch, scheduled };
