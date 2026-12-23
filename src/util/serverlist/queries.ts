@@ -21,7 +21,14 @@ import {
   storedRowToStatus,
   type ServerStatus,
 } from './status';
-import type { ServerSort, ServerTag } from './constants';
+import type {
+  ServerAccess,
+  ServerLanguage,
+  ServerRegion,
+  ServerSort,
+  ServerTag,
+} from './constants';
+import { supportsVersion } from './versions';
 
 // Public projection of a listing. Loader payloads are visible to every
 // visitor, so NuVotifier delivery secrets and the owner's account row (which
@@ -85,6 +92,9 @@ export interface ServerListParams {
   sort: ServerSort;
   onlineOnly: boolean;
   version: string;
+  region?: ServerRegion | null;
+  language?: ServerLanguage | null;
+  access?: ServerAccess | null;
   verifiedOnly?: boolean;
 }
 
@@ -136,7 +146,29 @@ function onlineCondition(now: number): SQL {
   return sql`(${serverStatus.online} = 1 AND ${serverStatus.checkedAt} >= ${now - STORED_STATUS_MAX_AGE_MS})`;
 }
 
-function buildWhere(params: ServerListParams, now: number) {
+/** Ids of the listings that support a version (see ./versions). */
+async function idsSupportingVersion(
+  db: AppDatabase,
+  version: string
+): Promise<number[]> {
+  const rows = await db
+    .select({
+      id: servers.id,
+      minVersion: servers.minVersion,
+      maxVersion: servers.maxVersion,
+      statusVersion: serverStatus.version,
+    })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .all();
+  return rows.filter((r) => supportsVersion(version, r)).map((r) => r.id);
+}
+
+function buildWhere(
+  params: ServerListParams,
+  now: number,
+  versionIds: number[] | null
+) {
   const conditions: (SQL | undefined)[] = [];
   if (params.search)
     conditions.push(containsInsensitive(servers.name, params.search));
@@ -149,15 +181,19 @@ function buildWhere(params: ServerListParams, now: number) {
       sql`EXISTS (SELECT 1 FROM json_each(${servers.tags}) WHERE json_each.value = ${params.tag})`
     );
   }
-  if (params.version) {
+  if (versionIds) {
+    // One JSON parameter: D1 caps bound parameters at 100 per statement.
     conditions.push(
-      or(
-        containsInsensitive(servers.minVersion, params.version),
-        containsInsensitive(servers.maxVersion, params.version),
-        containsInsensitive(serverStatus.version, params.version)
-      )
+      sql`${servers.id} IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))`
     );
   }
+  if (params.region) conditions.push(eq(servers.region, params.region));
+  if (params.language) {
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM json_each(${servers.languages}) WHERE json_each.value = ${params.language})`
+    );
+  }
+  if (params.access) conditions.push(eq(servers[params.access], true));
   if (params.onlineOnly) conditions.push(onlineCondition(now));
   if (params.verifiedOnly) {
     // Admin-granted OR auto-detected (see src/util/serverlist/birdflop.ts).
@@ -283,7 +319,10 @@ export async function queryServers(
   params: ServerListParams
 ): Promise<ServerListResult> {
   const now = Date.now();
-  const where = buildWhere(params, now);
+  const versionIds = params.version
+    ? await idsSupportingVersion(db, params.version)
+    : null;
+  const where = buildWhere(params, now, versionIds);
 
   const totalRow = await db
     .select({ count: sql<number>`COUNT(*)` })

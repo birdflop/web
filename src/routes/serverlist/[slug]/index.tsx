@@ -16,6 +16,9 @@ import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import User from 'lucide-icons-qwik/icons/User';
 import Info from 'lucide-icons-qwik/icons/Info';
 import Palette from 'lucide-icons-qwik/icons/Palette';
+import DoorOpen from 'lucide-icons-qwik/icons/DoorOpen';
+import Languages from 'lucide-icons-qwik/icons/Languages';
+import MapPin from 'lucide-icons-qwik/icons/MapPin';
 import Laptop from 'lucide-icons-qwik/icons/Laptop';
 import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
@@ -29,6 +32,11 @@ import {
   formatBedrockAddress,
   formatJavaAddress,
 } from '~/util/serverlist/validation';
+import {
+  SERVER_ACCESS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
+} from '~/util/serverlist/constants';
 import {
   birdflopCheckIsStale,
   refreshBirdflopHosted,
@@ -256,6 +264,31 @@ export default component$(() => {
             >
               <Trophy size={16} />
             </StatRow>
+            {s.region && (
+              <StatRow label="Region" value={SERVER_REGIONS[s.region]}>
+                <MapPin size={16} />
+              </StatRow>
+            )}
+            {s.languages.length > 0 && (
+              <StatRow
+                label={s.languages.length > 1 ? 'Languages' : 'Language'}
+                value={s.languages.map((l) => SERVER_LANGUAGES[l]).join(', ')}
+              >
+                <Languages size={16} />
+              </StatRow>
+            )}
+            {(['cracked', 'whitelisted'] as const).map(
+              (access) =>
+                s[access] && (
+                  <StatRow
+                    key={access}
+                    label="Access"
+                    value={SERVER_ACCESS[access]}
+                  >
+                    <DoorOpen size={16} />
+                  </StatRow>
+                )
+            )}
             {data.owner?.name && (
               <StatRow label="Owner" value={data.owner.name}>
                 <User size={16} />

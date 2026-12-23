@@ -11,6 +11,8 @@ import { rgbPreset } from '../src/util/rgb/presets';
 import { Settings } from '../src/routes/layout';
 import type {
   ServerEdition,
+  ServerLanguage,
+  ServerRegion,
   ServerTag,
 } from '../src/util/serverlist/constants';
 import type { PluginType } from '../src/util/plugins/ServerPlugin';
@@ -205,6 +207,16 @@ export const servers = sqliteTable(
       .$type<ServerTag[]>()
       .notNull()
       .default(sql`'[]'`),
+    // Discovery filters. Unset until the owner fills them in.
+    region: text('region').$type<ServerRegion>(),
+    languages: text('languages', { mode: 'json' })
+      .$type<ServerLanguage[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    cracked: integer('cracked', { mode: 'boolean' }).default(false).notNull(),
+    whitelisted: integer('whitelisted', { mode: 'boolean' })
+      .default(false)
+      .notNull(),
     // NuVotifier (Votifier v2) token-protocol delivery details.
     votifierHost: text('votifierHost'),
     votifierPort: integer('votifierPort'),

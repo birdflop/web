@@ -55,6 +55,69 @@ export const EDITION_LABELS: Record<ServerEdition, string> = {
   both: 'Java & Bedrock',
 };
 
+// Where a server is hosted, so players can judge their ping.
+export const SERVER_REGIONS = {
+  na: 'North America',
+  sa: 'South America',
+  eu: 'Europe',
+  as: 'Asia',
+  oc: 'Oceania',
+  af: 'Africa',
+  me: 'Middle East',
+} as const;
+export type ServerRegion = keyof typeof SERVER_REGIONS;
+
+export function isServerRegion(value: unknown): value is ServerRegion {
+  return typeof value === 'string' && Object.hasOwn(SERVER_REGIONS, value);
+}
+
+// Languages spoken in a server's chat (ISO 639-1).
+export const SERVER_LANGUAGES = {
+  en: 'English',
+  ar: 'Arabic',
+  zh: 'Chinese',
+  cs: 'Czech',
+  da: 'Danish',
+  nl: 'Dutch',
+  fi: 'Finnish',
+  fr: 'French',
+  de: 'German',
+  hi: 'Hindi',
+  hu: 'Hungarian',
+  id: 'Indonesian',
+  it: 'Italian',
+  ja: 'Japanese',
+  ko: 'Korean',
+  no: 'Norwegian',
+  pl: 'Polish',
+  pt: 'Portuguese',
+  ro: 'Romanian',
+  ru: 'Russian',
+  es: 'Spanish',
+  sv: 'Swedish',
+  th: 'Thai',
+  tr: 'Turkish',
+  uk: 'Ukrainian',
+  vi: 'Vietnamese',
+} as const;
+export type ServerLanguage = keyof typeof SERVER_LANGUAGES;
+
+export function isServerLanguage(value: unknown): value is ServerLanguage {
+  return typeof value === 'string' && Object.hasOwn(SERVER_LANGUAGES, value);
+}
+
+// Who can join. Both are opt-in facts from the owner: a listing without them
+// has not said, so it is never described as premium-only or open.
+export const SERVER_ACCESS = {
+  cracked: 'Cracked accounts allowed',
+  whitelisted: 'Whitelisted',
+} as const;
+export type ServerAccess = keyof typeof SERVER_ACCESS;
+
+export function isServerAccess(value: unknown): value is ServerAccess {
+  return typeof value === 'string' && Object.hasOwn(SERVER_ACCESS, value);
+}
+
 // Sort options for the public listing.
 // "votes" = current-month votes (the default ranking).
 export const SERVER_SORTS = [
@@ -108,6 +171,7 @@ export const LIMITS = {
   description: 2000,
   shortDescription: 150,
   maxTags: 5,
+  maxLanguages: 5,
   url: 300,
   version: 8,
   // Listings per account, to bound spam from a single login.

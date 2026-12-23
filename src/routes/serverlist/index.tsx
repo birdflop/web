@@ -14,14 +14,20 @@ import Tag from 'lucide-icons-qwik/icons/Tag';
 import Activity from 'lucide-icons-qwik/icons/Activity';
 import Frown from 'lucide-icons-qwik/icons/Frown';
 import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
-import Settings from 'lucide-icons-qwik/icons/Settings';
+import ListFilter from 'lucide-icons-qwik/icons/ListFilter';
 import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
 import { queryServers, type ServerListParams } from '~/util/serverlist/queries';
 import {
   LIMITS,
+  SERVER_ACCESS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
   SERVER_TAGS,
+  isServerAccess,
+  isServerLanguage,
+  isServerRegion,
   isServerSort,
   isServerTag,
   type ServerSort,
@@ -63,6 +69,10 @@ export const useServers = routeLoader$(async ({ url }) => {
   const tag: ServerTag | null =
     tagParam && isServerTag(tagParam) ? tagParam : null;
 
+  const region = sp.get('region');
+  const language = sp.get('language');
+  const access = sp.get('access');
+
   const params: ServerListParams = {
     page,
     perPage,
@@ -71,7 +81,10 @@ export const useServers = routeLoader$(async ({ url }) => {
     tag,
     sort,
     onlineOnly: sp.get('online') === 'true',
-    version: (sp.get('version') || '').trim(),
+    version: (sp.get('version') || '').trim().slice(0, LIMITS.version),
+    region: isServerRegion(region) ? region : null,
+    language: isServerLanguage(language) ? language : null,
+    access: isServerAccess(access) ? access : null,
     verifiedOnly: sp.get('verified') === 'true',
   };
 
@@ -130,6 +143,17 @@ export default component$(() => {
       300
     ) as unknown as number;
   });
+
+  // Filters tucked into the panel, counted on its button so an active one
+  // is never invisible.
+  const panelFilters = [
+    data.onlineOnly,
+    data.verifiedOnly,
+    data.version,
+    data.region,
+    data.language,
+    data.access,
+  ].filter(Boolean).length;
 
   const totalPages = Math.ceil(data.total / data.perPage);
   const baseRank = (data.page - 1) * data.perPage;
@@ -214,13 +238,51 @@ export default component$(() => {
           />
           <Dropdown
             align="right"
-            id="settings"
+            id="filters"
             class="serverlist-filter-settings"
             panelProps={{
-              class: 'lum-grad-bg-lum-card-bg p-3 gap-3 min-w-56',
+              class:
+                'lum-grad-bg-lum-card-bg p-3 gap-3 min-w-64 max-h-none! overflow-visible!',
             }}
           >
-            <Settings q:slot="dropdown" size={16} />
+            <span q:slot="dropdown" class="flex items-center gap-1.5">
+              <ListFilter size={16} />
+              <span class="sr-only md:not-sr-only">Filters</span>
+              {panelFilters > 0 && (
+                <span class="lum-bg-blue rounded-full px-1.5 text-xs">
+                  {panelFilters}
+                </span>
+              )}
+            </span>
+
+            {(
+              [
+                ['region', 'Region', 'Any region', SERVER_REGIONS],
+                ['language', 'Language', 'Any language', SERVER_LANGUAGES],
+                ['access', 'Access', 'Anyone', SERVER_ACCESS],
+              ] as const
+            ).map(([param, label, any, options]) => (
+              <Label
+                key={param}
+                for={`${param}-filter`}
+                label={label}
+                class="flex-col items-start gap-1"
+              >
+                <SelectMenu
+                  id={`${param}-filter`}
+                  class="rounded-lum-1 lum-btn-p-1 w-full text-sm"
+                  value={data[param] ?? ''}
+                  onChange$={(e, el) => void updateURL({ [param]: el.value })}
+                  values={[
+                    { name: any, value: '' },
+                    ...Object.entries(options).map(([value, name]) => ({
+                      name,
+                      value,
+                    })),
+                  ]}
+                />
+              </Label>
+            ))}
 
             <Toggle
               id="online-only"

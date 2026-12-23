@@ -176,6 +176,13 @@
       "when": 1798064188429,
       "tag": "0024_server_history",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798065340769,
+      "tag": "0025_server_filters",
+      "breakpoints": true
     }
   ]
 }
