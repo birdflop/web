@@ -32,8 +32,7 @@ export default component$(() => (
           $2 per GB of RAM a month in Germany and $3 in the US, so 4 GB is $8 or
           $12. After the {lastQuarter} reimbursement, clients paid about{' '}
           <strong>{eu.perGB} per GB in Germany</strong> and{' '}
-          <strong>{us.perGB} in the US</strong>. Reimbursements are account
-          credit, and the rate can change each quarter.
+          <strong>{us.perGB} in the US</strong>.
         </p>
       </Question>
       <Question title="How much RAM do I need?">
