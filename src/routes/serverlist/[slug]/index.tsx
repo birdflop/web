@@ -44,6 +44,7 @@ import {
 import { useIsAdmin } from '~/routes/layout';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
+import BannerPanel from '~/components/ServerList/BannerPanel';
 import ServerControls from '~/components/ServerList/ServerControls';
 import { useSession } from '~/routes/plugin@auth';
 import PluginCard from '~/components/plugins/PluginCard';
@@ -229,6 +230,8 @@ export default component$(() => {
               RGB Gradient
             </Link>
           </div>
+
+          {canManage && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
         <div class="flex flex-col gap-4">
