@@ -20,6 +20,8 @@ interface VoteSectionProps {
   serverId: number;
   sitekey: string;
   monthlyVotes: number;
+  /** Nobody has set up in-game rewards for this listing. */
+  unclaimed?: boolean;
 }
 
 function countdownParts(ms: number) {
@@ -54,7 +56,7 @@ function formatAvailableAt(at: number): string {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default component$<VoteSectionProps>(
-  ({ serverId, sitekey, monthlyVotes }) => {
+  ({ serverId, sitekey, monthlyVotes, unclaimed }) => {
     const notifications = useContext(NotificationContext);
     const username = useSignal('');
     const token = useSignal('');
@@ -258,6 +260,12 @@ export default component$<VoteSectionProps>(
             >
               {voting.value ? 'Voting...' : 'Vote now'}
             </button>
+            {unclaimed && (
+              <p class="text-lum-text-secondary text-xs">
+                Votes count toward the ranking, but give no in-game rewards
+                until the owner claims this listing.
+              </p>
+            )}
           </>
         )}
       </div>

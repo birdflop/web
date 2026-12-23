@@ -86,6 +86,9 @@ export const REPORT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 // Minimum gap (ms) between owner-initiated Votifier test votes.
 export const TEST_VOTE_COOLDOWN_MS = 10 * 1000;
 
+// Minimum gap (ms) between one account's attempts to claim a listing.
+export const CLAIM_COOLDOWN_MS = 5 * 1000;
+
 // Minimum gap (ms) between owner-initiated ServersPulse link/verify calls
 // (each one hits the anonymous, IP-rate-limited ServersPulse API).
 export const SERVERSPULSE_ACTION_COOLDOWN_MS = 10 * 1000;
