@@ -96,7 +96,7 @@ export interface ServerListResult {
   statuses: Record<number, ServerStatus | null>;
 }
 
-function startOfMonthMs(): number {
+export function startOfMonthMs(): number {
   const now = new Date();
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 }
