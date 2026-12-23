@@ -30,6 +30,7 @@ import {
   nonprofitLink,
 } from '~/components/Elements/Nav';
 import Testimonials from '~/components/home/Testimonials';
+import Faq from '~/components/home/Faq';
 
 export default component$(() => {
   const missionExpanded = useSignal(false);
@@ -468,6 +469,7 @@ export default component$(() => {
         </div>
       </section>
       <Testimonials />
+      <Faq />
       <section class="home-section">
         <h3 class="home-heading">Still not convinced?</h3>
         <p class="max-w-4xl">

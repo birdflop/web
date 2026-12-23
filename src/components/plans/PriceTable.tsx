@@ -1,13 +1,11 @@
 import { component$ } from '@qwik.dev/core';
-import { historicPrices } from '~/components/home/historicPrices';
 import { money, monthlyPrice, plans, type Plan } from '~/util/plans';
+import { lastQuarter } from './rates';
 
 const eu = plans['EU Premium'];
 // US Premium covers the small sizes and US Premium+ the large ones.
 const usPlans: Plan[] = [plans['US Premium'], plans['US Premium+']];
 const usPlanFor = (gb: number) => usPlans.find((p) => gb in p.ramAndId);
-
-export const lastQuarter = historicPrices.labels.at(-1);
 
 const Price = component$<{ plan?: Plan; gb: number }>(({ plan, gb }) => {
   if (!plan || !(gb in plan.ramAndId)) return <>-</>;

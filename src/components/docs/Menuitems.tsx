@@ -20,6 +20,7 @@ const renderUpdated = (itemHref: string, markdownItems: MarkdownItems) => {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
+        timeZone: 'UTC',
       });
 
       return (

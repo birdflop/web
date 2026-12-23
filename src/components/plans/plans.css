@@ -118,16 +118,3 @@
     @apply border-lum-border/15 border-b py-2 pr-4 align-top;
   }
 }
-
-/* Question-and-answer text under the order form. */
-@utility plans-info {
-  @apply border-lum-border/10 flex max-w-3xl flex-col gap-3 border-t pt-8;
-
-  & h2 {
-    @apply text-xl font-bold;
-  }
-
-  & h3 {
-    @apply mt-3 font-bold;
-  }
-}

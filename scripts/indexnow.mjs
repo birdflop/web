@@ -8,7 +8,9 @@ const key = readdirSync('public')
   .find((f) => /^[0-9a-f]{32}\.txt$/.test(f))
   .slice(0, -4);
 
-const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
+const sitemapRes = await fetch(`${origin}/sitemap.xml`);
+if (!sitemapRes.ok) throw new Error(`sitemap: HTTP ${sitemapRes.status}`);
+const sitemap = await sitemapRes.text();
 const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
 const recent = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
   .map(([, url]) => ({

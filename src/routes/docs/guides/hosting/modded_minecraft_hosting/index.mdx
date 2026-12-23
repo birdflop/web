@@ -1,41 +1,50 @@
 ---
-title: 'Modded Minecraft Server Hosting: RAM, Price and Setup'
+title: 'Modded Minecraft Server Hosting with One-Click Modpacks'
 date_created: 12-23-2026
 last_updated: 12-23-2026
-description: 'How much RAM a modded Minecraft server needs, what it costs, and how to install a CurseForge, Modrinth, FTB or Technic modpack in one click.'
+description: 'Host a modded Minecraft server on a Ryzen 9 from $16 a month for 8 GB. Install CurseForge, Modrinth, FTB and Technic packs in one click. How much RAM your pack needs.'
 author: Kaan
 contributors:
   - akdukaan
 ---
 
 import { RamTable } from '../../../../../components/plans/RamTable';
+import { eu, us, lastQuarter } from '../../../../../components/plans/rates';
 
-A modded Minecraft server for up to 5 players needs about **8 GB of RAM**, which costs **$16 a month in Germany or $24 in the US** on Birdflop. The panel installs the modpack and its mod loader for you.
+Pick a modpack, click install, and play. Birdflop's panel sets up the pack and its mod loader for you, on a Ryzen 9 with NVMe storage. An 8 GB server, enough for most packs with up to 5 players, is **$16 a month in Germany or $24 in the US**. After the {lastQuarter} reimbursement, that came to about **{eu.net(8)}** or **{us.net(8)}**.
 
-## How much RAM does a modpack need?
+[Choose a plan](/plans/)
+
+## Which modpacks can you install?
+
+The installer searches **CurseForge, Modrinth, FTB, Technic, ATLauncher and VoidsWrath**. Making your own pack? Run Forge, NeoForge or Fabric and upload your own mods, with full access to the server's files.
+
+## How much RAM does your modpack need?
 
 <RamTable />
 
-Packs with hundreds of mods sit at the top of the range, and small Fabric packs can use less. The [RAM planner](/resources/hardware/) estimates yours.
+Packs with hundreds of mods need the most, and small Fabric packs can use less. The [RAM planner](/resources/hardware/) estimates yours.
 
-## Which modpacks can I install?
+## How do you set it up?
 
-The panel's installer searches **CurseForge, Modrinth, FTB, Technic, ATLauncher and VoidsWrath**. You can also upload your own mods and server files, or run Forge, NeoForge or Fabric with no pack at all.
-
-To install a pack:
-
-1. [Order a server](/plans/) with enough RAM for it.
-2. Open the server in the [panel](https://panel.birdflop.com) and find the modpack installer.
+1. [Order a server](/plans/) with enough RAM for your pack.
+2. Open it in the [panel](https://panel.birdflop.com) and find the modpack installer.
 3. Search for the pack, choose a version and install it.
 4. Start the server. The first start of a large pack can take several minutes.
-5. Give your players the same pack and version. Mods have to match on both sides.
+5. Have your players install the same pack and version.
 
-If the server has a world you care about, [make a backup](/docs/guides/minecraft/backing_up_your_server/) first.
+If the server already has a world you care about, [make a backup](/docs/guides/minecraft/backing_up_your_server/) first.
 
-## Why is my modded server lagging?
+## Why does the processor matter for mods?
 
-More RAM fixes a server that runs out of memory. It doesn't fix low TPS, which comes from the CPU: too many machines, mobs or chunks loading at once. Every Birdflop plan runs on a Ryzen 9. Start with [Fixing Lag](/docs/guides/minecraft/fixing_lag/), then check your [startup flags](/resources/flags/).
+Mods add machines, mobs and world generation, and most of that runs on a single core. Extra RAM can't make up for a slow one. That's why every Birdflop plan uses a Ryzen 9: a 5950X or better in Germany, and in the US a 3900XT or better, or a 7950X or better from 12 GB.
 
-## Can I run a modpack and another server on one plan?
+If your pack still struggles, ask the AI assistant in your panel to look into it, or follow [Fixing Lag](/docs/guides/minecraft/fixing_lag/).
 
-Yes. Server splitting divides one plan into several servers, each with its own share of RAM, CPU and disk. A 16 GB plan could run a 12 GB modpack and a 4 GB survival server.
+## Can you run more than one server?
+
+Yes. Server splitting divides one plan into several servers. A 16 GB plan could run a 12 GB modpack and a 4 GB survival server, with nothing extra to pay.
+
+## What if your pack doesn't run well?
+
+Every plan has a 3-day satisfaction guarantee. Install your pack, get everyone on, and if you aren't happy for any reason, open a ticket on [Discord](https://discord.gg/nmgtX5z) for a refund.

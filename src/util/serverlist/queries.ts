@@ -286,11 +286,44 @@ export interface TagCount {
 /** Gamemodes that have at least one listing, most listings first. */
 export async function serverTagCounts(db: AppDatabase): Promise<TagCount[]> {
   const rows = await db.all<{ tag: string; count: number }>(
-    sql`SELECT json_each.value AS tag, COUNT(*) AS count FROM ${servers}, json_each(${servers.tags}) GROUP BY json_each.value ORDER BY count DESC, tag`
+    sql`SELECT json_each.value AS tag, COUNT(DISTINCT ${servers.id}) AS count FROM ${servers}, json_each(${servers.tags}) GROUP BY json_each.value ORDER BY count DESC, tag`
   );
   return rows.flatMap(({ tag, count }) =>
     isServerTag(tag) ? [{ tag, count: Number(count) }] : []
   );
+}
+
+export interface VoteLeader {
+  name: string;
+  votes: number;
+}
+
+/**
+ * The matching listings with the most votes this month. Unlike the list
+ * itself, sponsored listings get no advantage here.
+ */
+export async function monthlyVoteLeaders(
+  db: AppDatabase,
+  params: ServerListParams,
+  limit = 3
+): Promise<VoteLeader[]> {
+  const votes = sql<number>`COUNT(${serverVotes.id})`;
+  const rows = await db
+    .select({ name: servers.name, votes })
+    .from(servers)
+    .innerJoin(
+      serverVotes,
+      and(
+        eq(serverVotes.serverId, servers.id),
+        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`
+      )
+    )
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(buildWhere(params, Date.now()))
+    .groupBy(servers.id)
+    .orderBy(desc(votes))
+    .limit(limit);
+  return rows.map((r) => ({ name: r.name, votes: Number(r.votes) }));
 }
 
 /** How many listings matching the filters are online right now. */

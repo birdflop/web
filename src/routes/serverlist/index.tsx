@@ -20,6 +20,7 @@ import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
 import {
   countOnlineServers,
+  monthlyVoteLeaders,
   queryServers,
   serverTagCounts,
   type ServerListParams,
@@ -82,19 +83,30 @@ export const useServers = routeLoader$(async ({ url }) => {
     verifiedOnly: sp.get('verified') === 'true',
   };
 
+  // The page still works without these, so a failure only leaves them out.
+  const optional = <T,>(query: Promise<T>) =>
+    query.catch((err) => {
+      console.error('Error loading server list extras:', err);
+      return null;
+    });
+
   try {
     const db = getDB();
-    const [result, online, tags] = await Promise.all([
+    const [result, online, tags, leaders] = await Promise.all([
       queryServers(db, params),
-      countOnlineServers(db, params),
-      serverTagCounts(db),
+      optional(countOnlineServers(db, params)),
+      optional(serverTagCounts(db)),
+      sort === 'votes' && page === 1
+        ? optional(monthlyVoteLeaders(db, params))
+        : null,
     ]);
     return {
       ...params,
       rows: result.rows,
       total: result.total,
       online,
-      tags,
+      tags: tags ?? [],
+      leaders: leaders ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
       page: result.page,
@@ -107,8 +119,9 @@ export const useServers = routeLoader$(async ({ url }) => {
       ...params,
       rows: [],
       total: 0,
-      online: 0,
+      online: null,
       tags: [],
+      leaders: [],
       statuses: {},
       error: true,
     };
@@ -148,10 +161,6 @@ export default component$(() => {
 
   const totalPages = Math.ceil(data.total / data.perPage);
   const baseRank = (data.page - 1) * data.perPage;
-  const leaders =
-    data.sort === 'votes' && data.page === 1
-      ? data.rows.filter((r) => r.monthlyVotes > 0).slice(0, 3)
-      : [];
 
   return (
     <section class="page-container">
@@ -184,9 +193,9 @@ export default component$(() => {
           ? TAG_INFO[data.tag]
           : 'Find a Minecraft server to join, and vote for your favorites. Rankings reset monthly.'}
         {data.total > 0 &&
-          ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed, ${data.online} online now.`}
-        {leaders.length > 0 &&
-          ` Most votes this month: ${leaders.map((s) => `${s.name} (${s.monthlyVotes})`).join(', ')}.`}
+          ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed${data.online === null ? '' : `, ${data.online} online now`}.`}
+        {data.leaders.length > 0 &&
+          ` Most votes this month: ${data.leaders.map((s) => `${s.name} (${s.votes})`).join(', ')}.`}
       </p>
 
       {/* Filters */}
