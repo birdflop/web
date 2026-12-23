@@ -2,6 +2,7 @@ import { component$, useSignal, useVisibleTask$ } from '@qwik.dev/core';
 import { Link } from '@qwik.dev/router';
 import Star from 'lucide-icons-qwik/icons/Star';
 import Users from 'lucide-icons-qwik/icons/Users';
+import ChevronUp from 'lucide-icons-qwik/icons/ChevronUp';
 import Hash from 'lucide-icons-qwik/icons/Hash';
 import type { PublicServerWithVotes } from '~/util/serverlist/queries';
 import type { ServerStatus } from '~/util/serverlist/status';
@@ -62,6 +63,8 @@ interface ServerCardProps {
   server: PublicServerWithVotes;
   status: ServerStatus | null;
   rank?: number;
+  /** Show all-time votes instead of this month's (matches that sort). */
+  allTimeVotes?: boolean;
   /** The card at the top of the server's own page rather than on the list:
    *  the name is the page's <h1> and not a link (so the card isn't
    *  clickable), and there's no MOTD fallback for a missing banner since the
@@ -70,7 +73,7 @@ interface ServerCardProps {
 }
 
 export default component$<ServerCardProps>(
-  ({ server, status, rank, detailPage = false }) => {
+  ({ server, status, rank, allTimeVotes = false, detailPage = false }) => {
     const preview = server.shortDescription || stripBBCode(server.description);
     const versionText = formatVersionRange(
       server.minVersion,
@@ -88,6 +91,8 @@ export default component$<ServerCardProps>(
     const editionLabel = isServerEdition(server.edition)
       ? EDITION_LABELS[server.edition]
       : server.edition;
+
+    const votes = allTimeVotes ? server.totalVotes : server.monthlyVotes;
 
     const bannerFailed = useSignal(false);
     const bannerRef = useSignal<HTMLImageElement>();
@@ -205,7 +210,7 @@ export default component$<ServerCardProps>(
               )}
             </div>
             {/* IP address, Status Dot, Version, & Player Count row */}
-            {(displayIp || versionText || status?.online) && (
+            {(displayIp || versionText || status || !detailPage) && (
               <div class="server-card-meta">
                 <span
                   class={{
@@ -215,6 +220,10 @@ export default component$<ServerCardProps>(
                     'bg-lum-text-secondary/40': !status?.online,
                   }}
                 />
+
+                {status && !status.online && (
+                  <span class="text-lum-text-secondary">Offline</span>
+                )}
 
                 {displayIp && (
                   <Output compact value={displayIp} class="server-card-ip" />
@@ -228,6 +237,20 @@ export default component$<ServerCardProps>(
 
                 {versionText && (
                   <span class="server-card-version font-mc">{versionText}</span>
+                )}
+
+                {/* The server's own page has a full votes panel */}
+                {!detailPage && (
+                  <span
+                    class={{
+                      'server-card-players font-mc mx-1.5': true,
+                      'ml-auto': !versionText,
+                    }}
+                    title={allTimeVotes ? 'All-time votes' : 'Votes this month'}
+                  >
+                    <ChevronUp size={12} />
+                    {votes.toLocaleString()} {votes === 1 ? 'vote' : 'votes'}
+                  </span>
                 )}
 
                 {status?.online && (
