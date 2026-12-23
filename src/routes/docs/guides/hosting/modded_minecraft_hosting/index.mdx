@@ -1,0 +1,41 @@
+---
+title: 'Modded Minecraft Server Hosting: RAM, Price and Setup'
+date_created: 12-23-2026
+last_updated: 12-23-2026
+description: 'How much RAM a modded Minecraft server needs, what it costs, and how to install a CurseForge, Modrinth, FTB or Technic modpack in one click.'
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+import { RamTable } from '../../../../../components/plans/RamTable';
+
+A modded Minecraft server for up to 5 players needs about **8 GB of RAM**, which costs **$16 a month in Germany or $24 in the US** on Birdflop. The panel installs the modpack and its mod loader for you.
+
+## How much RAM does a modpack need?
+
+<RamTable />
+
+Packs with hundreds of mods sit at the top of the range, and small Fabric packs can use less. The [RAM planner](/resources/hardware/) estimates yours.
+
+## Which modpacks can I install?
+
+The panel's installer searches **CurseForge, Modrinth, FTB, Technic, ATLauncher and VoidsWrath**. You can also upload your own mods and server files, or run Forge, NeoForge or Fabric with no pack at all.
+
+To install a pack:
+
+1. [Order a server](/plans/) with enough RAM for it.
+2. Open the server in the [panel](https://panel.birdflop.com) and find the modpack installer.
+3. Search for the pack, choose a version and install it.
+4. Start the server. The first start of a large pack can take several minutes.
+5. Give your players the same pack and version. Mods have to match on both sides.
+
+If the server has a world you care about, [make a backup](/docs/guides/minecraft/backing_up_your_server/) first.
+
+## Why is my modded server lagging?
+
+More RAM fixes a server that runs out of memory. It doesn't fix low TPS, which comes from the CPU: too many machines, mobs or chunks loading at once. Every Birdflop plan runs on a Ryzen 9. Start with [Fixing Lag](/docs/guides/minecraft/fixing_lag/), then check your [startup flags](/resources/flags/).
+
+## Can I run a modpack and another server on one plan?
+
+Yes. Server splitting divides one plan into several servers, each with its own share of RAM, CPU and disk. A 16 GB plan could run a 12 GB modpack and a 4 GB survival server.

@@ -62,13 +62,13 @@ export default component$(() => {
             <div class="relative mr-auto">
               <div class="absolute -inset-2 rounded-2xl blur-lg backdrop-blur-md" />
               <h2 class="animate-in fade-in motion-safe:slide-in-from-top-16 text-xl! font-bold drop-shadow-md motion-safe:duration-800 md:text-2xl! xl:text-3xl!">
-                The only 501(c)(3) nonprofit server host{' '}
-                <br class="hidden sm:block" />
-                dedicated to <br class="sm:hidden" />
+                Minecraft server hosting
+                <br />
+                from ${plans['EU Premium'].$PerGB}/GB for{' '}
                 <span
                   class="typer"
                   id="main"
-                  data-words={'public resources,communities,you'}
+                  data-words={'friends,modpacks,communities,you'}
                   data-colors="#5487CB,#54B1DF,#54DAF4,#54EEFF"
                   data-delay="50"
                   data-deleteDelay="1500"
@@ -161,7 +161,7 @@ export default component$(() => {
       <section class="home-section">
         <Anchor id="plans">
           <h3 id="plans" class="home-heading-anchored">
-            Plans
+            Minecraft hosting plans
           </h3>
         </Anchor>
         <div class="home-grid max-w-4xl md:grid-cols-3">
@@ -491,6 +491,7 @@ export default component$(() => {
 });
 
 export const head = generateHead({
+  title: 'Minecraft Server Hosting from $2/GB - Birdflop',
   head: {
     scripts: [
       {
@@ -502,7 +503,7 @@ export const head = generateHead({
           url: 'https://birdflop.com/',
           logo: 'https://birdflop.com/branding/icon.png',
           description:
-            'A 501(c)(3) nonprofit that hosts Minecraft servers and publishes free server tools.',
+            'Minecraft server hosting, a free Minecraft server list and free server tools, run by a 501(c)(3) nonprofit.',
           sameAs: ['https://birdflop.org', trustpilot.url],
           makesOffer: planNames.map((name) => ({
             '@type': 'Offer',

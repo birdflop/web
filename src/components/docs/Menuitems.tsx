@@ -3,15 +3,17 @@ import { ContentMenu, Link } from '@qwik.dev/router';
 import { MarkdownItems } from '~/routes/docs/layout';
 import Accordion from '../Elements/Accordion';
 import { openItemsContext } from '~/routes/layout';
+import { docsDate } from '~/util/seo';
 
 const DAYS = 24 * 60 * 60 * 1000;
 
 const renderUpdated = (itemHref: string, markdownItems: MarkdownItems) => {
-  const updatedAt = markdownItems[itemHref]?.updated_at;
+  const updatedAt = markdownItems[itemHref]?.last_updated;
 
   if (updatedAt) {
-    const updateDate = new Date(updatedAt);
-    const isUpdated = updateDate.getTime() + 14 * DAYS > new Date().getTime();
+    const updateDate = docsDate(updatedAt);
+    const isUpdated =
+      updateDate && updateDate.getTime() + 14 * DAYS > new Date().getTime();
 
     if (isUpdated) {
       const formattedDate = updateDate.toLocaleDateString('en-US', {

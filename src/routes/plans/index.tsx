@@ -1,11 +1,13 @@
 import { Label } from '@luminescent/ui-qwik';
 import { component$, useStore } from '@qwik.dev/core';
-import { routeLoader$ } from '@qwik.dev/router';
+import { Link, routeLoader$ } from '@qwik.dev/router';
 
 import ArrowRight from 'lucide-icons-qwik/icons/ArrowRight';
 import PencilLine from 'lucide-icons-qwik/icons/PencilLine';
 import ShieldCheck from 'lucide-icons-qwik/icons/ShieldCheck';
 import { discordLink } from '~/components/Elements/Nav';
+import { PriceTable } from '~/components/plans/PriceTable';
+import { RamTable } from '~/components/plans/RamTable';
 import { generateHead } from '~/root';
 import {
   checkoutUrl,
@@ -423,6 +425,49 @@ export default component$(() => {
             </div>
           </div>
         )}
+        <div class="plans-info">
+          <h2>Minecraft server hosting prices</h2>
+          <PriceTable />
+
+          <h3>How much RAM does a Minecraft server need?</h3>
+          <RamTable />
+
+          <h3>Does the price go up at renewal?</h3>
+          <p>
+            No. Plans are billed monthly at the same price, with no long-term
+            commitment. See how that{' '}
+            <Link
+              href="/docs/guides/hosting/cheap_minecraft_hosting/"
+              class="text-link"
+            >
+              compares with other cheap hosts
+            </Link>
+            .
+          </p>
+
+          <h3>What can I run?</h3>
+          <p>
+            Vanilla, Paper, Purpur, Spigot, Fabric, Forge and NeoForge, or{' '}
+            <Link
+              href="/docs/guides/hosting/modded_minecraft_hosting/"
+              class="text-link"
+            >
+              a modpack
+            </Link>{' '}
+            from CurseForge, Modrinth, FTB, Technic, ATLauncher or VoidsWrath.
+            You have full access to the server's files.
+          </p>
+
+          <h3>Can I get a refund?</h3>
+          <p>
+            Yes, within {REFUND_DAYS} days of ordering, for any reason. Open a
+            ticket on our{' '}
+            <a href={discordLink} class="text-link">
+              Discord
+            </a>
+            .
+          </p>
+        </div>
         <div class="mb-24" />
       </section>
     </>
@@ -430,7 +475,7 @@ export default component$(() => {
 });
 
 export const head = generateHead({
-  title: 'Order a Minecraft Server | Birdflop',
+  title: 'Minecraft Server Hosting Plans from $2/GB | Birdflop',
   description:
-    'Pick an EU (Falkenstein) or US East Minecraft server from $8/mo for 4 GB. Ryzen 9, NVMe, one-click modpacks, 3-day satisfaction guarantee. Run by a 501(c)(3) nonprofit.',
+    'Cheap Minecraft server hosting in Germany and US East, from $8/mo for 4 GB, billed monthly. Ryzen 9, NVMe, backups, DDoS protection and one-click modpacks included. 3-day refund.',
 });

@@ -1,7 +1,9 @@
 import { type RequestHandler } from '@qwik.dev/router';
 import { createSitemap } from './create-sitemap';
 import { serverListEntries, sitemapRoutes } from './routes';
+import { getMarkdownItems } from '~/routes/docs/layout';
 import { getDB, servers } from '~/util/db';
+import { docsDate } from '~/util/seo';
 
 // Every page file under src/routes, read at build time. Only the keys are
 // used; the lazy imports are never called.
@@ -26,11 +28,15 @@ export const onGet: RequestHandler = async (ev) => {
     console.error('Sitemap: failed to load server listings:', err);
   }
 
+  const docs = await getMarkdownItems();
+
   // A Response keeps its own Content-Type; send(200, string) served text/html.
   throw ev.send(
     new Response(
       createSitemap([
-        ...sitemapRoutes(routeFiles),
+        ...sitemapRoutes(routeFiles, (route) =>
+          docsDate(docs[route]?.last_updated)
+        ),
         ...serverListEntries(listings),
       ]),
       {
