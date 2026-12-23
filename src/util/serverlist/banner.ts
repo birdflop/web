@@ -95,8 +95,7 @@ function escapeXml(value: string): string {
   return (
     value
       // Control characters are not allowed in XML at all.
-      // oxlint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001f\u007f\ufffe\uffff]/g, '')
+      .replace(/[\p{Cc}\ufffe\uffff]/gu, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
