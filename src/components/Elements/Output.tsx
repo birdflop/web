@@ -9,8 +9,10 @@ export default component$<{
   hidden?: boolean;
   value: string;
   compact?: boolean;
+  /** Tooltip of the compact button. */
+  title?: string;
   class?: ClassList;
-}>(({ hidden, value, compact, class: className }) => {
+}>(({ hidden, value, compact, title = 'Copy IP', class: className }) => {
   const t = inlineTranslate();
   const copiedTitle = t('nav.copied.title@@Copied to clipboard!');
   const copiedDescription = t(
@@ -42,7 +44,7 @@ export default component$<{
           'flex items-center gap-1': true,
           ...getClassObject(className),
         }}
-        title="Copy IP"
+        title={title}
         onClick$={onClick}
       >
         <Copy size={12} class="shrink-0" />

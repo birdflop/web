@@ -54,6 +54,8 @@ import {
 import { useIsAdmin } from '~/routes/layout';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
+import BannerPanel from '~/components/ServerList/BannerPanel';
+import ClaimPanel from '~/components/ServerList/ClaimPanel';
 import ServerControls from '~/components/ServerList/ServerControls';
 import { useSession } from '~/routes/plugin@auth';
 import PluginCard from '~/components/plugins/PluginCard';
@@ -243,6 +245,8 @@ export default component$(() => {
               RGB Gradient
             </Link>
           </div>
+
+          {canManage && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
         <div class="flex flex-col gap-4">
@@ -250,6 +254,7 @@ export default component$(() => {
             serverId={s.id}
             sitekey={data.sitekey}
             monthlyVotes={data.monthlyVotes}
+            unclaimed={!s.ownerId}
           />
           <div class="lum-card gap-2 text-sm">
             <StatRow
@@ -289,12 +294,13 @@ export default component$(() => {
                   </StatRow>
                 )
             )}
-            {data.owner?.name && (
-              <StatRow label="Owner" value={data.owner.name}>
+            {(data.owner?.name || !s.ownerId) && (
+              <StatRow label="Owner" value={data.owner?.name || 'Unclaimed'}>
                 <User size={16} />
               </StatRow>
             )}
           </div>
+          {!s.ownerId && <ClaimPanel serverId={s.id} />}
           {data.plugins.length > 0 && (
             <div class="lum-card gap-3">
               <h2 class="serverlist-panel-heading">
