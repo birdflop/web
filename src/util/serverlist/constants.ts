@@ -128,4 +128,4 @@ export const LIMITS = {
 
 // Slugs that collide with static routes under /serverlist/ and so can never
 // be handed out to a listing.
-export const RESERVED_SLUGS: readonly string[] = ['submit'];
+export const RESERVED_SLUGS: readonly string[] = ['submit', 'id'];
