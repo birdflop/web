@@ -34,6 +34,8 @@ import {
   refreshBirdflopHosted,
 } from '~/util/serverlist/birdflop';
 import { getPublicServersPulseStats } from '~/util/serverlist/serverspulse';
+import { getServerHistory } from '~/util/serverlist/history';
+import HistoryPanel from '~/components/ServerList/HistoryPanel';
 import ServersPulsePanel from '~/components/ServerList/ServersPulsePanel';
 import MotdText from '~/components/Elements/MotdText';
 import {
@@ -68,7 +70,7 @@ export const useServer = routeLoader$(async (event) => {
     serverRow = { ...serverRow, birdflopHosted: hosted };
   }
 
-  const [votes, status, serverspulse, plugins] = await Promise.all([
+  const [votes, status, serverspulse, plugins, history] = await Promise.all([
     getServerVoteCounts(db, serverRow.id),
     // One live ping, falling back to the cron-polled status if it fails.
     getLiveOrStoredStatus(db, serverRow),
@@ -77,6 +79,7 @@ export const useServer = routeLoader$(async (event) => {
     getPublicServersPulseStats(db, serverRow.id),
     // Public view: only public, non-hidden plugins (see toPublicServer).
     getPluginDetails(toPublicServer(serverRow).plugins),
+    getServerHistory(db, serverRow.id),
   ]);
 
   // Strip Votifier secrets and the owner's account details before the row
@@ -87,6 +90,7 @@ export const useServer = routeLoader$(async (event) => {
     status,
     serverspulse,
     plugins,
+    history,
     ...votes,
     sitekey: event.env.get('TURNSTILE_SITEKEY') ?? '',
   };
@@ -162,7 +166,7 @@ export default component$(() => {
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">
-        <div class="flex flex-col gap-4 md:col-span-2">
+        <div class="flex min-w-0 flex-col gap-4 md:col-span-2">
           {data.status?.motd && (
             <div class="serverlist-motd">
               <MotdText text={data.status.motd.raw} class="motd-ingame-text" />
@@ -195,6 +199,8 @@ export default component$(() => {
               </p>
             )}
           </div>
+
+          {data.history && <HistoryPanel history={data.history} />}
 
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
 

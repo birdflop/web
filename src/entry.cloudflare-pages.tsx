@@ -18,6 +18,7 @@ import { lte } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../drizzle/schema';
 import { pollServersPulseLinks } from './util/serverlist/serverspulse';
+import { pruneServerHistory } from './util/serverlist/history';
 import { refreshStoredStatuses } from './util/serverlist/status';
 import render from './entry.ssr';
 
@@ -50,11 +51,13 @@ const scheduled = async (
   if (status.status === 'rejected')
     console.error('Server status refresh failed:', status.reason);
 
-  // Purge expired Discord ID pairs hourly. Sign-in checks expiry independently.
+  // Hourly cleanup: expired Discord ID pairs (sign-in checks expiry
+  // independently) and server history past its retention.
   if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
     await db
       .delete(schema.discordRecoveries)
       .where(lte(schema.discordRecoveries.expires, controller.scheduledTime));
+    await pruneServerHistory(db, controller.scheduledTime);
   }
 };
 

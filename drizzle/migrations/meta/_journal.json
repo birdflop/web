@@ -169,6 +169,13 @@
       "when": 1797831564226,
       "tag": "0023_discord_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798064188429,
+      "tag": "0024_server_history",
+      "breakpoints": true
     }
   ]
 }

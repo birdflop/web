@@ -30,6 +30,7 @@ import {
   type StoredServerStatus,
 } from '~/util/db';
 import { DEFAULT_BEDROCK_PORT, DEFAULT_JAVA_PORT } from './constants';
+import { recordHistoryQuery } from './history';
 
 export type { ServerMotd, ServerStatus };
 
@@ -431,14 +432,17 @@ export async function refreshStoredStatuses(
       .values({ serverId: s.id, ...values })
       .onConflictDoUpdate({ target: serverStatus.serverId, set: values });
   });
+  const history = due.map((s, i) =>
+    recordHistoryQuery(db, s.id, results[i], checkedAt)
+  );
   const [first, ...rest] = upserts;
   try {
-    await db.batch([first, ...rest]);
+    await db.batch([first, ...rest, ...history]);
   } catch (err) {
     // A batch is one transaction: a listing deleted mid-run (FK violation)
     // would roll back everyone's update. Retry row by row.
     console.error('serverStatus batch upsert failed, retrying per row:', err);
-    await Promise.allSettled(upserts.map((q) => q.run()));
+    await Promise.allSettled([...upserts, ...history].map((q) => q.run()));
   }
   return due.length;
 }
