@@ -27,8 +27,8 @@ function gtag(..._command: unknown[]) {
 export function isFromGoogleAd(search: string, cookie: string): boolean {
   const params = new URLSearchParams(search);
   return (
-    ['gclid', 'gbraid', 'wbraid'].some((name) => params.has(name)) ||
-    /(?:^|;\s*)_gcl_(?:aw|gb)=/.test(cookie)
+    ['gclid', 'gbraid', 'wbraid'].some((name) => params.get(name)) ||
+    /(?:^|;\s*)_gcl_(?:aw|gb)=[^;\s]/.test(cookie)
   );
 }
 

@@ -40,22 +40,29 @@ export default component$<{
     const notifications = useContext(NotificationContext);
 
     // Has to be a QRL: a plain function is dropped from server-rendered HTML.
-    const onClick = $(() => {
-      const notification = new Notification()
-        .setTitle(copiedTitle)
-        .setDescription(copiedDescription)
-        .setBgColor('lum-grad-bg-green/50');
-      navigator.clipboard.writeText(value).then(
-        () => onCopy$?.(),
-        (err: unknown) => {
+    const onClick = $(async () => {
+      const notification = new Notification();
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch (err) {
+        notifications.push(
           notification
             .setTitle(copyFailedTitle)
             .setDescription(err instanceof Error ? err.message : String(err))
             .setBgColor('lum-grad-bg-red/50')
-            .setPersist(true);
-        }
+            .setPersist(true)
+            .toJSON()
+        );
+        return;
+      }
+      notifications.push(
+        notification
+          .setTitle(copiedTitle)
+          .setDescription(copiedDescription)
+          .setBgColor('lum-grad-bg-green/50')
+          .toJSON()
       );
-      notifications.push(notification.toJSON());
+      await onCopy$?.();
     });
 
     if (compact) {

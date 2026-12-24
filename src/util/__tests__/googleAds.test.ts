@@ -11,6 +11,11 @@ describe('isFromGoogleAd', () => {
     expect(isFromGoogleAd('', 'theme=dark; _gcl_aw=GCL.1.abc')).toBe(true);
   });
 
+  it('ignores empty click IDs', () => {
+    expect(isFromGoogleAd('?gclid=', '')).toBe(false);
+    expect(isFromGoogleAd('', '_gcl_aw=; theme=dark')).toBe(false);
+  });
+
   it('ignores everyone else', () => {
     expect(isFromGoogleAd('?tag=smp', 'theme=dark')).toBe(false);
     // gtag.js sets this one for every visitor, ad click or not.
