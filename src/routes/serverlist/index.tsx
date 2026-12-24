@@ -387,6 +387,7 @@ export default component$(() => {
             server={server}
             status={data.statuses[server.id] ?? null}
             rank={baseRank + i + 1}
+            allTimeVotes={data.sort === 'allTimeVotes'}
           />
         ))}
         {data.rows.length === 0 && !data.error && (
