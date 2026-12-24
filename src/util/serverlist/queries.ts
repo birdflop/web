@@ -21,12 +21,13 @@ import {
   storedRowToStatus,
   type ServerStatus,
 } from './status';
-import type {
-  ServerAccess,
-  ServerLanguage,
-  ServerRegion,
-  ServerSort,
-  ServerTag,
+import {
+  isServerTag,
+  type ServerAccess,
+  type ServerLanguage,
+  type ServerRegion,
+  type ServerSort,
+  type ServerTag,
 } from './constants';
 import { supportsVersion } from './versions';
 
@@ -164,11 +165,11 @@ async function idsSupportingVersion(
   return rows.filter((r) => supportsVersion(version, r)).map((r) => r.id);
 }
 
-function buildWhere(
+async function buildWhere(
+  db: AppDatabase,
   params: ServerListParams,
-  now: number,
-  versionIds: number[] | null
-) {
+  now: number
+): Promise<SQL | undefined> {
   const conditions: (SQL | undefined)[] = [];
   if (params.search)
     conditions.push(containsInsensitive(servers.name, params.search));
@@ -181,7 +182,8 @@ function buildWhere(
       sql`EXISTS (SELECT 1 FROM json_each(${servers.tags}) WHERE json_each.value = ${params.tag})`
     );
   }
-  if (versionIds) {
+  if (params.version) {
+    const versionIds = await idsSupportingVersion(db, params.version);
     // One JSON parameter: D1 caps bound parameters at 100 per statement.
     conditions.push(
       sql`${servers.id} IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))`
@@ -227,7 +229,7 @@ function orderClause(sort: ServerSort, now: number) {
 
 async function selectRanked(
   db: AppDatabase,
-  where: ReturnType<typeof buildWhere>,
+  where: SQL | undefined,
   sort: ServerSort,
   now: number,
   limit: number,
@@ -314,15 +316,74 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   return server ? { server, status: statuses[server.id] ?? null } : null;
 }
 
+export interface TagCount {
+  tag: ServerTag;
+  count: number;
+}
+
+/** Gamemodes that have at least one listing, most listings first. */
+export async function serverTagCounts(db: AppDatabase): Promise<TagCount[]> {
+  const rows = await db.all<{ tag: string; count: number }>(
+    sql`SELECT json_each.value AS tag, COUNT(DISTINCT ${servers.id}) AS count FROM ${servers}, json_each(${servers.tags}) GROUP BY json_each.value ORDER BY count DESC, tag`
+  );
+  return rows.flatMap(({ tag, count }) =>
+    isServerTag(tag) ? [{ tag, count: Number(count) }] : []
+  );
+}
+
+export interface VoteLeader {
+  name: string;
+  votes: number;
+}
+
+/**
+ * The matching listings with the most votes this month. Unlike the list
+ * itself, sponsored listings get no advantage here.
+ */
+export async function monthlyVoteLeaders(
+  db: AppDatabase,
+  params: ServerListParams,
+  limit = 3
+): Promise<VoteLeader[]> {
+  const votes = sql<number>`COUNT(${serverVotes.id})`;
+  const rows = await db
+    .select({ name: servers.name, votes })
+    .from(servers)
+    .innerJoin(
+      serverVotes,
+      and(
+        eq(serverVotes.serverId, servers.id),
+        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`
+      )
+    )
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(await buildWhere(db, params, Date.now()))
+    .groupBy(servers.id)
+    .orderBy(desc(votes))
+    .limit(limit);
+  return rows.map((r) => ({ name: r.name, votes: Number(r.votes) }));
+}
+
+/** How many listings matching the filters are online right now. */
+export async function countOnlineServers(
+  db: AppDatabase,
+  params: ServerListParams
+): Promise<number> {
+  const row = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(await buildWhere(db, { ...params, onlineOnly: true }, Date.now()))
+    .get();
+  return Number(row?.count ?? 0);
+}
+
 export async function queryServers(
   db: AppDatabase,
   params: ServerListParams
 ): Promise<ServerListResult> {
   const now = Date.now();
-  const versionIds = params.version
-    ? await idsSupportingVersion(db, params.version)
-    : null;
-  const where = buildWhere(params, now, versionIds);
+  const where = await buildWhere(db, params, now);
 
   const totalRow = await db
     .select({ count: sql<number>`COUNT(*)` })

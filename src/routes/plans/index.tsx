@@ -430,7 +430,7 @@ export default component$(() => {
 });
 
 export const head = generateHead({
-  title: 'Order a Minecraft Server | Birdflop',
+  title: 'Minecraft Server Hosting Plans from $2/GB | Birdflop',
   description:
-    'Pick an EU (Falkenstein) or US East Minecraft server from $8/mo for 4 GB. Ryzen 9, NVMe, one-click modpacks, 3-day satisfaction guarantee. Run by a 501(c)(3) nonprofit.',
+    'Cheap Minecraft server hosting in Germany and US East, from $8/mo for 4 GB, billed monthly. Ryzen 9, NVMe, backups, DDoS protection and one-click modpacks included. 3-day refund.',
 });

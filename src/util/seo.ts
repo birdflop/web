@@ -95,12 +95,26 @@ export function serverListHeading(view: Omit<ServerListView, 'page'>): string {
     : 'Minecraft Server List';
 }
 
-export function serverListTitle(view: ServerListView): string {
+/** "December 2026", in UTC like the monthly vote reset. */
+export function monthLabel(now: Date): string {
+  return now.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** First pages name the month, because the ranking restarts every month. */
+export function serverListTitle(view: ServerListView, now: Date): string {
   const heading = serverListHeading(view);
-  const page = view.page > 1 ? ` - Page ${view.page}` : '';
-  return heading === 'Minecraft Server List'
-    ? `Minecraft Server List${page} - Birdflop`
-    : `${heading}${page} - Birdflop Server List`;
+  const isMain = heading === 'Minecraft Server List';
+  if (view.page > 1)
+    return isMain
+      ? `Minecraft Server List - Page ${view.page} - Birdflop`
+      : `${heading} - Page ${view.page} - Birdflop Server List`;
+  return isMain
+    ? `Minecraft Server List: Top Servers, ${monthLabel(now)} - Birdflop`
+    : `Top ${heading}, ${monthLabel(now)} - Birdflop`;
 }
 
 export function serverListDescription(
@@ -109,7 +123,28 @@ export function serverListDescription(
 ): string {
   const heading = serverListHeading(view);
   if (heading === 'Minecraft Server List')
-    return 'Browse and vote for Minecraft servers. Find Java and Bedrock servers by gamemode, vote daily, and climb the monthly rankings.';
+    return `Find a Minecraft server to join${total > 0 ? ` from ${total} listed` : ''}. Java and Bedrock servers by gamemode, with IPs, live player counts and a ranking by votes that resets every month.`;
   const count = total > 0 ? `${total} ` : '';
-  return `Browse ${count}${heading.replace(/ Servers$/, ' servers')} on Birdflop's server list, ranked by monthly votes, with live status and player counts.`;
+  return `Browse ${count}${heading.replace(/ Servers$/, ' servers')} with IPs, live status and player counts, ranked by this month's votes.`;
+}
+
+export function listingTitle(name: string): string {
+  return `${name} Minecraft Server: IP, Status and Votes - Birdflop`;
+}
+
+/** Leads with the address, which is what people look a server up for. */
+export function listingDescription(
+  name: string,
+  address: string | null,
+  summary: string
+): string {
+  return `${name} server IP${address ? `: ${address}` : ''}. ${summary}`
+    .slice(0, 200)
+    .trim();
+}
+
+/** Parses a docs page's MM-DD-YYYY date. */
+export function docsDate(value: string | undefined): Date | undefined {
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value ?? '');
+  return m ? new Date(Date.UTC(+m[3], +m[1] - 1, +m[2])) : undefined;
 }

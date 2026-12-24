@@ -2,8 +2,18 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { type AppDatabase, servers, serverStatus } from '~/util/db';
-import { queryServers, type ServerListParams } from '../queries';
+import {
+  type AppDatabase,
+  servers,
+  serverStatus,
+  serverVotes,
+} from '~/util/db';
+import {
+  countOnlineServers,
+  monthlyVoteLeaders,
+  queryServers,
+  type ServerListParams,
+} from '../queries';
 import { validateServerInput } from '../validation';
 import { supportsVersion } from '../versions';
 
@@ -77,20 +87,25 @@ describe('list filters', () => {
       host: 'example.com',
       checkedAt: new Date(),
     });
+    await db.insert(serverVotes).values([
+      { serverId: 1, username: 'a', createdAt: new Date() },
+      { serverId: 2, username: 'b', createdAt: new Date() },
+    ]);
   });
 
+  const noFilters: ServerListParams = {
+    page: 1,
+    perPage: 20,
+    search: '',
+    edition: 'all',
+    tag: null,
+    sort: 'votes',
+    onlineOnly: false,
+    version: '',
+  };
+
   const names = async (extra: Partial<ServerListParams>) => {
-    const { rows, total } = await queryServers(db, {
-      page: 1,
-      perPage: 20,
-      search: '',
-      edition: 'all',
-      tag: null,
-      sort: 'votes',
-      onlineOnly: false,
-      version: '',
-      ...extra,
-    });
+    const { rows, total } = await queryServers(db, { ...noFilters, ...extra });
     expect(total).toBe(rows.length);
     return rows.map((r) => r.name).sort();
   };
@@ -109,6 +124,21 @@ describe('list filters', () => {
     expect(await names({ version: '1.20' })).toEqual(['eu', 'na']);
     expect(await names({ version: '1.8' })).toEqual(['eu']);
     expect(await names({ version: '26.1' })).toEqual([]);
+  });
+
+  it('applies the same filters to the online count and vote leaders', async () => {
+    const online = (extra: Partial<ServerListParams>) =>
+      countOnlineServers(db, { ...noFilters, ...extra });
+    expect(await online({ version: '1.20' })).toBe(1);
+    expect(await online({ version: '1.8' })).toBe(0);
+    expect(await online({ region: 'eu' })).toBe(0);
+
+    const leaders = async (extra: Partial<ServerListParams>) =>
+      (await monthlyVoteLeaders(db, { ...noFilters, ...extra })).map(
+        (l) => l.name
+      );
+    expect(await leaders({ version: '1.8' })).toEqual(['eu']);
+    expect(await leaders({ access: 'cracked' })).toEqual(['na']);
   });
 });
 

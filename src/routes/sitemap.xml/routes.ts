@@ -64,9 +64,10 @@ export function serverListEntries(listings: ListingRow[]): SitemapEntry[] {
 
 const excludeRoutes = [
   'sitemap.xml',
+  'llms.txt',
+  'account-recovery',
   'resources/papertimings',
   'resources/sparkprofile',
-  'serverlist/submit',
   'admin',
   'settings',
   'profile',
@@ -82,6 +83,7 @@ const priorities: Record<string, number> = {
   '/resources/rgb/presets/': 0.7,
   '/resources/': 0.6,
   '/docs/': 0.5,
+  '/docs/guides/hosting/': 0.8,
 };
 
 /** Turns `/src/routes/docs/games/hytale/index@markdown.md` into `/docs/games/hytale/`. */
@@ -95,7 +97,10 @@ export function fileToRoute(file: string): string | null {
   return path ? `/${path}/` : '/';
 }
 
-export function sitemapRoutes(files: string[]): SitemapEntry[] {
+export function sitemapRoutes(
+  files: string[],
+  lastmod: (route: string) => Date | undefined = () => undefined
+): SitemapEntry[] {
   const routes = new Set<string>();
   for (const file of files) {
     const route = fileToRoute(file);
@@ -107,6 +112,10 @@ export function sitemapRoutes(files: string[]): SitemapEntry[] {
     const match = Object.keys(priorities)
       .filter((key) => (key === '/' ? loc === '/' : loc.startsWith(key)))
       .sort((a, b) => b.length - a.length)[0];
-    return { loc, priority: match ? priorities[match] : 0.5 };
+    return {
+      loc,
+      priority: match ? priorities[match] : 0.5,
+      lastmod: lastmod(loc),
+    };
   });
 }

@@ -24,7 +24,12 @@ import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 import { generateHead } from '~/root';
-import { absoluteUrl, jsonLdScript } from '~/util/seo';
+import {
+  absoluteUrl,
+  jsonLdScript,
+  listingDescription,
+  listingTitle,
+} from '~/util/seo';
 import { getDB, servers, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
@@ -403,8 +408,12 @@ export const head: DocumentHead = ({ resolveValue }) => {
   };
 
   return generateHead({
-    title: `${s.name} - Birdflop Server List`,
-    description,
+    title: listingTitle(s.name),
+    description: listingDescription(
+      s.name,
+      formatJavaAddress(s) ?? formatBedrockAddress(s),
+      description
+    ),
     image: s.bannerUrl || undefined,
     head: {
       scripts: [jsonLdScript(gameServer), jsonLdScript(breadcrumbs)],
