@@ -1,0 +1,1 @@
+ALTER TABLE `serverStatus` ADD `missed` integer DEFAULT false NOT NULL;

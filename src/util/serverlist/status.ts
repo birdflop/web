@@ -370,9 +370,10 @@ export interface RefreshStatusOptions {
 
 /**
  * Cron job: ping the stalest listings (never-checked first) and upsert the
- * results. With the defaults a run is at most batchSize / concurrency rounds
- * of one PING_TIMEOUT_MS each (~20s worst case). Returns the number of
- * listings refreshed.
+ * results. An online listing is only stored as offline after two failed polls
+ * in a row, since single polls get lost. With the defaults a run is at most
+ * batchSize / concurrency rounds of one PING_TIMEOUT_MS each (~20s worst
+ * case). Returns the number of listings refreshed.
  */
 export async function refreshStoredStatuses(
   db: AppDatabase,
@@ -391,6 +392,7 @@ export async function refreshStoredStatuses(
       javaPort: servers.javaPort,
       bedrockHost: servers.bedrockHost,
       bedrockPort: servers.bedrockPort,
+      last: serverStatus,
     })
     .from(servers)
     .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
@@ -409,8 +411,21 @@ export async function refreshStoredStatuses(
     resolveStatus(s, pingStatus)
   );
   const checkedAt = new Date();
+  const firstMiss = due.map(
+    ({ last }, i) =>
+      !results[i]?.online &&
+      !!last &&
+      !last.missed &&
+      !!storedRowToStatus(last, checkedAt.getTime())?.online
+  );
 
   const upserts = due.map((s, i) => {
+    if (firstMiss[i]) {
+      return db
+        .update(serverStatus)
+        .set({ missed: true, checkedAt })
+        .where(eq(serverStatus.serverId, s.id));
+    }
     // A listing with no usable address is recorded as offline so it does
     // not stay "never checked" and get picked first on every run.
     const status =
@@ -431,14 +446,16 @@ export async function refreshStoredStatuses(
       host: status.host,
       port: status.port,
       checkedAt,
+      missed: false,
     };
     return db
       .insert(serverStatus)
       .values({ serverId: s.id, ...values })
       .onConflictDoUpdate({ target: serverStatus.serverId, set: values });
   });
-  const history = due.map((s, i) =>
-    recordHistoryQuery(db, s.id, results[i], checkedAt)
+  // A first miss is not known to be downtime, so it stays out of the history.
+  const history = due.flatMap((s, i) =>
+    firstMiss[i] ? [] : [recordHistoryQuery(db, s.id, results[i], checkedAt)]
   );
   const [first, ...rest] = upserts;
   try {

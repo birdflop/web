@@ -300,6 +300,9 @@ export const serverStatus = sqliteTable(
     host: text('host').notNull(),
     port: integer('port'),
     checkedAt: integer('checkedAt', { mode: 'timestamp_ms' }).notNull(),
+    // An online listing failed its latest poll. The rest of the row is kept
+    // until the next poll, which confirms it as offline if that fails too.
+    missed: integer('missed', { mode: 'boolean' }).default(false).notNull(),
   },
   (t) => [
     index('serverStatus_checked_idx').on(t.checkedAt),
