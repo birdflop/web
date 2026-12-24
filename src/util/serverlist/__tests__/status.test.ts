@@ -3,14 +3,21 @@ import {
   STATUS_CACHE_MAX_ENTRIES,
   STORED_STATUS_MAX_AGE_MS,
   clearStatusCache,
-  fetchBedrockStatus,
+  fetchApiStatus,
   fetchStatus,
   mapWithConcurrency,
+  pingStatus,
   statusCacheSize,
   storedRowToStatus,
 } from '../status';
 import { escapeLike } from '../queries';
 import type { StoredServerStatus } from '~/util/db';
+
+const pingJava = vi.hoisted(() => vi.fn());
+vi.mock('@birdflop/mc-status', async (original) => ({
+  ...(await original<typeof import('@birdflop/mc-status')>()),
+  pingJava,
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,7 +42,11 @@ describe('Bedrock via mcstatus.io', () => {
       players: { online: 12, max: 100 },
       motd: { raw: '§aHive §lGames', clean: 'Hive Games' },
     });
-    const status = await fetchBedrockStatus('geo.hivebedrock.network', 19133);
+    const status = await fetchApiStatus(
+      'bedrock',
+      'geo.hivebedrock.network',
+      19133
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.mcstatus.io/v2/status/bedrock/geo.hivebedrock.network:19133',
       expect.anything()
@@ -52,11 +63,66 @@ describe('Bedrock via mcstatus.io', () => {
 
   it('reports offline on an offline response or API failure', async () => {
     mockFetch({ online: false });
-    expect((await fetchBedrockStatus('a.example', null)).online).toBe(false);
+    expect((await fetchApiStatus('bedrock', 'a.example', null)).online).toBe(
+      false
+    );
     mockFetch({}, false);
-    expect((await fetchBedrockStatus('a.example', null)).online).toBe(false);
+    expect((await fetchApiStatus('bedrock', 'a.example', null)).online).toBe(
+      false
+    );
     vi.stubGlobal('fetch', () => Promise.reject(new Error('boom')));
-    expect((await fetchBedrockStatus('a.example', null)).online).toBe(false);
+    expect((await fetchApiStatus('bedrock', 'a.example', null)).online).toBe(
+      false
+    );
+  });
+});
+
+describe('Java ping', () => {
+  const viaApi = {
+    online: true,
+    version: { name_raw: '§aVelocity', name_clean: 'Velocity' },
+    players: { online: 1141, max: 5000 },
+    motd: { raw: '§6Protected' },
+    icon: 'data:image/png;base64,AA==',
+  };
+
+  it('does not use the API when the direct ping works', async () => {
+    const fetchMock = mockFetch(viaApi);
+    pingJava.mockResolvedValueOnce({
+      online: true,
+      players: { online: 3, max: 20 },
+      version: { name: 'Paper 1.21' },
+      motd: null,
+      favicon: null,
+    });
+    const status = await pingStatus('java', 'direct.example');
+    expect(status).toMatchObject({ online: true, players: { online: 3 } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks the API when the direct ping fails', async () => {
+    const fetchMock = mockFetch(viaApi);
+    pingJava.mockRejectedValueOnce(new Error('proxy request failed'));
+    expect(await pingStatus('java', 'shield.example', 25570)).toMatchObject({
+      online: true,
+      edition: 'java',
+      players: { online: 1141, max: 5000 },
+      version: 'Velocity',
+      icon: viaApi.icon,
+      port: 25570,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.mcstatus.io/v2/status/java/shield.example:25570',
+      expect.anything()
+    );
+    pingJava.mockResolvedValueOnce({ online: false });
+    expect((await pingStatus('java', 'shield.example')).online).toBe(true);
+  });
+
+  it('is offline when both fail', async () => {
+    mockFetch({}, false);
+    pingJava.mockRejectedValueOnce(new Error('refused'));
+    expect((await pingStatus('java', 'down.example')).online).toBe(false);
   });
 });
 

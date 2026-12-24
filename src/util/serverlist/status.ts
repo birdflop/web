@@ -11,7 +11,9 @@
 //
 // Java uses a direct socket ping (@birdflop/mc-status). Bedrock is RakNet over
 // UDP, which Cloudflare Workers cannot open, so Bedrock goes through the
-// public mcstatus.io API instead and is mapped to the same shape.
+// public mcstatus.io API instead and is mapped to the same shape. Java falls
+// back to that API when its ping fails: Workers also cannot reach servers
+// behind some DDoS protection (Cloudflare's own addresses, for one).
 
 import { asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import {
@@ -46,7 +48,7 @@ const STATUS_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
 // bounded or arbitrary ?host= values grow it forever.
 export const STATUS_CACHE_MAX_ENTRIES = 256;
 
-const BEDROCK_API = 'https://api.mcstatus.io/v2/status/bedrock/';
+const STATUS_API = 'https://api.mcstatus.io/v2/status/';
 
 const DEFAULT_PORT: Record<Edition, number> = {
   java: DEFAULT_JAVA_PORT,
@@ -78,46 +80,49 @@ function toServerMotd(raw: string | null | undefined): ServerMotd | null {
   return { raw: parsed.raw, clean: parsed.clean, html: null };
 }
 
-interface McStatusBedrockResponse {
+interface McStatusResponse {
   online?: boolean;
-  version?: { name?: string | null } | null;
+  // Bedrock has `name`, Java has `name_clean`.
+  version?: { name?: string | null; name_clean?: string | null } | null;
   players?: { online?: number | null; max?: number | null } | null;
   motd?: { raw?: string | null } | null;
+  icon?: string | null;
 }
 
 /**
- * Bedrock status via api.mcstatus.io (Workers have no UDP). Mapped to the
- * same ServerStatus shape as a direct ping.
+ * Status via api.mcstatus.io, for what Workers cannot ping themselves. Mapped
+ * to the same ServerStatus shape as a direct ping. Never throws.
  */
-export async function fetchBedrockStatus(
+export async function fetchApiStatus(
+  edition: Edition,
   host: string,
   port: number | null,
   timeout = PING_TIMEOUT_MS
 ): Promise<ServerStatus> {
   const address = `${encodeURIComponent(host)}${port ? `:${port}` : ''}`;
   try {
-    const res = await fetch(BEDROCK_API + address, {
+    const res = await fetch(`${STATUS_API}${edition}/${address}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(timeout),
     });
-    if (!res.ok) return offlineStatus('bedrock', host, port);
-    const body: McStatusBedrockResponse = await res.json();
-    if (!body.online) return offlineStatus('bedrock', host, port);
+    if (!res.ok) return offlineStatus(edition, host, port);
+    const body: McStatusResponse = await res.json();
+    if (!body.online) return offlineStatus(edition, host, port);
     return {
       online: true,
       players: {
         online: Number(body.players?.online ?? 0) || 0,
         max: Number(body.players?.max ?? 0) || 0,
       },
-      version: body.version?.name || null,
+      version: body.version?.name || body.version?.name_clean || null,
       motd: toServerMotd(body.motd?.raw),
-      icon: null,
-      edition: 'bedrock',
+      icon: body.icon || null,
+      edition,
       host,
       port,
     };
   } catch {
-    return offlineStatus('bedrock', host, port);
+    return offlineStatus(edition, host, port);
   }
 }
 
@@ -127,12 +132,12 @@ export async function pingStatus(
   host: string,
   port: number | null = null
 ): Promise<ServerStatus> {
-  if (edition === 'bedrock') return fetchBedrockStatus(host, port);
+  if (edition === 'bedrock') return fetchApiStatus(edition, host, port);
   try {
     const result = await pingJava(host, port ?? DEFAULT_PORT.java, {
       timeout: PING_TIMEOUT_MS,
     });
-    if (!result.online) return offlineStatus(edition, host, port);
+    if (!result.online) return fetchApiStatus(edition, host, port);
     return {
       online: true,
       players: { online: result.players.online, max: result.players.max },
@@ -146,7 +151,7 @@ export async function pingStatus(
       port,
     };
   } catch {
-    return offlineStatus(edition, host, port);
+    return fetchApiStatus(edition, host, port);
   }
 }
 
