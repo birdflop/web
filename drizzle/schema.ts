@@ -11,6 +11,8 @@ import { rgbPreset } from '../src/util/rgb/presets';
 import { Settings } from '../src/routes/layout';
 import type {
   ServerEdition,
+  ServerLanguage,
+  ServerRegion,
   ServerTag,
 } from '../src/util/serverlist/constants';
 import type { PluginType } from '../src/util/plugins/ServerPlugin';
@@ -205,6 +207,16 @@ export const servers = sqliteTable(
       .$type<ServerTag[]>()
       .notNull()
       .default(sql`'[]'`),
+    // Discovery filters. Unset until the owner fills them in.
+    region: text('region').$type<ServerRegion>(),
+    languages: text('languages', { mode: 'json' })
+      .$type<ServerLanguage[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    cracked: integer('cracked', { mode: 'boolean' }).default(false).notNull(),
+    whitelisted: integer('whitelisted', { mode: 'boolean' })
+      .default(false)
+      .notNull(),
     // NuVotifier (Votifier v2) token-protocol delivery details.
     votifierHost: text('votifierHost'),
     votifierPort: integer('votifierPort'),
@@ -296,6 +308,33 @@ export const serverStatus = sqliteTable(
 );
 
 export type StoredServerStatus = typeof serverStatus.$inferSelect;
+
+// -------------------- Server history (hourly rollup) --------------------
+// Every status poll is folded into one row per listing per hour, so uptime
+// and player history cost a bounded number of rows however often we poll.
+// Written next to serverStatus by refreshStoredStatuses and trimmed to
+// HISTORY_DAYS by the cron (see src/util/serverlist/history.ts).
+export const serverStatusHourly = sqliteTable(
+  'serverStatusHourly',
+  {
+    serverId: integer('serverId')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    // Whole hours since the Unix epoch (UTC).
+    hour: integer('hour').notNull(),
+    checks: integer('checks').notNull(),
+    onlineChecks: integer('onlineChecks').notNull(),
+    // Summed over online checks only; divide by onlineChecks for the average.
+    playersSum: integer('playersSum').notNull(),
+    playersPeak: integer('playersPeak').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.hour] }),
+    index('serverStatusHourly_hour_idx').on(t.hour),
+  ]
+);
+
+export type ServerStatusHour = typeof serverStatusHourly.$inferSelect;
 
 // -------------------- Server Votes --------------------
 export const serverVotes = sqliteTable(

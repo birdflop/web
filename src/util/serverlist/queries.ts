@@ -21,7 +21,15 @@ import {
   storedRowToStatus,
   type ServerStatus,
 } from './status';
-import { isServerTag, type ServerSort, type ServerTag } from './constants';
+import {
+  isServerTag,
+  type ServerAccess,
+  type ServerLanguage,
+  type ServerRegion,
+  type ServerSort,
+  type ServerTag,
+} from './constants';
+import { supportsVersion } from './versions';
 
 // Public projection of a listing. Loader payloads are visible to every
 // visitor, so NuVotifier delivery secrets and the owner's account row (which
@@ -85,6 +93,9 @@ export interface ServerListParams {
   sort: ServerSort;
   onlineOnly: boolean;
   version: string;
+  region?: ServerRegion | null;
+  language?: ServerLanguage | null;
+  access?: ServerAccess | null;
   verifiedOnly?: boolean;
 }
 
@@ -136,7 +147,29 @@ function onlineCondition(now: number): SQL {
   return sql`(${serverStatus.online} = 1 AND ${serverStatus.checkedAt} >= ${now - STORED_STATUS_MAX_AGE_MS})`;
 }
 
-function buildWhere(params: ServerListParams, now: number) {
+/** Ids of the listings that support a version (see ./versions). */
+async function idsSupportingVersion(
+  db: AppDatabase,
+  version: string
+): Promise<number[]> {
+  const rows = await db
+    .select({
+      id: servers.id,
+      minVersion: servers.minVersion,
+      maxVersion: servers.maxVersion,
+      statusVersion: serverStatus.version,
+    })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .all();
+  return rows.filter((r) => supportsVersion(version, r)).map((r) => r.id);
+}
+
+async function buildWhere(
+  db: AppDatabase,
+  params: ServerListParams,
+  now: number
+): Promise<SQL | undefined> {
   const conditions: (SQL | undefined)[] = [];
   if (params.search)
     conditions.push(containsInsensitive(servers.name, params.search));
@@ -150,14 +183,19 @@ function buildWhere(params: ServerListParams, now: number) {
     );
   }
   if (params.version) {
+    const versionIds = await idsSupportingVersion(db, params.version);
+    // One JSON parameter: D1 caps bound parameters at 100 per statement.
     conditions.push(
-      or(
-        containsInsensitive(servers.minVersion, params.version),
-        containsInsensitive(servers.maxVersion, params.version),
-        containsInsensitive(serverStatus.version, params.version)
-      )
+      sql`${servers.id} IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))`
     );
   }
+  if (params.region) conditions.push(eq(servers.region, params.region));
+  if (params.language) {
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM json_each(${servers.languages}) WHERE json_each.value = ${params.language})`
+    );
+  }
+  if (params.access) conditions.push(eq(servers[params.access], true));
   if (params.onlineOnly) conditions.push(onlineCondition(now));
   if (params.verifiedOnly) {
     // Admin-granted OR auto-detected (see src/util/serverlist/birdflop.ts).
@@ -191,7 +229,7 @@ function orderClause(sort: ServerSort, now: number) {
 
 async function selectRanked(
   db: AppDatabase,
-  where: ReturnType<typeof buildWhere>,
+  where: SQL | undefined,
   sort: ServerSort,
   now: number,
   limit: number,
@@ -319,7 +357,7 @@ export async function monthlyVoteLeaders(
       )
     )
     .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
-    .where(buildWhere(params, Date.now()))
+    .where(await buildWhere(db, params, Date.now()))
     .groupBy(servers.id)
     .orderBy(desc(votes))
     .limit(limit);
@@ -335,7 +373,7 @@ export async function countOnlineServers(
     .select({ count: sql<number>`COUNT(*)` })
     .from(servers)
     .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
-    .where(buildWhere({ ...params, onlineOnly: true }, Date.now()))
+    .where(await buildWhere(db, { ...params, onlineOnly: true }, Date.now()))
     .get();
   return Number(row?.count ?? 0);
 }
@@ -345,7 +383,7 @@ export async function queryServers(
   params: ServerListParams
 ): Promise<ServerListResult> {
   const now = Date.now();
-  const where = buildWhere(params, now);
+  const where = await buildWhere(db, params, now);
 
   const totalRow = await db
     .select({ count: sql<number>`COUNT(*)` })
