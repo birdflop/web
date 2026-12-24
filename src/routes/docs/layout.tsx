@@ -1,5 +1,6 @@
 import { component$, Slot } from '@qwik.dev/core';
-import { routeLoader$, useLocation } from '@qwik.dev/router';
+import { routeLoader$, useLocation, type DocumentHead } from '@qwik.dev/router';
+import { absoluteUrl, docsDate, jsonLdScript } from '~/util/seo';
 import { DocsSidebar } from '~/components/docs/SideBar';
 import { Breadcrumbs } from '~/components/docs/Breadcrumbs';
 import Contributors from '~/components/docs/Contributors';
@@ -7,9 +8,12 @@ import { OnThisPage } from '~/components/docs/ThisPage';
 
 type MDX = {
   title: string;
+  description?: string;
   contributors?: string[];
-  created_at?: string;
-  updated_at?: string;
+  /** MM-DD-YYYY */
+  date_created?: string;
+  /** MM-DD-YYYY */
+  last_updated?: string;
 };
 
 export type MarkdownItems = Record<string, MDX>;
@@ -30,7 +34,8 @@ export const menuItemPriority: {
 export const subMenuItemPriority: {
   [key: string]: number;
 } = {
-  Minecraft: 1,
+  Hosting: 1,
+  Minecraft: 2,
 };
 
 export const getMarkdownItems = async () => {
@@ -55,9 +60,10 @@ export const getMarkdownItems = async () => {
     if (v.frontmatter) {
       markdownItems[k] = {
         title: v.frontmatter.title,
+        description: v.frontmatter.description,
         contributors: v.frontmatter.contributors,
-        created_at: v.frontmatter.created_at,
-        updated_at: v.frontmatter.updated_at,
+        date_created: v.frontmatter.date_created,
+        last_updated: v.frontmatter.last_updated,
       };
     }
   });
@@ -93,3 +99,34 @@ export default component$(() => {
     </div>
   );
 });
+
+// Runs after the page's own head. The router has already moved the
+// frontmatter's title and description into the head by then.
+export const head: DocumentHead = ({ head, url }) => {
+  const { date_created, last_updated } = head.frontmatter as Partial<MDX>;
+  const updated = docsDate(last_updated);
+  if (!updated) return {};
+  const description = head.meta.find((m) => m.name === 'description')?.content;
+  return {
+    meta: description
+      ? [{ property: 'og:description', content: description }]
+      : [],
+    scripts: [
+      jsonLdScript({
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: head.title,
+        description,
+        url: absoluteUrl(url.pathname),
+        datePublished: docsDate(date_created)?.toISOString(),
+        dateModified: updated.toISOString(),
+        author: { '@type': 'Organization', name: 'Birdflop' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Birdflop',
+          url: absoluteUrl('/'),
+        },
+      }),
+    ],
+  };
+};

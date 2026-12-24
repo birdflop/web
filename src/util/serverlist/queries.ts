@@ -21,7 +21,7 @@ import {
   storedRowToStatus,
   type ServerStatus,
 } from './status';
-import type { ServerSort, ServerTag } from './constants';
+import { isServerTag, type ServerSort, type ServerTag } from './constants';
 
 // Public projection of a listing. Loader payloads are visible to every
 // visitor, so NuVotifier delivery secrets and the owner's account row (which
@@ -276,6 +276,68 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   );
   const server = rows[0];
   return server ? { server, status: statuses[server.id] ?? null } : null;
+}
+
+export interface TagCount {
+  tag: ServerTag;
+  count: number;
+}
+
+/** Gamemodes that have at least one listing, most listings first. */
+export async function serverTagCounts(db: AppDatabase): Promise<TagCount[]> {
+  const rows = await db.all<{ tag: string; count: number }>(
+    sql`SELECT json_each.value AS tag, COUNT(DISTINCT ${servers.id}) AS count FROM ${servers}, json_each(${servers.tags}) GROUP BY json_each.value ORDER BY count DESC, tag`
+  );
+  return rows.flatMap(({ tag, count }) =>
+    isServerTag(tag) ? [{ tag, count: Number(count) }] : []
+  );
+}
+
+export interface VoteLeader {
+  name: string;
+  votes: number;
+}
+
+/**
+ * The matching listings with the most votes this month. Unlike the list
+ * itself, sponsored listings get no advantage here.
+ */
+export async function monthlyVoteLeaders(
+  db: AppDatabase,
+  params: ServerListParams,
+  limit = 3
+): Promise<VoteLeader[]> {
+  const votes = sql<number>`COUNT(${serverVotes.id})`;
+  const rows = await db
+    .select({ name: servers.name, votes })
+    .from(servers)
+    .innerJoin(
+      serverVotes,
+      and(
+        eq(serverVotes.serverId, servers.id),
+        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`
+      )
+    )
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(buildWhere(params, Date.now()))
+    .groupBy(servers.id)
+    .orderBy(desc(votes))
+    .limit(limit);
+  return rows.map((r) => ({ name: r.name, votes: Number(r.votes) }));
+}
+
+/** How many listings matching the filters are online right now. */
+export async function countOnlineServers(
+  db: AppDatabase,
+  params: ServerListParams
+): Promise<number> {
+  const row = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(buildWhere({ ...params, onlineOnly: true }, Date.now()))
+    .get();
+  return Number(row?.count ?? 0);
 }
 
 export async function queryServers(

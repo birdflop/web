@@ -18,7 +18,14 @@ import Settings from 'lucide-icons-qwik/icons/Settings';
 import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
-import { queryServers, type ServerListParams } from '~/util/serverlist/queries';
+import {
+  countOnlineServers,
+  monthlyVoteLeaders,
+  queryServers,
+  serverTagCounts,
+  type ServerListParams,
+} from '~/util/serverlist/queries';
+import { TAG_INFO } from '~/util/serverlist/tagInfo';
 import {
   LIMITS,
   SERVER_TAGS,
@@ -28,6 +35,7 @@ import {
   type ServerTag,
 } from '~/util/serverlist/constants';
 import { useSession } from '~/routes/plugin@auth';
+import ListInfo from '~/components/ServerList/ListInfo';
 import ServerCard from '~/components/ServerList/ServerCard';
 import Pagination from '~/components/Elements/Pagination';
 import {
@@ -75,13 +83,30 @@ export const useServers = routeLoader$(async ({ url }) => {
     verifiedOnly: sp.get('verified') === 'true',
   };
 
+  // The page still works without these, so a failure only leaves them out.
+  const optional = <T,>(query: Promise<T>) =>
+    query.catch((err) => {
+      console.error('Error loading server list extras:', err);
+      return null;
+    });
+
   try {
     const db = getDB();
-    const result = await queryServers(db, params);
+    const [result, online, tags, leaders] = await Promise.all([
+      queryServers(db, params),
+      optional(countOnlineServers(db, params)),
+      optional(serverTagCounts(db)),
+      sort === 'votes' && page === 1
+        ? optional(monthlyVoteLeaders(db, params))
+        : null,
+    ]);
     return {
       ...params,
       rows: result.rows,
       total: result.total,
+      online,
+      tags: tags ?? [],
+      leaders: leaders ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
       page: result.page,
@@ -94,6 +119,9 @@ export const useServers = routeLoader$(async ({ url }) => {
       ...params,
       rows: [],
       total: 0,
+      online: null,
+      tags: [],
+      leaders: [],
       statuses: {},
       error: true,
     };
@@ -161,8 +189,13 @@ export default component$(() => {
         )}
       </h1>
       <p class="page-intro">
-        Discover Minecraft servers and vote for your favorites. Rankings reset
-        monthly.
+        {data.tag
+          ? TAG_INFO[data.tag]
+          : 'Find a Minecraft server to join, and vote for your favorites. Rankings reset monthly.'}
+        {data.total > 0 &&
+          ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed${data.online === null ? '' : `, ${data.online} online now`}.`}
+        {data.leaders.length > 0 &&
+          ` Most votes this month: ${data.leaders.map((s) => `${s.name} (${s.votes})`).join(', ')}.`}
       </p>
 
       {/* Filters */}
@@ -322,6 +355,8 @@ export default component$(() => {
           itemLabel="servers"
         />
       )}
+
+      <ListInfo tags={data.tags} />
     </section>
   );
 });
@@ -354,7 +389,7 @@ export const head: DocumentHead = ({ resolveValue, url }) => {
   };
 
   return generateHead({
-    title: serverListTitle(view),
+    title: serverListTitle(view, new Date()),
     description: serverListDescription(view, data.total),
     head: {
       links: [
