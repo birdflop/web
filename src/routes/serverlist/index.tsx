@@ -20,7 +20,6 @@ import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
 import {
   countOnlineServers,
-  monthlyVoteLeaders,
   queryServers,
   serverTagCounts,
   type ServerListParams,
@@ -105,13 +104,10 @@ export const useServers = routeLoader$(async ({ url }) => {
 
   try {
     const db = getDB();
-    const [result, online, tags, leaders] = await Promise.all([
+    const [result, online, tags] = await Promise.all([
       queryServers(db, params),
       optional(countOnlineServers(db, params)),
       optional(serverTagCounts(db)),
-      sort === 'votes' && page === 1
-        ? optional(monthlyVoteLeaders(db, params))
-        : null,
     ]);
     return {
       ...params,
@@ -119,7 +115,6 @@ export const useServers = routeLoader$(async ({ url }) => {
       total: result.total,
       online,
       tags: tags ?? [],
-      leaders: leaders ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
       page: result.page,
@@ -134,7 +129,6 @@ export const useServers = routeLoader$(async ({ url }) => {
       total: 0,
       online: null,
       tags: [],
-      leaders: [],
       statuses: {},
       error: true,
     };
@@ -218,8 +212,6 @@ export default component$(() => {
           : 'Find a Minecraft server to join, and vote for your favorites. Rankings reset monthly.'}
         {data.total > 0 &&
           ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed${data.online === null ? '' : `, ${data.online} online now`}.`}
-        {data.leaders.length > 0 &&
-          ` Most votes this month: ${data.leaders.map((s) => `${s.name} (${s.votes})`).join(', ')}.`}
       </p>
 
       {/* Filters */}

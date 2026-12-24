@@ -10,7 +10,6 @@ import {
 } from '~/util/db';
 import {
   countOnlineServers,
-  monthlyVoteLeaders,
   queryServers,
   type ServerListParams,
 } from '../queries';
@@ -126,19 +125,12 @@ describe('list filters', () => {
     expect(await names({ version: '26.1' })).toEqual([]);
   });
 
-  it('applies the same filters to the online count and vote leaders', async () => {
+  it('applies the same filters to the online count', async () => {
     const online = (extra: Partial<ServerListParams>) =>
       countOnlineServers(db, { ...noFilters, ...extra });
     expect(await online({ version: '1.20' })).toBe(1);
     expect(await online({ version: '1.8' })).toBe(0);
     expect(await online({ region: 'eu' })).toBe(0);
-
-    const leaders = async (extra: Partial<ServerListParams>) =>
-      (await monthlyVoteLeaders(db, { ...noFilters, ...extra })).map(
-        (l) => l.name
-      );
-    expect(await leaders({ version: '1.8' })).toEqual(['eu']);
-    expect(await leaders({ access: 'cracked' })).toEqual(['na']);
   });
 });
 

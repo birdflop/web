@@ -339,39 +339,6 @@ export async function serverTagCounts(db: AppDatabase): Promise<TagCount[]> {
   );
 }
 
-export interface VoteLeader {
-  name: string;
-  votes: number;
-}
-
-/**
- * The matching listings with the most votes this month. Unlike the list
- * itself, sponsored listings get no advantage here.
- */
-export async function monthlyVoteLeaders(
-  db: AppDatabase,
-  params: ServerListParams,
-  limit = 3
-): Promise<VoteLeader[]> {
-  const votes = sql<number>`COUNT(${serverVotes.id})`;
-  const rows = await db
-    .select({ name: servers.name, votes })
-    .from(servers)
-    .innerJoin(
-      serverVotes,
-      and(
-        eq(serverVotes.serverId, servers.id),
-        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`
-      )
-    )
-    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
-    .where(await buildWhere(db, params, Date.now()))
-    .groupBy(servers.id)
-    .orderBy(desc(votes))
-    .limit(limit);
-  return rows.map((r) => ({ name: r.name, votes: Number(r.votes) }));
-}
-
 /** How many listings matching the filters are online right now. */
 export async function countOnlineServers(
   db: AppDatabase,
