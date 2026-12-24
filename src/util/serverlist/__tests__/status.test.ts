@@ -156,6 +156,7 @@ describe('storedRowToStatus', () => {
     host: 'play.example.com',
     port: null,
     checkedAt: new Date(),
+    missed: false,
     ...over,
   });
 
