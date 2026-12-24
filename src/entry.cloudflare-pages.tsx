@@ -44,7 +44,9 @@ const scheduled = async (
     pollServersPulseLinks(db),
     // ServersPulse holds one connection; keep the total within Workers'
     // ~6 simultaneous outbound connections.
-    refreshStoredStatuses(db, { concurrency: 5 }),
+    // About 1,000 listings at 80 a minute are each checked every 13 minutes or
+    // so. A stored status counts as offline after an hour.
+    refreshStoredStatuses(db, { batchSize: 80, concurrency: 5 }),
   ]);
   if (pulse.status === 'rejected')
     console.error('ServersPulse poll run failed:', pulse.reason);

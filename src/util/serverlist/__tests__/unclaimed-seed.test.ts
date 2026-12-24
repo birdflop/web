@@ -21,7 +21,7 @@ describe('unclaimed servers seed', () => {
   it('adds only listings the submit form would accept, all unowned', () => {
     sqlite.exec(seed);
     const rows = db.select().from(servers).all();
-    expect(rows.length).toBeGreaterThan(200);
+    expect(rows.length).toBeGreaterThan(850);
     for (const row of rows) {
       const { errors } = validateServerInput({
         ...row,
