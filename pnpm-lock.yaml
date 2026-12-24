@@ -208,9 +208,6 @@ importers:
       '@qwik.dev/core':
         specifier: ^2.0.0-rc.6
         version: 2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1)
-      '@qwik.dev/partytown':
-        specifier: ^0.14.4
-        version: 0.14.4
       '@qwik.dev/router':
         specifier: ^2.0.0-rc.6
         version: 2.0.0-rc.6(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.62.4)(supports-color@10.2.2)(typescript@7.0.2)
@@ -1927,11 +1924,6 @@ packages:
   '@qwik.dev/optimizer@3.0.0-rc.12':
     resolution: {integrity: sha512-ObCB5uXvdlgfrwmtVUx6bA5/L2nOFNMk1+fRHe1bgUILESvwG6T/iuLEAyaGO12rdY4i3lwFrdv5nZVNHjL2kA==}
     engines: {node: ^20.3.0 || >=21.0.0}
-
-  '@qwik.dev/partytown@0.14.4':
-    resolution: {integrity: sha512-XGBgDuxgG7CsAs4PZ32GUmbD029nAeCR4VGyJRJnNp3r3uVjbZt8Dkxe8cw+f8xY6Dh8VI5cb3ygEZCqSftwtA==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
 
   '@qwik.dev/router@2.0.0-rc.6':
     resolution: {integrity: sha512-a0cP2sxKEKEHIhNY7hlX2RG3b0RGKwlDPr5N9PV/ZkJLh00bHlVDk6sSRDaJlEcBP3aljEN3svlQ3ZKmgGa6mQ==}
@@ -5459,8 +5451,6 @@ snapshots:
       - webpack
 
   '@qwik.dev/optimizer@3.0.0-rc.12': {}
-
-  '@qwik.dev/partytown@0.14.4': {}
 
   '@qwik.dev/router@2.0.0-rc.6(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(rollup@4.62.4)(supports-color@10.2.2)(typescript@7.0.2)':
     dependencies:

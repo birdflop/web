@@ -138,7 +138,6 @@ export default component$<VoteSectionProps>(
           token.value
         );
         if (result.success) {
-          trackServerListAction('Server Vote', slug);
           voted.value = true;
           votedNow.value = true;
           try {
@@ -160,6 +159,7 @@ export default component$<VoteSectionProps>(
               .setBgColor('lum-grad-bg-green/50')
               .toJSON()
           );
+          trackServerListAction('Server Vote', slug);
         } else {
           let description = result.error ?? 'Please try again.';
           if (result.nextVoteAt) {

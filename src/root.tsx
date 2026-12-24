@@ -11,7 +11,6 @@ import { useQwikSpeak } from 'qwik-speak';
 import './global.css';
 import { config } from '~/speak-config';
 import { translationFn } from '~/speak-functions';
-import { QwikPartytown } from '~/components/Partytown';
 
 export default component$(() => {
   /**
@@ -34,12 +33,6 @@ export default component$(() => {
       <head>
         <meta charset="utf-8" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <QwikPartytown forward={['dataLayer.push']} />
-        <script
-          async
-          type="text/partytown"
-          src="https://www.googletagmanager.com/gtag/js?id=AW-11483620641"
-        />
         {isBirdflop ? (
           <>
             <script

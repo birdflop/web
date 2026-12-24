@@ -3,8 +3,8 @@ const GOOGLE_ADS_ID = 'AW-11483620641';
 const SERVER_LIST_CONVERSION = `${GOOGLE_ADS_ID}/dFNQCMv9qNMdEKHK6OMq`;
 
 /**
- * Partytown forwards `window.dataLayer.push` to its worker, so the tag that
- * runs on the page needs a queue of its own.
+ * A queue of our own rather than the shared `dataLayer`, so that it only exists
+ * once we have started the tag.
  */
 const LAYER = 'googleAdsLayer';
 
@@ -56,6 +56,15 @@ export function startAdTracking(allowed: boolean) {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}&l=${LAYER}`;
   document.head.appendChild(script);
+
+  if (conversionPending) sendConversion();
+}
+
+/** Set when a visitor acts before the page has finished loading the tag. */
+let conversionPending = false;
+
+function sendConversion() {
+  gtag('event', 'conversion', { send_to: SERVER_LIST_CONVERSION });
 }
 
 /**
@@ -67,5 +76,6 @@ export function trackServerListAction(
   server: string
 ) {
   window.umami?.track(event, { server });
-  gtag('event', 'conversion', { send_to: SERVER_LIST_CONVERSION });
+  if (window.googleAdsLayer) sendConversion();
+  else conversionPending = true;
 }
