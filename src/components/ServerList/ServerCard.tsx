@@ -1,4 +1,4 @@
-import { component$, useSignal, useVisibleTask$ } from '@qwik.dev/core';
+import { $, component$, useSignal, useVisibleTask$ } from '@qwik.dev/core';
 import { Link } from '@qwik.dev/router';
 import Star from 'lucide-icons-qwik/icons/Star';
 import Users from 'lucide-icons-qwik/icons/Users';
@@ -15,6 +15,7 @@ import {
   sanitizeRgbPreset,
 } from '~/util/serverlist/validation';
 import { EDITION_LABELS, isServerEdition } from '~/util/serverlist/constants';
+import { trackServerListAction } from '~/util/googleAds';
 import Output from '~/components/Elements/Output';
 import MotdText from '~/components/Elements/MotdText';
 import { getFormattingClasses } from '~/components/rgbirdflop/preview';
@@ -217,7 +218,14 @@ export default component$<ServerCardProps>(
                 />
 
                 {displayIp && (
-                  <Output compact value={displayIp} class="server-card-ip" />
+                  <Output
+                    compact
+                    value={displayIp}
+                    class="server-card-ip"
+                    onCopy$={$(() =>
+                      trackServerListAction('Server IP Copy', server.slug)
+                    )}
+                  />
                 )}
 
                 {(server.verified || server.birdflopHosted) && (

@@ -40,6 +40,7 @@ import {
   NotificationType,
 } from '~/util/Notification';
 import { getCookies, setCookies, setUserData } from '~/util/dataUtils';
+import { startAdTracking } from '~/util/googleAds';
 import { identifyUmami } from '~/util/umami';
 import birdThreeJS from '~/util/birdThreeJS';
 import { useSession } from '~/routes/plugin@auth';
@@ -198,7 +199,19 @@ export default component$(() => {
   /* Cookie Consent */
   // Only shown in regions that need it (EEA, UK, Switzerland, California,
   // or unknown), using the visitor's country from Cloudflare.
-  const showCookieConsent = useRegion().value.showCookieBanner;
+  const region = useRegion();
+  const showCookieConsent = region.value.showCookieBanner;
+
+  /* Ad conversion tracking */
+  // The default strategy waits for this component's first element to scroll
+  // into view, which never happens because that element is a <style>.
+  // oxlint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    () => {
+      startAdTracking(region.value.adsenseAllowed);
+    },
+    { strategy: 'document-ready' }
+  );
 
   /* Misc */
   // oxlint-disable-next-line qwik/no-use-visible-task

@@ -12,12 +12,14 @@ import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
 import CheckCircle2 from 'lucide-icons-qwik/icons/CheckCircle2';
 import Clock from 'lucide-icons-qwik/icons/Clock';
 import { Notification, NotificationContext } from '~/util/Notification';
+import { trackServerListAction } from '~/util/googleAds';
 import { voteForServer } from '~/util/serverlist/actions';
 import { VOTE_COOLDOWN_MS } from '~/util/serverlist/constants';
 import Turnstile from './Turnstile';
 
 interface VoteSectionProps {
   serverId: number;
+  slug: string;
   sitekey: string;
   monthlyVotes: number;
   /** Nobody has set up in-game rewards for this listing. */
@@ -56,7 +58,7 @@ function formatAvailableAt(at: number): string {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default component$<VoteSectionProps>(
-  ({ serverId, sitekey, monthlyVotes, unclaimed }) => {
+  ({ serverId, slug, sitekey, monthlyVotes, unclaimed }) => {
     const notifications = useContext(NotificationContext);
     const username = useSignal('');
     const token = useSignal('');
@@ -124,6 +126,7 @@ export default component$<VoteSectionProps>(
           token.value
         );
         if (result.success) {
+          trackServerListAction('Server Vote', slug);
           voted.value = true;
           votedNow.value = true;
           nextVoteAt.value = Date.now() + VOTE_COOLDOWN_MS;
