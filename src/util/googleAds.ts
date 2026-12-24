@@ -16,7 +16,7 @@ declare global {
 
 /** Queues a gtag command. gtag.js only reads `arguments` objects, not arrays. */
 function gtag(..._command: unknown[]) {
-  // oxlint-disable-next-line prefer-rest-params
+  // eslint-disable-next-line prefer-rest-params
   window.googleAdsLayer?.push(arguments);
 }
 

@@ -70,14 +70,66 @@ interface ServerCardProps {
   detailPage?: boolean;
 }
 
-export default component$<ServerCardProps>(
-  ({ server, status, rank, detailPage = false }) => {
-    const preview = server.shortDescription || stripBBCode(server.description);
+/** Status dot, IP address, version and player count. */
+const ServerMeta = component$<Pick<ServerCardProps, 'server' | 'status'>>(
+  ({ server, status }) => {
     const versionText = formatVersionRange(
       server.minVersion,
       server.maxVersion,
       status?.version
     );
+    const displayIp = formatJavaAddress(server) ?? formatBedrockAddress(server);
+    if (!displayIp && !versionText && !status?.online) return null;
+
+    return (
+      <div class="server-card-meta">
+        <span
+          class={{
+            'server-card-status-dot': true,
+            'bg-green-400 shadow-[0_0_0.5rem_rgba(74,222,128,0.6)]':
+              status?.online,
+            'bg-lum-text-secondary/40': !status?.online,
+          }}
+        />
+
+        {displayIp && (
+          <Output
+            compact
+            value={displayIp}
+            class="server-card-ip"
+            onCopy$={$(() =>
+              trackServerListAction('Server IP Copy', server.slug)
+            )}
+          />
+        )}
+
+        {(server.verified || server.birdflopHosted) && (
+          <span class="server-card-hosted" title="Hosted on Birdflop">
+            <Birdflop size={12} fillGradient={['#54daf4', '#545eb6']} />
+          </span>
+        )}
+
+        {versionText && (
+          <span class="server-card-version font-mc">{versionText}</span>
+        )}
+
+        {status?.online && (
+          <span class="server-card-players font-mc">
+            <Users size={12} />
+            {status.players.online.toLocaleString()}
+            <span class="opacity-50">
+              / {status.players.max.toLocaleString()}
+            </span>
+          </span>
+        )}
+      </div>
+    );
+  }
+);
+
+export default component$<ServerCardProps>(
+  ({ server, status, rank, detailPage = false }) => {
+    const preview = server.shortDescription || stripBBCode(server.description);
 
     // Rows stored before presets were validated may hold anything, so a
     // malformed preset falls back to the plain name instead of breaking the card.
@@ -85,7 +137,6 @@ export default component$<ServerCardProps>(
       ? sanitizeRgbPreset(server.rgbPreset)
       : null;
 
-    const displayIp = formatJavaAddress(server) ?? formatBedrockAddress(server);
     const editionLabel = isServerEdition(server.edition)
       ? EDITION_LABELS[server.edition]
       : server.edition;
@@ -205,50 +256,7 @@ export default component$<ServerCardProps>(
                 )
               )}
             </div>
-            {/* IP address, Status Dot, Version, & Player Count row */}
-            {(displayIp || versionText || status?.online) && (
-              <div class="server-card-meta">
-                <span
-                  class={{
-                    'server-card-status-dot': true,
-                    'bg-green-400 shadow-[0_0_0.5rem_rgba(74,222,128,0.6)]':
-                      status?.online,
-                    'bg-lum-text-secondary/40': !status?.online,
-                  }}
-                />
-
-                {displayIp && (
-                  <Output
-                    compact
-                    value={displayIp}
-                    class="server-card-ip"
-                    onCopy$={$(() =>
-                      trackServerListAction('Server IP Copy', server.slug)
-                    )}
-                  />
-                )}
-
-                {(server.verified || server.birdflopHosted) && (
-                  <span class="server-card-hosted" title="Hosted on Birdflop">
-                    <Birdflop size={12} fillGradient={['#54daf4', '#545eb6']} />
-                  </span>
-                )}
-
-                {versionText && (
-                  <span class="server-card-version font-mc">{versionText}</span>
-                )}
-
-                {status?.online && (
-                  <span class="server-card-players font-mc">
-                    <Users size={12} />
-                    {status.players.online.toLocaleString()}
-                    <span class="opacity-50">
-                      / {status.players.max.toLocaleString()}
-                    </span>
-                  </span>
-                )}
-              </div>
-            )}
+            <ServerMeta server={server} status={status} />
           </div>
         </div>
 
