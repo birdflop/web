@@ -21,7 +21,15 @@ import {
   storedRowToStatus,
   type ServerStatus,
 } from './status';
-import type { ServerSort, ServerTag } from './constants';
+import {
+  isServerTag,
+  type ServerAccess,
+  type ServerLanguage,
+  type ServerRegion,
+  type ServerSort,
+  type ServerTag,
+} from './constants';
+import { supportsVersion } from './versions';
 
 // Public projection of a listing. Loader payloads are visible to every
 // visitor, so NuVotifier delivery secrets and the owner's account row (which
@@ -85,6 +93,9 @@ export interface ServerListParams {
   sort: ServerSort;
   onlineOnly: boolean;
   version: string;
+  region?: ServerRegion | null;
+  language?: ServerLanguage | null;
+  access?: ServerAccess | null;
   verifiedOnly?: boolean;
 }
 
@@ -96,7 +107,7 @@ export interface ServerListResult {
   statuses: Record<number, ServerStatus | null>;
 }
 
-function startOfMonthMs(): number {
+export function startOfMonthMs(): number {
   const now = new Date();
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
 }
@@ -136,7 +147,29 @@ function onlineCondition(now: number): SQL {
   return sql`(${serverStatus.online} = 1 AND ${serverStatus.checkedAt} >= ${now - STORED_STATUS_MAX_AGE_MS})`;
 }
 
-function buildWhere(params: ServerListParams, now: number) {
+/** Ids of the listings that support a version (see ./versions). */
+async function idsSupportingVersion(
+  db: AppDatabase,
+  version: string
+): Promise<number[]> {
+  const rows = await db
+    .select({
+      id: servers.id,
+      minVersion: servers.minVersion,
+      maxVersion: servers.maxVersion,
+      statusVersion: serverStatus.version,
+    })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .all();
+  return rows.filter((r) => supportsVersion(version, r)).map((r) => r.id);
+}
+
+async function buildWhere(
+  db: AppDatabase,
+  params: ServerListParams,
+  now: number
+): Promise<SQL | undefined> {
   const conditions: (SQL | undefined)[] = [];
   if (params.search)
     conditions.push(containsInsensitive(servers.name, params.search));
@@ -150,14 +183,19 @@ function buildWhere(params: ServerListParams, now: number) {
     );
   }
   if (params.version) {
+    const versionIds = await idsSupportingVersion(db, params.version);
+    // One JSON parameter: D1 caps bound parameters at 100 per statement.
     conditions.push(
-      or(
-        containsInsensitive(servers.minVersion, params.version),
-        containsInsensitive(servers.maxVersion, params.version),
-        containsInsensitive(serverStatus.version, params.version)
-      )
+      sql`${servers.id} IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))`
     );
   }
+  if (params.region) conditions.push(eq(servers.region, params.region));
+  if (params.language) {
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM json_each(${servers.languages}) WHERE json_each.value = ${params.language})`
+    );
+  }
+  if (params.access) conditions.push(eq(servers[params.access], true));
   if (params.onlineOnly) conditions.push(onlineCondition(now));
   if (params.verifiedOnly) {
     // Admin-granted OR auto-detected (see src/util/serverlist/birdflop.ts).
@@ -199,7 +237,7 @@ function orderClause(sort: ServerSort, now: number): SQL[] {
 
 async function selectRanked(
   db: AppDatabase,
-  where: ReturnType<typeof buildWhere>,
+  where: SQL | undefined,
   sort: ServerSort,
   now: number,
   limit: number,
@@ -286,12 +324,74 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   return server ? { server, status: statuses[server.id] ?? null } : null;
 }
 
+export interface TagCount {
+  tag: ServerTag;
+  count: number;
+}
+
+/** Gamemodes that have at least one listing, most listings first. */
+export async function serverTagCounts(db: AppDatabase): Promise<TagCount[]> {
+  const rows = await db.all<{ tag: string; count: number }>(
+    sql`SELECT json_each.value AS tag, COUNT(DISTINCT ${servers.id}) AS count FROM ${servers}, json_each(${servers.tags}) GROUP BY json_each.value ORDER BY count DESC, tag`
+  );
+  return rows.flatMap(({ tag, count }) =>
+    isServerTag(tag) ? [{ tag, count: Number(count) }] : []
+  );
+}
+
+export interface VoteLeader {
+  name: string;
+  votes: number;
+}
+
+/**
+ * The matching listings with the most votes this month. Unlike the list
+ * itself, sponsored listings get no advantage here.
+ */
+export async function monthlyVoteLeaders(
+  db: AppDatabase,
+  params: ServerListParams,
+  limit = 3
+): Promise<VoteLeader[]> {
+  const votes = sql<number>`COUNT(${serverVotes.id})`;
+  const rows = await db
+    .select({ name: servers.name, votes })
+    .from(servers)
+    .innerJoin(
+      serverVotes,
+      and(
+        eq(serverVotes.serverId, servers.id),
+        sql`${serverVotes.createdAt} >= ${startOfMonthMs()}`
+      )
+    )
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(await buildWhere(db, params, Date.now()))
+    .groupBy(servers.id)
+    .orderBy(desc(votes))
+    .limit(limit);
+  return rows.map((r) => ({ name: r.name, votes: Number(r.votes) }));
+}
+
+/** How many listings matching the filters are online right now. */
+export async function countOnlineServers(
+  db: AppDatabase,
+  params: ServerListParams
+): Promise<number> {
+  const row = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(await buildWhere(db, { ...params, onlineOnly: true }, Date.now()))
+    .get();
+  return Number(row?.count ?? 0);
+}
+
 export async function queryServers(
   db: AppDatabase,
   params: ServerListParams
 ): Promise<ServerListResult> {
   const now = Date.now();
-  const where = buildWhere(params, now);
+  const where = await buildWhere(db, params, now);
 
   const totalRow = await db
     .select({ count: sql<number>`COUNT(*)` })

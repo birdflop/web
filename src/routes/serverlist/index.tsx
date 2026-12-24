@@ -14,20 +14,34 @@ import Tag from 'lucide-icons-qwik/icons/Tag';
 import Activity from 'lucide-icons-qwik/icons/Activity';
 import Frown from 'lucide-icons-qwik/icons/Frown';
 import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
-import Settings from 'lucide-icons-qwik/icons/Settings';
+import ListFilter from 'lucide-icons-qwik/icons/ListFilter';
 import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
-import { queryServers, type ServerListParams } from '~/util/serverlist/queries';
+import {
+  countOnlineServers,
+  monthlyVoteLeaders,
+  queryServers,
+  serverTagCounts,
+  type ServerListParams,
+} from '~/util/serverlist/queries';
+import { TAG_INFO } from '~/util/serverlist/tagInfo';
 import {
   LIMITS,
+  SERVER_ACCESS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
   SERVER_TAGS,
+  isServerAccess,
+  isServerLanguage,
+  isServerRegion,
   isServerSort,
   isServerTag,
   type ServerSort,
   type ServerTag,
 } from '~/util/serverlist/constants';
 import { useSession } from '~/routes/plugin@auth';
+import ListInfo from '~/components/ServerList/ListInfo';
 import ServerCard from '~/components/ServerList/ServerCard';
 import Pagination from '~/components/Elements/Pagination';
 import {
@@ -63,6 +77,10 @@ export const useServers = routeLoader$(async ({ url }) => {
   const tag: ServerTag | null =
     tagParam && isServerTag(tagParam) ? tagParam : null;
 
+  const region = sp.get('region');
+  const language = sp.get('language');
+  const access = sp.get('access');
+
   const params: ServerListParams = {
     page,
     perPage,
@@ -71,17 +89,37 @@ export const useServers = routeLoader$(async ({ url }) => {
     tag,
     sort,
     onlineOnly: sp.get('online') === 'true',
-    version: (sp.get('version') || '').trim(),
+    version: (sp.get('version') || '').trim().slice(0, LIMITS.version),
+    region: isServerRegion(region) ? region : null,
+    language: isServerLanguage(language) ? language : null,
+    access: isServerAccess(access) ? access : null,
     verifiedOnly: sp.get('verified') === 'true',
   };
 
+  // The page still works without these, so a failure only leaves them out.
+  const optional = <T,>(query: Promise<T>) =>
+    query.catch((err) => {
+      console.error('Error loading server list extras:', err);
+      return null;
+    });
+
   try {
     const db = getDB();
-    const result = await queryServers(db, params);
+    const [result, online, tags, leaders] = await Promise.all([
+      queryServers(db, params),
+      optional(countOnlineServers(db, params)),
+      optional(serverTagCounts(db)),
+      sort === 'votes' && page === 1
+        ? optional(monthlyVoteLeaders(db, params))
+        : null,
+    ]);
     return {
       ...params,
       rows: result.rows,
       total: result.total,
+      online,
+      tags: tags ?? [],
+      leaders: leaders ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
       page: result.page,
@@ -94,6 +132,9 @@ export const useServers = routeLoader$(async ({ url }) => {
       ...params,
       rows: [],
       total: 0,
+      online: null,
+      tags: [],
+      leaders: [],
       statuses: {},
       error: true,
     };
@@ -131,6 +172,17 @@ export default component$(() => {
     ) as unknown as number;
   });
 
+  // Filters tucked into the panel, counted on its button so an active one
+  // is never invisible.
+  const panelFilters = [
+    data.onlineOnly,
+    data.verifiedOnly,
+    data.version,
+    data.region,
+    data.language,
+    data.access,
+  ].filter(Boolean).length;
+
   const totalPages = Math.ceil(data.total / data.perPage);
   const baseRank = (data.page - 1) * data.perPage;
 
@@ -161,8 +213,13 @@ export default component$(() => {
         )}
       </h1>
       <p class="page-intro">
-        Discover Minecraft servers and vote for your favorites. Rankings reset
-        monthly.
+        {data.tag
+          ? TAG_INFO[data.tag]
+          : 'Find a Minecraft server to join, and vote for your favorites. Rankings reset monthly.'}
+        {data.total > 0 &&
+          ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed${data.online === null ? '' : `, ${data.online} online now`}.`}
+        {data.leaders.length > 0 &&
+          ` Most votes this month: ${data.leaders.map((s) => `${s.name} (${s.votes})`).join(', ')}.`}
       </p>
 
       {/* Filters */}
@@ -214,13 +271,51 @@ export default component$(() => {
           />
           <Dropdown
             align="right"
-            id="settings"
+            id="filters"
             class="serverlist-filter-settings"
             panelProps={{
-              class: 'lum-grad-bg-lum-card-bg p-3 gap-3 min-w-56',
+              class:
+                'lum-grad-bg-lum-card-bg p-3 gap-3 min-w-64 max-h-none! overflow-visible!',
             }}
           >
-            <Settings q:slot="dropdown" size={16} />
+            <span q:slot="dropdown" class="flex items-center gap-1.5">
+              <ListFilter size={16} />
+              <span class="sr-only md:not-sr-only">Filters</span>
+              {panelFilters > 0 && (
+                <span class="lum-bg-blue rounded-full px-1.5 text-xs">
+                  {panelFilters}
+                </span>
+              )}
+            </span>
+
+            {(
+              [
+                ['region', 'Region', 'Any region', SERVER_REGIONS],
+                ['language', 'Language', 'Any language', SERVER_LANGUAGES],
+                ['access', 'Access', 'Anyone', SERVER_ACCESS],
+              ] as const
+            ).map(([param, label, any, options]) => (
+              <Label
+                key={param}
+                for={`${param}-filter`}
+                label={label}
+                class="flex-col items-start gap-1"
+              >
+                <SelectMenu
+                  id={`${param}-filter`}
+                  class="rounded-lum-1 lum-btn-p-1 w-full text-sm"
+                  value={data[param] ?? ''}
+                  onChange$={(e, el) => void updateURL({ [param]: el.value })}
+                  values={[
+                    { name: any, value: '' },
+                    ...Object.entries(options).map(([value, name]) => ({
+                      name,
+                      value,
+                    })),
+                  ]}
+                />
+              </Label>
+            ))}
 
             <Toggle
               id="online-only"
@@ -292,6 +387,7 @@ export default component$(() => {
             server={server}
             status={data.statuses[server.id] ?? null}
             rank={baseRank + i + 1}
+            allTimeVotes={data.sort === 'allTimeVotes'}
           />
         ))}
         {data.rows.length === 0 && !data.error && (
@@ -322,6 +418,8 @@ export default component$(() => {
           itemLabel="servers"
         />
       )}
+
+      <ListInfo tags={data.tags} />
     </section>
   );
 });
@@ -354,7 +452,7 @@ export const head: DocumentHead = ({ resolveValue, url }) => {
   };
 
   return generateHead({
-    title: serverListTitle(view),
+    title: serverListTitle(view, new Date()),
     description: serverListDescription(view, data.total),
     head: {
       links: [

@@ -16,12 +16,20 @@ import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import User from 'lucide-icons-qwik/icons/User';
 import Info from 'lucide-icons-qwik/icons/Info';
 import Palette from 'lucide-icons-qwik/icons/Palette';
+import DoorOpen from 'lucide-icons-qwik/icons/DoorOpen';
+import Languages from 'lucide-icons-qwik/icons/Languages';
+import MapPin from 'lucide-icons-qwik/icons/MapPin';
 import Laptop from 'lucide-icons-qwik/icons/Laptop';
 import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 import { generateHead } from '~/root';
-import { absoluteUrl, jsonLdScript } from '~/util/seo';
+import {
+  absoluteUrl,
+  jsonLdScript,
+  listingDescription,
+  listingTitle,
+} from '~/util/seo';
 import { getDB, servers, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
@@ -30,10 +38,17 @@ import {
   formatJavaAddress,
 } from '~/util/serverlist/validation';
 import {
+  SERVER_ACCESS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
+} from '~/util/serverlist/constants';
+import {
   birdflopCheckIsStale,
   refreshBirdflopHosted,
 } from '~/util/serverlist/birdflop';
 import { getPublicServersPulseStats } from '~/util/serverlist/serverspulse';
+import { getServerHistory } from '~/util/serverlist/history';
+import HistoryPanel from '~/components/ServerList/HistoryPanel';
 import ServersPulsePanel from '~/components/ServerList/ServersPulsePanel';
 import MotdText from '~/components/Elements/MotdText';
 import {
@@ -44,6 +59,8 @@ import {
 import { useIsAdmin } from '~/routes/layout';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
+import BannerPanel from '~/components/ServerList/BannerPanel';
+import ClaimPanel from '~/components/ServerList/ClaimPanel';
 import ServerControls from '~/components/ServerList/ServerControls';
 import { useSession } from '~/routes/plugin@auth';
 import PluginCard from '~/components/plugins/PluginCard';
@@ -68,7 +85,7 @@ export const useServer = routeLoader$(async (event) => {
     serverRow = { ...serverRow, birdflopHosted: hosted };
   }
 
-  const [votes, status, serverspulse, plugins] = await Promise.all([
+  const [votes, status, serverspulse, plugins, history] = await Promise.all([
     getServerVoteCounts(db, serverRow.id),
     // One live ping, falling back to the cron-polled status if it fails.
     getLiveOrStoredStatus(db, serverRow),
@@ -77,6 +94,7 @@ export const useServer = routeLoader$(async (event) => {
     getPublicServersPulseStats(db, serverRow.id),
     // Public view: only public, non-hidden plugins (see toPublicServer).
     getPluginDetails(toPublicServer(serverRow).plugins),
+    getServerHistory(db, serverRow.id),
   ]);
 
   // Strip Votifier secrets and the owner's account details before the row
@@ -87,6 +105,7 @@ export const useServer = routeLoader$(async (event) => {
     status,
     serverspulse,
     plugins,
+    history,
     ...votes,
     sitekey: event.env.get('TURNSTILE_SITEKEY') ?? '',
   };
@@ -162,7 +181,7 @@ export default component$(() => {
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">
-        <div class="flex flex-col gap-4 md:col-span-2">
+        <div class="flex min-w-0 flex-col gap-4 md:col-span-2">
           {data.status?.motd && (
             <div class="serverlist-motd">
               <MotdText text={data.status.motd.raw} class="motd-ingame-text" />
@@ -195,6 +214,8 @@ export default component$(() => {
               </p>
             )}
           </div>
+
+          {data.history && <HistoryPanel history={data.history} />}
 
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
 
@@ -229,6 +250,8 @@ export default component$(() => {
               RGB Gradient
             </Link>
           </div>
+
+          {canManage && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
         <div class="flex flex-col gap-4">
@@ -236,6 +259,7 @@ export default component$(() => {
             serverId={s.id}
             sitekey={data.sitekey}
             monthlyVotes={data.monthlyVotes}
+            unclaimed={!s.ownerId}
           />
           <div class="lum-card gap-2 text-sm">
             <StatRow
@@ -250,12 +274,38 @@ export default component$(() => {
             >
               <Trophy size={16} />
             </StatRow>
-            {data.owner?.name && (
-              <StatRow label="Owner" value={data.owner.name}>
+            {s.region && (
+              <StatRow label="Region" value={SERVER_REGIONS[s.region]}>
+                <MapPin size={16} />
+              </StatRow>
+            )}
+            {s.languages.length > 0 && (
+              <StatRow
+                label={s.languages.length > 1 ? 'Languages' : 'Language'}
+                value={s.languages.map((l) => SERVER_LANGUAGES[l]).join(', ')}
+              >
+                <Languages size={16} />
+              </StatRow>
+            )}
+            {(['cracked', 'whitelisted'] as const).map(
+              (access) =>
+                s[access] && (
+                  <StatRow
+                    key={access}
+                    label="Access"
+                    value={SERVER_ACCESS[access]}
+                  >
+                    <DoorOpen size={16} />
+                  </StatRow>
+                )
+            )}
+            {(data.owner?.name || !s.ownerId) && (
+              <StatRow label="Owner" value={data.owner?.name || 'Unclaimed'}>
                 <User size={16} />
               </StatRow>
             )}
           </div>
+          {!s.ownerId && <ClaimPanel serverId={s.id} />}
           {data.plugins.length > 0 && (
             <div class="lum-card gap-3">
               <h2 class="serverlist-panel-heading">
@@ -358,8 +408,12 @@ export const head: DocumentHead = ({ resolveValue }) => {
   };
 
   return generateHead({
-    title: `${s.name} - Birdflop Server List`,
-    description,
+    title: listingTitle(s.name),
+    description: listingDescription(
+      s.name,
+      formatJavaAddress(s) ?? formatBedrockAddress(s),
+      description
+    ),
     image: s.bannerUrl || undefined,
     head: {
       scripts: [jsonLdScript(gameServer), jsonLdScript(breadcrumbs)],
