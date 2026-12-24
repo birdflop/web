@@ -206,16 +206,24 @@ async function buildWhere(
   return conditions.length ? and(...conditions) : undefined;
 }
 
-function orderClause(sort: ServerSort, now: number) {
-  // Sponsored/featured always pinned on top.
+// Offline listings sort last. One that has not been polled yet is not known to
+// be offline, so a new submission keeps its place until the first ping.
+function offlineLast(now: number): SQL {
+  return sql`CASE WHEN ${serverStatus.checkedAt} IS NULL OR ${onlineCondition(now)} THEN 0 ELSE 1 END`;
+}
+
+function orderClause(sort: ServerSort, now: number): SQL[] {
+  // Offline listings sink below everything, sponsored/featured ones included;
+  // featured is then pinned on top within each group.
+  const pinned = [offlineLast(now), desc(servers.featured)];
   switch (sort) {
     case 'newest':
-      return [desc(servers.featured), desc(servers.createdAt)];
+      return [...pinned, desc(servers.createdAt)];
     case 'allTimeVotes':
-      return [desc(servers.featured), desc(sql`totalVotes`)];
+      return [...pinned, desc(sql`totalVotes`)];
     case 'players':
       return [
-        desc(servers.featured),
+        ...pinned,
         desc(
           sql`CASE WHEN ${onlineCondition(now)} THEN ${serverStatus.players} ELSE 0 END`
         ),
@@ -223,7 +231,7 @@ function orderClause(sort: ServerSort, now: number) {
       ];
     case 'votes':
     default:
-      return [desc(servers.featured), desc(sql`monthlyVotes`)];
+      return [...pinned, desc(sql`monthlyVotes`)];
   }
 }
 
