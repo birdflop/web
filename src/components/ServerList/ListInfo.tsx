@@ -25,7 +25,8 @@ export default component$<{ tags: TagCount[] }>(({ tags }) => (
     <p>
       By votes from players this month. Each player can vote for a server once
       every 24 hours, and the count starts again on the 1st, so new servers can
-      reach the top. If a server is sponsored, it is pinned first and labelled
+      reach the top. Servers that are offline go to the bottom until they are
+      back. If an online server is sponsored, it is pinned first and labelled
       Sponsored.
     </p>
 
