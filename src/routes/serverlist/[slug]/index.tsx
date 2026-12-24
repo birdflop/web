@@ -1,4 +1,4 @@
-import { component$, Slot } from '@qwik.dev/core';
+import { $, component$, Slot } from '@qwik.dev/core';
 import {
   routeLoader$,
   Link,
@@ -8,6 +8,7 @@ import {
 import { eq } from 'drizzle-orm';
 import Globe from 'lucide-icons-qwik/icons/Globe';
 import ServerIcon from 'lucide-icons-qwik/icons/Server';
+import { trackServerListAction } from '~/util/googleAds';
 import Output from '~/components/Elements/Output';
 import ArrowLeft from 'lucide-icons-qwik/icons/ArrowLeft';
 import Clock from 'lucide-icons-qwik/icons/Clock';
@@ -126,8 +127,9 @@ const StatRow = component$<{ label: string; value: string }>(
 const ConnectRow = component$<{
   label: string;
   address: string;
+  slug: string;
   isBedrock?: boolean;
-}>(({ label, address, isBedrock }) => (
+}>(({ label, address, slug, isBedrock }) => (
   <div class="flex items-center gap-2 text-sm">
     <span class="text-lum-text-secondary flex w-20 shrink-0 items-center gap-1.5">
       {isBedrock ? <Smartphone size={14} /> : <Laptop size={14} />}
@@ -137,6 +139,7 @@ const ConnectRow = component$<{
       compact
       value={address}
       class="lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 min-w-0 cursor-pointer p-1.5 px-2 text-left font-mono text-xs break-all backdrop-brightness-150 backdrop-saturate-150"
+      onCopy$={$(() => trackServerListAction('Server IP Copy', slug))}
     />
   </div>
 ));
@@ -203,9 +206,16 @@ export default component$(() => {
               <ServerIcon size={20} />
               Connect
             </h2>
-            {javaAddr && <ConnectRow label="Java" address={javaAddr} />}
+            {javaAddr && (
+              <ConnectRow label="Java" address={javaAddr} slug={s.slug} />
+            )}
             {bedrockAddr && (
-              <ConnectRow label="Bedrock" address={bedrockAddr} isBedrock />
+              <ConnectRow
+                label="Bedrock"
+                address={bedrockAddr}
+                slug={s.slug}
+                isBedrock
+              />
             )}
             {data.status && (
               <p class="text-lum-text-secondary mt-1 flex items-center gap-1.5 text-xs">
@@ -257,6 +267,7 @@ export default component$(() => {
         <div class="flex flex-col gap-4">
           <VoteSection
             serverId={s.id}
+            slug={s.slug}
             sitekey={data.sitekey}
             monthlyVotes={data.monthlyVotes}
             unclaimed={!s.ownerId}

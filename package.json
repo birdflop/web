@@ -61,7 +61,6 @@
     "@luminescent/ui": "^7.2.0",
     "@luminescent/ui-qwik": "7.0.0",
     "@qwik.dev/core": "^2.0.0-rc.6",
-    "@qwik.dev/partytown": "^0.14.4",
     "@qwik.dev/router": "^2.0.0-rc.6",
     "@shikijs/colorized-brackets": "^4.5.0",
     "@shikijs/engine-javascript": "^4.5.0",
