@@ -1,7 +1,7 @@
-import type { XYZ } from './LuvLCh';
-import { srgbToLinear, linearToSrgb } from './OKLAB';
-import { linearRgbToXyz, xyzToLinearRgb } from './LuvLCh';
-import { hexToRGB, rgbToHex } from './Hex';
+import type { XYZ } from './LuvLCh.js';
+import { srgbToLinear, linearToSrgb } from './OKLAB.js';
+import { linearRgbToXyz, xyzToLinearRgb } from './LuvLCh.js';
+import { hexToRGB, rgbToHex } from './Hex.js';
 
 // ============================================================================
 // CIELAB Color Space Utilities

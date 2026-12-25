@@ -1,4 +1,4 @@
-import type { GradientType } from './ColorUtils';
+import type { GradientType } from './ColorUtils/index.js';
 
 export type ColorMode = 'gradient' | 'solid' | 'none';
 export type ColorStop = {

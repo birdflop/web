@@ -1,9 +1,14 @@
-import { rgbToHsl, interpolateHsl, hslToRgb, type HSL } from '../Colors';
+import {
+  rgbToHsl,
+  interpolateHsl,
+  hslToRgb,
+  type HSL,
+} from '../Colors/index.js';
 import {
   BaseGradient,
   BaseTwoStopGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * HSL-based gradient classes using intuitive color interpolation.

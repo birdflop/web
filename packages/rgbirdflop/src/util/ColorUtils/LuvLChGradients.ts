@@ -1,9 +1,14 @@
-import { rgbToLch, interpolateLch, lchToRgb, type LuvLCh } from '../Colors';
+import {
+  rgbToLch,
+  interpolateLch,
+  lchToRgb,
+  type LuvLCh,
+} from '../Colors/index.js';
 import {
   BaseGradient,
   BaseTwoStopGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * LuvLCh (CIELCh(uv))-based gradient classes using perceptually uniform color interpolation.

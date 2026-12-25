@@ -1,5 +1,5 @@
-import { ColorAnimatedGradient } from './ColorUtils';
-import { rgbToHex } from './Colors';
+import { ColorAnimatedGradient } from './ColorUtils/index.js';
+import { rgbToHex } from './Colors/index.js';
 import {
   applyMiniMessageFormatting,
   getFormattingAtOffset,
@@ -10,8 +10,8 @@ import {
   applyWrappers,
   segmentText,
   isFormattingEqual,
-} from './RGBUtils';
-import { animTABDefaults, rgbDefaults, Formatting } from './Defaults';
+} from './RGBUtils.js';
+import { animTABDefaults, rgbDefaults, Formatting } from './Defaults.js';
 
 export function generateAnimTABFrames(
   rgbOptions: typeof rgbDefaults,

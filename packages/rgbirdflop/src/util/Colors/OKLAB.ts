@@ -1,4 +1,4 @@
-import { hexToRGB } from './Hex';
+import { hexToRGB } from './Hex.js';
 
 // ============================================================================
 // OKLAB Color Space Utilities
