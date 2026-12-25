@@ -19,7 +19,13 @@ import Split from 'lucide-icons-qwik/icons/Split';
 import Package from 'lucide-icons-qwik/icons/Package';
 import { initiateTyper } from '~/util/Typer';
 
-import { fromPrice, planNames, plans, trustpilot } from '~/util/plans';
+import {
+  fromPrice,
+  planNames,
+  plans,
+  REFUND_DAYS,
+  trustpilot,
+} from '~/util/plans';
 import HistoricLinePlot from '~/components/home/HistoricLinePlot';
 import { generateHead } from '~/root';
 import ExpensesChart from '~/components/home/ExpensesChart';
@@ -473,19 +479,22 @@ export default component$(() => {
       <section class="home-section">
         <h3 class="home-heading">Still not convinced?</h3>
         <p class="max-w-4xl">
-          Create a ticket on our{' '}
+          <Link href="/plans/" class="text-link">
+            Pick a plan
+          </Link>{' '}
+          and try it for {REFUND_DAYS} days. If you're not satisfied for any
+          reason, open a ticket on our{' '}
           <a
             href={discordLink}
             data-umami-event="discord-link"
-            data-umami-source="trial"
+            data-umami-source="refund-guarantee"
             class="text-link"
           >
             Discord server
           </a>{' '}
-          to ask for more information or request a free trial. All plans include
-          a 3-day refund guarantee if you're not satisfied for any reason. On
-          the Discord, you'll also find several more happy clients who can tell
-          you about their experiences with Birdflop.
+          and we'll give you your money back. You can also ask us questions
+          there before you order, and hear from other clients about their
+          experiences with Birdflop.
         </p>
       </section>
     </>
