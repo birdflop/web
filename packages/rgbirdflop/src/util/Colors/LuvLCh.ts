@@ -1,5 +1,5 @@
-import type { LinearRGB } from './OKLAB';
-import { srgbToLinear, linearToSrgb } from './OKLAB';
+import type { LinearRGB } from './OKLAB.js';
+import { srgbToLinear, linearToSrgb } from './OKLAB.js';
 
 // ============================================================================
 // LuvLCh (CIELCh(uv)) Color Space Utilities

@@ -4,12 +4,12 @@ import {
   oklabToLinearSrgb,
   linearToSrgb,
   type OKLAB,
-} from '../Colors';
+} from '../Colors/index.js';
 import {
   BaseGradient,
   BaseTwoStopGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * OKLAB-based gradient classes using perceptually uniform color interpolation.

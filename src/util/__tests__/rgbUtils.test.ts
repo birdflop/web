@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'vite-plus/test';
 import {
   generateOutput,
@@ -152,5 +153,23 @@ describe('Line break formatting', () => {
     const output = generateOutput(options);
     expect(output).toContain('\\n');
     expect(output).not.toContain('\n');
+  });
+});
+
+describe('package build', () => {
+  it('should load in plain Node without a bundler', () => {
+    const script = `
+      import { generateOutput, rgbDefaults } from '@birdflop/rgbirdflop';
+      console.log(generateOutput({ ...rgbDefaults, text: 'PETS' }));
+    `;
+    const output = execFileSync(
+      process.execPath,
+      ['--input-type=module', '--eval', script],
+      { encoding: 'utf8' }
+    );
+
+    expect(output.trim()).toBe(
+      generateOutput({ ...rgbDefaults, text: 'PETS' })
+    );
   });
 });
