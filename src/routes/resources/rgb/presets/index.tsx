@@ -35,32 +35,31 @@ import {
 } from '~/util/db';
 import { and, count, desc, eq, like, inArray, or } from 'drizzle-orm';
 import MyPrivatePresets from '~/components/rgbirdflop/presets/MyPrivatePresets';
-import { useIsAdmin } from '~/routes/layout';
+import { checkAdmin, useIsAdmin } from '~/routes/layout';
 import { donateLink } from '~/components/Elements/Nav';
 import { rgbStoreContext } from '~/components/rgbirdflop/RGBirdflop';
 import { Session } from '@auth/qwik';
 
-export const usePresets = routeLoader$(async ({ url, sharedMap }) => {
+function pageNumber(value: string | null, fallback: number) {
+  const parsed = Number(value);
+  return value && Number.isSafeInteger(parsed) ? Math.max(1, parsed) : fallback;
+}
+
+export const usePresets = routeLoader$(async (event) => {
+  const { url, sharedMap } = event;
   const session = sharedMap.get('session') as Session | undefined;
   let publicPresets: PublicPreset[] = [];
   let presetCount = 0;
   const errors: string[] = [];
 
   const searchParams = url.searchParams;
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-  const perPage = Math.max(
-    1,
-    Math.min(100, parseInt(searchParams.get('perPage') || '24', 10))
-  );
+  let page = pageNumber(searchParams.get('page'), 1);
+  const perPage = Math.min(100, pageNumber(searchParams.get('perPage'), 24));
   const searchTerm = searchParams.get('search') || '';
-  const showPending = searchParams.get('showPending') === 'true';
+  const showPending =
+    searchParams.get('showPending') === 'true' && checkAdmin(event);
   const showSaved = searchParams.get('showSaved') === 'true';
-  const savedPresetIds =
-    searchParams
-      .get('savedPresetIds')
-      ?.split(',')
-      .filter(Boolean)
-      .map((id) => parseInt(id)) || [];
+  const userId = session?.user?.id;
   const sortBy = searchParams.get('sortBy') || 'createdAt';
   const sortOrder = searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
 
@@ -68,22 +67,34 @@ export const usePresets = routeLoader$(async ({ url, sharedMap }) => {
     const db = getDB();
     if (!db) throw new Error('No database client');
 
-    presetCount = await db
-      .select({
-        count: count(),
-      })
+    const filter = and(
+      showPending
+        ? eq(presets.pending, true)
+        : or(
+            eq(presets.pending, false),
+            userId ? eq(presets.userId, userId) : undefined
+          ),
+      searchTerm ? like(presets.name, `%${searchTerm}%`) : undefined,
+      showSaved
+        ? inArray(
+            presets.id,
+            userId
+              ? db
+                  .select({ id: savedPresets.presetId })
+                  .from(savedPresets)
+                  .where(eq(savedPresets.userId, userId))
+              : []
+          )
+        : undefined
+    );
+
+    const total = await db
+      .select({ count: count() })
       .from(presets)
-      .where(
-        and(
-          eq(presets.pending, showPending),
-          searchTerm ? like(presets.name, `%${searchTerm}%`) : undefined,
-          showSaved && savedPresetIds.length > 0
-            ? inArray(presets.id, savedPresetIds)
-            : undefined
-        )
-      )
-      .get()
-      .then((r) => r?.count ?? 0);
+      .where(filter)
+      .get();
+    presetCount = total?.count ?? 0;
+    page = Math.min(page, Math.max(1, Math.ceil(presetCount / perPage)));
 
     let orderBy;
     switch (sortBy) {
@@ -106,24 +117,9 @@ export const usePresets = routeLoader$(async ({ url, sharedMap }) => {
         user: users,
       })
       .from(presets)
-      .where(
-        and(
-          or(
-            eq(presets.pending, showPending),
-            session?.user?.id
-              ? eq(presets.userId, session?.user?.id)
-              : undefined
-          ),
-          searchTerm ? like(presets.name, `%${searchTerm}%`) : undefined,
-          showSaved && savedPresetIds.length > 0
-            ? inArray(presets.id, savedPresetIds)
-            : undefined
-        )
-      )
+      .where(filter)
       .leftJoin(users, eq(users.id, presets.userId))
-      .leftJoin(savedPresets, eq(savedPresets.presetId, presets.id))
-      .groupBy(presets.id, users.id)
-      .orderBy(orderBy)
+      .orderBy(orderBy, presets.id)
       .limit(perPage)
       .offset((page - 1) * perPage)
       .then((r) => r ?? []);
@@ -249,21 +245,6 @@ export default component$(() => {
     }
   });
 
-  const privatePresetsParsed: PresetPartial[] = [];
-  privatePresets.value.forEach((preset) => {
-    const isunique = publicPresets.every((p) => {
-      return JSON.stringify(p.preset) !== JSON.stringify(preset);
-    });
-    if (isunique) {
-      privatePresetsParsed.push({
-        name: preset.text ?? 'Saved Preset',
-        preset: preset,
-        pending: false,
-        colorVector: null,
-      });
-    }
-  });
-
   const totalPages = Math.ceil(presetCount / perPage);
 
   const updateURL = $((params: Record<string, string | number | boolean>) => {
@@ -275,16 +256,8 @@ export default component$(() => {
         url.searchParams.set(key, String(value));
       }
     });
-    if (params.showSaved || showSaved) {
-      const savedIds = savedPresets.value.map((p) => p.id).join(',');
-      if (savedIds) {
-        url.searchParams.set('savedPresetIds', savedIds);
-      } else {
-        url.searchParams.delete('savedPresetIds');
-      }
-    } else {
-      url.searchParams.delete('savedPresetIds');
-    }
+    // Saved items are resolved on the server, including for old bookmarked URLs.
+    url.searchParams.delete('savedPresetIds');
     void nav(url.pathname + url.search);
   });
 
@@ -381,7 +354,7 @@ export default component$(() => {
             {isAdmin && (
               <Toggle
                 id="showpendingpresets"
-                checked={showPending && privatePresets.value.length > 0}
+                checked={showPending}
                 onChange$={(e, el) =>
                   void updateURL({ showPending: el.checked, page: 1 })
                 }
@@ -390,12 +363,11 @@ export default component$(() => {
               </Toggle>
             )}
 
-            {savedPresets.value.length > 0 && (
+            {(savedPresets.value.length > 0 || showSaved) && (
               <div>
                 <Toggle
                   id="showsavedpresets"
-                  disabled={savedPresets.value.length === 0}
-                  checked={showSaved && savedPresets.value.length > 0}
+                  checked={showSaved}
                   onChange$={(e, el) =>
                     void updateURL({ showSaved: el.checked, page: 1 })
                   }
