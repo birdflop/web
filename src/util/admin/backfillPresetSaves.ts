@@ -1,9 +1,13 @@
 import { server$ } from '@qwik.dev/router';
+import { canRunPresetMaintenance } from './presetAccess';
 import { getDB, presets, savedPresets } from '../db';
 import { isNotNull, eq, sql } from 'drizzle-orm';
 
 export const backfillPresetSaves = server$(async function () {
   const logs: string[] = [];
+  if (!canRunPresetMaintenance(this))
+    return { success: false, error: 'Unauthorized', logs };
+
   try {
     const db = getDB();
     if (!db) {
