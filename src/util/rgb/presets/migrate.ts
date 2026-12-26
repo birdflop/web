@@ -1,54 +1,25 @@
 import { rgbPreset } from '.';
-import { colorFormats } from '@birdflop/rgbirdflop';
+import { colorFormats, combinedDefaults } from '@birdflop/rgbirdflop';
 import { getClientCookies } from '~/util/dataUtils';
 
 export function migrateBetweenVersions(
   preset: Record<string, unknown>
 ): rgbPreset | undefined {
-  return (
-    migrateFromV2(preset) ||
-    migrateFromV3(preset) ||
-    migrateFromV4(preset) ||
-    undefined
-  );
-}
+  if (preset.version == 2) {
+    const { prefix, format, formatchar, ...rest } = preset;
+    preset = rest;
+    if (typeof format === 'string' && format) {
+      preset.format = colorFormats.find((f) => f.color === format) ?? {
+        color: format,
+        char: formatchar,
+      };
+    }
+    if (typeof prefix === 'string' && prefix)
+      preset.prefixsuffix = `${prefix}$t`;
+  } else if (preset.version != 3 && preset.version != 4) return;
 
-function migrateFromV2(
-  preset: Record<string, unknown>
-): Record<string, unknown> | undefined {
-  if (preset.version != 2) return;
-  const { prefix, format, formatchar, ...rest } = preset;
-  return migrateFromV3({
-    version: 3,
-    ...rest,
-    format: colorFormats.find((f) => f.color === format) || {
-      color: format,
-      char: formatchar,
-    },
-    prefixsuffix: typeof prefix === 'string' ? `${prefix}$t` : '',
-  });
-}
-
-function migrateFromV3(
-  preset: Record<string, unknown>
-): Record<string, unknown> | undefined {
-  if (preset.version != 3) return;
-  const colors = preset.colors as string[] | undefined;
-  return migrateFromV4({
-    version: 4,
-    ...preset,
-    colors: colors
-      ? colors.map((color: string, i: number) => ({
-          hex: color,
-          pos: (100 / (colors.length - 1)) * i,
-        }))
-      : undefined,
-  });
-}
-
-function migrateFromV4(preset: Record<string, unknown>): rgbPreset | undefined {
-  if (preset.version != 4) return;
-
+  // loadPreset normalizes string colors for every version. The remaining
+  // legacy settings have the same shape in v3 and v4.
   const {
     bold,
     italic,
@@ -57,7 +28,7 @@ function migrateFromV4(preset: Record<string, unknown>): rgbPreset | undefined {
     obfuscate,
     shadowcolors: shadowColors,
     format: colorFormat,
-    colorLength,
+    colorlength: colorLength,
     prefixsuffix: prefixSuffix,
     trimspaces: trimSpaces,
     ...rest
@@ -75,27 +46,21 @@ function migrateFromV4(preset: Record<string, unknown>): rgbPreset | undefined {
         }
       : undefined;
 
-  console.log(baseFormatting);
-
   return {
-    version: 5,
     ...(rest as Partial<rgbPreset>),
+    version: combinedDefaults.version,
     ...(shadowColors
       ? { shadowColors: shadowColors as rgbPreset['shadowColors'] }
       : {}),
     ...(colorFormat
       ? { colorFormat: colorFormat as rgbPreset['colorFormat'] }
       : {}),
-    ...(colorLength
-      ? { colorLength: colorLength as rgbPreset['colorLength'] }
-      : {}),
+    ...(typeof colorLength === 'number' ? { colorLength } : {}),
     ...(baseFormatting ? { baseFormatting } : {}),
     ...(prefixSuffix
       ? { prefixSuffix: prefixSuffix as rgbPreset['prefixSuffix'] }
       : {}),
-    ...(trimSpaces
-      ? { trimSpaces: trimSpaces as rgbPreset['trimSpaces'] }
-      : {}),
+    ...(typeof trimSpaces === 'boolean' ? { trimSpaces } : {}),
   };
 }
 
