@@ -1,11 +1,5 @@
 import type { rgbPreset } from '.';
-import {
-  getDB,
-  presets,
-  users,
-  savedPresets,
-  PublicPresetWithUser,
-} from '../../db';
+import { getDB, presets, users, PublicPresetWithUser } from '../../db';
 import { isNotNull, eq } from 'drizzle-orm';
 import {
   hexToOklab,
@@ -47,53 +41,41 @@ export function presetToVector(preset: rgbPreset): number[] {
     return singleColorVector;
   }
 
+  // Pre-convert each color stop to OKLAB once instead of per sample
+  const stops = sortedColors.map((stop) => ({
+    pos: stop.pos,
+    oklab: hexToOklab(stop.hex),
+  }));
+
   const vector: number[] = [];
   const numSamples = 25;
+  const lastIndex = stops.length - 1;
+  let leftIndex = -1;
 
-  // Sample at positions: 0, 4, 8, 12, ..., 96, 100
+  // Sample at positions: 0, 4.166..., 8.333..., ..., 100
   for (let i = 0; i < numSamples; i++) {
-    const position = (100 / (numSamples - 1)) * i; // 0, 4.166..., 8.333..., etc.
+    const position = (100 / (numSamples - 1)) * i;
 
-    // Find the two surrounding color stops
-    let leftStop = sortedColors[0];
-    let rightStop = sortedColors[sortedColors.length - 1];
-
-    // Find the left stop (last color at or before position)
-    for (let j = 0; j < sortedColors.length; j++) {
-      if (sortedColors[j].pos <= position) {
-        leftStop = sortedColors[j];
-      } else {
-        break;
-      }
+    // Advance leftIndex to the last stop with pos <= position
+    while (
+      leftIndex + 1 < stops.length &&
+      stops[leftIndex + 1].pos <= position
+    ) {
+      leftIndex++;
     }
 
-    // Find the right stop (first color at or after position)
-    for (let j = sortedColors.length - 1; j >= 0; j--) {
-      if (sortedColors[j].pos >= position) {
-        rightStop = sortedColors[j];
-      } else {
-        break;
-      }
-    }
-
-    // If we're exactly at a color stop, use that color
-    if (leftStop.pos === position) {
-      const oklab = hexToOklab(leftStop.hex);
-      vector.push(oklab.L, oklab.a, oklab.b);
-    } else if (rightStop.pos === position) {
-      const oklab = hexToOklab(rightStop.hex);
-      vector.push(oklab.L, oklab.a, oklab.b);
+    if (leftIndex < 0) {
+      const { L, a, b } = stops[0].oklab;
+      vector.push(L, a, b);
+    } else if (leftIndex === lastIndex || stops[leftIndex].pos === position) {
+      const { L, a, b } = stops[leftIndex].oklab;
+      vector.push(L, a, b);
     } else {
-      // Interpolate between left and right stops in OKLAB space
-      // This provides perceptually uniform gradients
-      const leftOklab = hexToOklab(leftStop.hex);
-      const rightOklab = hexToOklab(rightStop.hex);
-
-      // Calculate interpolation factor
-      const range = rightStop.pos - leftStop.pos;
-      const factor = range > 0 ? (position - leftStop.pos) / range : 0;
-
-      const interpolated = interpolateColor(leftOklab, rightOklab, factor);
+      const left = stops[leftIndex];
+      const right = stops[leftIndex + 1];
+      const range = right.pos - left.pos;
+      const factor = range > 0 ? (position - left.pos) / range : 0;
+      const interpolated = interpolateColor(left.oklab, right.oklab, factor);
       vector.push(interpolated.L, interpolated.a, interpolated.b);
     }
   }
@@ -138,9 +120,7 @@ export async function checkPresetSimilarity(
       })
       .from(presets)
       .where(isNotNull(presets.colorVector))
-      .leftJoin(users, eq(users.id, presets.userId))
-      .leftJoin(savedPresets, eq(savedPresets.presetId, presets.id))
-      .groupBy(presets.id, users.id);
+      .leftJoin(users, eq(users.id, presets.userId));
 
     // Check distance against each existing preset and collect similar ones
     const similarPresets: SimilarPreset[] = [];
