@@ -22,37 +22,29 @@ export default function evalField(
     pufferfish,
     purpur,
   };
-  option.forEach((option_data) => {
-    let add_to_field = true;
-    option_data.expressions.forEach((expression) => {
-      (Object.keys(dict_of_vars) as (keyof DictOfVars)[]).forEach(
-        (config_name) => {
-          if (
-            expression.vars.includes(config_name) &&
-            !dict_of_vars[config_name]
-          )
-            add_to_field = false;
-        }
-      );
+  const keys = Object.keys(dict_of_vars) as (keyof DictOfVars)[];
+  const missing = keys.filter((key) => {
+    const value = dict_of_vars[key];
+    // An empty plugin list is valid. Empty config objects stand in for missing files.
+    return !value || (key !== 'plugins' && Object.keys(value).length === 0);
+  });
+
+  for (const data of option) {
+    const matches = data.expressions.every((expression) => {
+      if (missing.some((key) => expression.vars.includes(key))) return false;
       try {
-        if (add_to_field && !expression.bool(dict_of_vars))
-          add_to_field = false;
+        return expression.bool(dict_of_vars);
       } catch (err) {
-        console.error(err);
-        add_to_field = false;
+        // Older and partial reports can omit nested settings.
+        if (!(err instanceof TypeError)) console.error(err);
+        return false;
       }
     });
-    (Object.keys(dict_of_vars) as (keyof DictOfVars)[]).forEach(
-      (config_name) => {
-        if (
-          add_to_field &&
-          option_data.value.includes(config_name) &&
-          !dict_of_vars[config_name]
-        )
-          add_to_field = false;
-      }
-    );
-    option_data.name = option_name;
-    if (add_to_field) fields.push(createField(option_data));
-  });
+    if (
+      !matches ||
+      keys.some((key) => !dict_of_vars[key] && data.value.includes(key))
+    )
+      continue;
+    fields.push(createField({ ...data, name: option_name }));
+  }
 }
