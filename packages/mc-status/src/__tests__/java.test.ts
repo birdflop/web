@@ -130,6 +130,27 @@ describe('pingJava (local TCP server)', () => {
     ).rejects.toThrow(/Invalid status packet length/);
   });
 
+  it.each([
+    ['an empty reply', Buffer.alloc(0)],
+    ['a partial length prefix', Buffer.from([0x80])],
+    ['a truncated packet', statusPacket({ description: 'hi' }).subarray(0, -1)],
+  ] as const)('reports an early disconnect after %s', async (_, reply) => {
+    const port = await listen((sock) => {
+      sock.once('data', () => sock.end(reply));
+    });
+    await expect(
+      pingJava('127.0.0.1', port, { timeout: 1000 })
+    ).rejects.toThrow(/closed before sending a complete status packet/);
+  });
+
+  it('accepts a complete reply sent just before disconnecting', async () => {
+    const port = await listen((sock) => {
+      sock.once('data', () => sock.end(statusPacket({ description: 'hi' })));
+    });
+    const result = await pingJava('127.0.0.1', port, { timeout: 1000 });
+    expect(result.motd.clean).toBe('hi');
+  });
+
   it('times out against a server that never answers', async () => {
     const port = await listen(() => {});
     await expect(pingJava('127.0.0.1', port, { timeout: 200 })).rejects.toThrow(
