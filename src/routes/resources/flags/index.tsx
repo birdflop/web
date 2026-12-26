@@ -23,6 +23,7 @@ import { serverType as srvType } from '~/util/flags/environment/serverType';
 import Box from 'lucide-icons-qwik/icons/Box';
 import Code from 'lucide-icons-qwik/icons/Code';
 import CircleHelp from 'lucide-icons-qwik/icons/CircleHelp';
+import Download from 'lucide-icons-qwik/icons/Download';
 import RefreshCw from 'lucide-icons-qwik/icons/RefreshCw';
 import SquareTerminal from 'lucide-icons-qwik/icons/SquareTerminal';
 import Flag from 'lucide-icons-qwik/icons/Flag';
@@ -33,6 +34,10 @@ import Output from '~/components/Elements/Output';
 import PencilLine from 'lucide-icons-qwik/icons/PencilLine';
 import HardDrive from 'lucide-icons-qwik/icons/HardDrive';
 import { environmentOptions, flagOptions, softwareOptions } from '~/util/flags';
+import {
+  downloadStartScript,
+  getScriptDownloadInfo,
+} from '~/util/flags/downloadScript';
 
 export const useCookies = routeLoader$(({ cookie, url }) => {
   const cookies = getCookies(cookie, 'parsed', url.searchParams);
@@ -112,6 +117,11 @@ export default component$(() => {
   });
   const CurrentSoftware = softwareOptions[flagsStore.serverType];
   const CurrentEnvironment = environmentOptions[flagsStore.operatingSystem];
+  const generatedScript = generateResult(flagsStore).script ?? '';
+  const downloadInfo = getScriptDownloadInfo(
+    flagsStore.operatingSystem,
+    generatedScript
+  );
 
   return (
     <section class="page-container">
@@ -375,16 +385,34 @@ export default component$(() => {
         </div>
       </div>
 
-      <Output
-        class="h-96 font-mono break-all"
-        value={generateResult(flagsStore).script ?? ''}
-      >
-        <span q:slot="label" class="text-lum-text-secondary text-sm">
-          {t(
-            'flags.script.description@@The resulting script that can be used to start your server. Place this file in the same location as {{fileName}}, then execute it!',
-            { fileName: flagsStore.fileName }
+      <Output class="h-96 font-mono break-all" value={generatedScript}>
+        <div
+          q:slot="label"
+          class="flex flex-wrap items-center justify-end gap-2"
+        >
+          <span class="text-lum-text-secondary text-sm">
+            {t(
+              'flags.script.description@@The resulting script that can be used to start your server. Place this file in the same location as {{fileName}}, then execute it!',
+              { fileName: flagsStore.fileName }
+            )}
+          </span>
+          {downloadInfo && (
+            <button
+              type="button"
+              class="lum-btn lum-btn-p-1 lum-bg-blue/40 hover:lum-bg-blue text-sm whitespace-nowrap"
+              title={`${t('flags.script.download@@Download')} ${downloadInfo.filename}`}
+              onClick$={() => {
+                downloadStartScript(
+                  flagsStore.operatingSystem,
+                  generatedScript
+                );
+              }}
+            >
+              <Download size={16} />
+              {downloadInfo.filename}
+            </button>
           )}
-        </span>
+        </div>
       </Output>
     </section>
   );
