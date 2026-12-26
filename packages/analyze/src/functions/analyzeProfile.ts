@@ -13,6 +13,7 @@ import type {
 import createField from './createField.js';
 import evalField from './evalField.js';
 import { analyzeJvmFlags } from './jvmFlags.js';
+import { versionWarning } from './versionWarning.js';
 
 import config_bukkit from '../configs/bukkit.js';
 import plugins_paper from '../configs/plugins/paper.js';
@@ -116,18 +117,6 @@ export default async function analyzeProfile(id: string): Promise<Field[]> {
     },
   };
 
-  // fetch the latest mc version
-  const req = await fetch('https://api.purpurmc.org/v2/purpur');
-
-  const json: { versions: string[] } = (await req.json()) as {
-    versions: string[];
-  };
-  const latest = json.versions[json.versions.length - 1];
-
-  const fields: Field[] = [];
-
-  // ghetto version check
-  const mcversion = sampler.metadata.platform.minecraftVersion;
   if (
     platform != undefined &&
     supportedPlatforms.includes(platform.toLowerCase()) == false
@@ -139,20 +128,13 @@ export default async function analyzeProfile(id: string): Promise<Field[]> {
       },
     ];
   }
-  if (mcversion != latest) {
-    fields.push({
-      name: '❌ Outdated',
-      value: `You are using \`${mcversion}\`. Update to \`${latest}\`.`,
-      buttons: [
-        { text: 'Paper', url: 'https://papermc.io' },
-        {
-          text: 'Pufferfish',
-          url: 'https://ci.pufferfish.host/job/Pufferfish-1.19/',
-        },
-        { text: 'Purpur', url: 'https://purpurmc.org' },
-      ],
-    });
-  }
+
+  const fields: Field[] = [];
+  const warning = await versionWarning(
+    sampler.metadata.platform.minecraftVersion
+  );
+  if (warning) fields.push(warning);
+
   const brand = sampler.metadata.platform.brand;
   if (PROFILE_CHECK.servers.servers) {
     PROFILE_CHECK.servers.servers.forEach((server: FieldOption) => {
