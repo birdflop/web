@@ -1,4 +1,4 @@
-import { component$, useSignal, $ } from '@qwik.dev/core';
+import { component$, useContext, useSignal, $ } from '@qwik.dev/core';
 import { routeLoader$, useNavigate } from '@qwik.dev/router';
 import { Label, NumberInput, SelectMenu } from '@luminescent/ui-qwik';
 
@@ -7,24 +7,32 @@ import Globe from 'lucide-icons-qwik/icons/Globe';
 import Search from 'lucide-icons-qwik/icons/Search';
 import HardDrive from 'lucide-icons-qwik/icons/HardDrive';
 import Box from 'lucide-icons-qwik/icons/Box';
+import Copy from 'lucide-icons-qwik/icons/Copy';
+import Download from 'lucide-icons-qwik/icons/Download';
+import Share2 from 'lucide-icons-qwik/icons/Share2';
 
 import { inlineTranslate } from 'qwik-speak';
 import { defaultDescription, generateHead } from '~/root';
+import { parseServerAddress } from '~/util/serverlist/address';
 import { fetchStatus, type ServerStatus } from '~/util/serverlist/status';
+import { Notification, NotificationContext } from '~/util/Notification';
 import MotdText from '~/components/Elements/MotdText';
 import { MotdPreviewCard } from '~/components/Elements/MotdPreviewCard';
 
 export const useStatusChecker = routeLoader$(async ({ url }) => {
   const sp = url.searchParams;
-  const host = sp.get('host')?.trim() || '';
   const editionParam = sp.get('edition');
   const edition: 'java' | 'bedrock' =
     editionParam === 'bedrock' ? 'bedrock' : 'java';
   const portNum = parseInt(sp.get('port')?.trim() || '', 10);
-  const port =
+  const explicitPort =
     Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535
       ? portNum
       : null;
+  const { host, port } = parseServerAddress(
+    sp.get('host')?.trim() || '',
+    explicitPort
+  );
 
   if (!host) {
     return {
@@ -49,20 +57,50 @@ export const useStatusChecker = routeLoader$(async ({ url }) => {
 
 export default component$(() => {
   const t = inlineTranslate();
+  const copyFailedTitle = t('nav.copyFailed@@Failed to copy to clipboard!');
+  const copiedRawMotdTitle = t('status.copiedRawMotd@@Copied raw MOTD!');
+  const copiedCleanMotdTitle = t('status.copiedCleanMotd@@Copied clean MOTD!');
+  const copiedShareLinkTitle = t('status.copiedShareLink@@Copied status link!');
   const data = useStatusChecker().value;
   const nav = useNavigate();
+  const notifications = useContext(NotificationContext);
 
   const hostSignal = useSignal(data.host || '');
   const editionSignal = useSignal<'java' | 'bedrock'>(data.edition || 'java');
   const portSignal = useSignal<number | undefined>(data.port ?? undefined);
 
+  const copyToClipboard = $(async (value: string, label: string) => {
+    const notification = new Notification();
+    try {
+      await navigator.clipboard.writeText(value);
+      notifications.push(
+        notification.setTitle(label).setBgColor('lum-grad-bg-green/50').toJSON()
+      );
+    } catch (err) {
+      notifications.push(
+        notification
+          .setTitle(copyFailedTitle)
+          .setDescription(err instanceof Error ? err.message : String(err))
+          .setBgColor('lum-grad-bg-red/50')
+          .setPersist(true)
+          .toJSON()
+      );
+    }
+  });
+
   const handleSearch = $(async () => {
-    if (!hostSignal.value.trim()) return;
+    const { host, port } = parseServerAddress(
+      hostSignal.value,
+      portSignal.value ?? null
+    );
+    if (!host) return;
+    hostSignal.value = host;
+    portSignal.value = port ?? undefined;
     const url = new URL(window.location.href);
-    url.searchParams.set('host', hostSignal.value.trim());
+    url.searchParams.set('host', host);
     url.searchParams.set('edition', editionSignal.value);
-    if (portSignal.value) {
-      url.searchParams.set('port', String(portSignal.value));
+    if (port) {
+      url.searchParams.set('port', String(port));
     } else {
       url.searchParams.delete('port');
     }
@@ -187,6 +225,59 @@ export default component$(() => {
               >
                 {data.status.motd && <MotdText text={data.status.motd.raw} />}
               </MotdPreviewCard>
+
+              <div class="flex flex-wrap gap-2">
+                {data.status.motd?.raw && (
+                  <button
+                    type="button"
+                    class="lum-btn lum-btn-p-1 text-sm"
+                    onClick$={() =>
+                      copyToClipboard(
+                        data.status?.motd?.raw ?? '',
+                        copiedRawMotdTitle
+                      )
+                    }
+                  >
+                    <Copy size={16} />
+                    {t('status.copyRawMotd@@Copy Raw MOTD')}
+                  </button>
+                )}
+                {data.status.motd?.clean && (
+                  <button
+                    type="button"
+                    class="lum-btn lum-btn-p-1 text-sm"
+                    onClick$={() =>
+                      copyToClipboard(
+                        data.status?.motd?.clean ?? '',
+                        copiedCleanMotdTitle
+                      )
+                    }
+                  >
+                    <Copy size={16} />
+                    {t('status.copyCleanMotd@@Copy Clean MOTD')}
+                  </button>
+                )}
+                {data.status.icon && (
+                  <a
+                    class="lum-btn lum-btn-p-1 text-sm"
+                    href={data.status.icon}
+                    download={`${data.host}-icon.png`}
+                  >
+                    <Download size={16} />
+                    {t('status.downloadFavicon@@Download Favicon')}
+                  </a>
+                )}
+                <button
+                  type="button"
+                  class="lum-btn lum-btn-p-1 text-sm"
+                  onClick$={() =>
+                    copyToClipboard(window.location.href, copiedShareLinkTitle)
+                  }
+                >
+                  <Share2 size={16} />
+                  {t('status.shareLink@@Copy Share Link')}
+                </button>
+              </div>
             </div>
           ) : (
             <div class="border-lum-border/10 border-t pt-6 text-center">
