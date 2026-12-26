@@ -130,7 +130,21 @@ describe('list filters', () => {
       countOnlineServers(db, { ...noFilters, ...extra });
     expect(await online({ version: '1.20' })).toBe(1);
     expect(await online({ version: '1.8' })).toBe(0);
+    expect(await online({ version: '26.1' })).toBe(0);
     expect(await online({ region: 'eu' })).toBe(0);
+
+    // queryServers returns the same filtered online count in one round-trip
+    for (const extra of [
+      {},
+      { version: '1.20' },
+      { version: '1.8' },
+      { version: '26.1' },
+      { region: 'eu' as const },
+      { onlineOnly: true },
+    ]) {
+      const res = await queryServers(db, { ...noFilters, ...extra });
+      expect(res.online).toBe(await online(extra));
+    }
   });
 });
 
