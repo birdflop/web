@@ -15,6 +15,7 @@ import {
   NumberInput,
   SelectMenu,
 } from '@luminescent/ui-qwik';
+import AlignCenter from 'lucide-icons-qwik/icons/AlignCenter';
 import Eraser from 'lucide-icons-qwik/icons/Eraser';
 import ImageUp from 'lucide-icons-qwik/icons/ImageUp';
 import MessageSquare from 'lucide-icons-qwik/icons/MessageSquare';
@@ -22,6 +23,7 @@ import Trash2 from 'lucide-icons-qwik/icons/Trash2';
 import { getBrightness, hexToRGB } from '@birdflop/rgbirdflop';
 import { defaultDescription, generateHead } from '~/root';
 import {
+  centerMotdLine,
   generateMotdOutput,
   MC_COLORS,
   MC_FORMATS,
@@ -49,15 +51,40 @@ type LineField = 'line1' | 'line2';
 interface MotdLineInputProps {
   field: LineField;
   label: string;
+  centerLabel: string;
   value: string;
   inputRef: Signal<HTMLTextAreaElement | undefined>;
   onValue$: QRL<(field: LineField, value: string) => void>;
   onCaret$: QRL<(field: LineField, el: HTMLTextAreaElement) => void>;
+  onCenter$: QRL<(field: LineField) => void>;
 }
 
 const MotdLineInput = component$<MotdLineInputProps>(
-  ({ field, label, value, inputRef, onValue$, onCaret$ }) => (
-    <Label for={field} label={label} class="text-lum-text-secondary text-sm">
+  ({
+    field,
+    label,
+    centerLabel,
+    value,
+    inputRef,
+    onValue$,
+    onCaret$,
+    onCenter$,
+  }) => (
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-2">
+        <label for={field} class="text-lum-text-secondary text-sm">
+          {label}
+        </label>
+        <button
+          type="button"
+          class="lum-btn lum-btn-p-1 lum-bg-lum-input-bg/50 hover:lum-bg-lum-input-bg text-xs"
+          title={centerLabel}
+          onClick$={() => onCenter$(field)}
+        >
+          <AlignCenter size={14} />
+          {centerLabel}
+        </button>
+      </div>
       <textarea
         ref={inputRef}
         id={field}
@@ -72,7 +99,7 @@ const MotdLineInput = component$<MotdLineInputProps>(
         onKeyDown$={(e, el) => onCaret$(field, el)}
         onSelect$={(e, el) => onCaret$(field, el)}
       />
-    </Label>
+    </div>
   )
 );
 
@@ -161,6 +188,10 @@ export default component$(() => {
 
   const setLine = $((field: LineField, value: string) => {
     store[field] = value;
+  });
+
+  const centerLine = $((field: LineField) => {
+    store[field] = centerMotdLine(store[field]);
   });
 
   const customColor = useSignal('#54daf4');
@@ -361,18 +392,22 @@ export default component$(() => {
           <MotdLineInput
             field="line1"
             label={t('motd.line1@@First line')}
+            centerLabel={t('motd.center@@Center')}
             value={store.line1}
             inputRef={line1Ref}
             onValue$={setLine}
             onCaret$={trackCaret}
+            onCenter$={centerLine}
           />
           <MotdLineInput
             field="line2"
             label={t('motd.line2@@Second line')}
+            centerLabel={t('motd.center@@Center')}
             value={store.line2}
             inputRef={line2Ref}
             onValue$={setLine}
             onCaret$={trackCaret}
+            onCenter$={centerLine}
           />
 
           {/* Favicon */}
@@ -438,6 +473,7 @@ export default component$(() => {
                   value: 'section',
                 },
                 { name: t('motd.output.amp@@Ampersand (&)'), value: 'amp' },
+                { name: 'MiniMessage', value: 'minimessage' },
               ]}
             >
               {t('motd.output.format@@Output format')}
@@ -452,9 +488,13 @@ export default component$(() => {
                 ? t(
                     'motd.output.help.section@@Section-sign format, accepted by most plugin configs that support legacy colors.'
                   )
-                : t(
-                    'motd.output.help.amp@@Ampersand format, for plugins that translate & color codes.'
-                  )}
+                : store.format === 'minimessage'
+                  ? t(
+                      'motd.output.help.minimessage@@MiniMessage format for Paper, Velocity, MiniMOTD, and modern Adventure-based plugins.'
+                    )
+                  : t(
+                      'motd.output.help.amp@@Ampersand format, for plugins that translate & color codes.'
+                    )}
           </p>
 
           <div class="lum-card lum-bg-lum-card-bg/40 flex flex-col gap-3">
