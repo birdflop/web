@@ -13,6 +13,7 @@ import type {
 import createField from './createField.js';
 import evalField from './evalField.js';
 import { analyzeJvmFlags } from './jvmFlags.js';
+import { versionWarning } from './versionWarning.js';
 
 import config_bukkit from '../configs/bukkit.js';
 import plugins_paper from '../configs/plugins/paper.js';
@@ -126,29 +127,11 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
     });
   }
 
-  // fetch the latest mc version
-  const req = await fetch('https://api.purpurmc.org/v2/purpur');
-  const json: { versions: string[] } = (await req.json()) as {
-    versions: string[];
-  };
-  const latest = json.versions[json.versions.length - 1];
-
-  // ghetto version check
-  if (version.split('(MC: ')[1].split(')')[0] != latest) {
-    version = version.replace('git-', '').replace('MC: ', '');
-    fields.push({
-      name: '❌ Outdated',
-      value: `You are using \`${version}\`. Update to \`${latest}\`.`,
-      buttons: [
-        { text: 'Paper', url: 'https://papermc.io' },
-        {
-          text: 'Pufferfish',
-          url: 'https://ci.pufferfish.host/job/Pufferfish-1.19/',
-        },
-        { text: 'Purpur', url: 'https://purpurmc.org' },
-      ],
-    });
-  }
+  const warning = await versionWarning(
+    version.match(/\(MC: ([^)]+)\)/)?.[1],
+    version.replace('git-', '').replace('MC: ', '')
+  );
+  if (warning) fields.push(warning);
 
   if (TIMINGS_CHECK.servers.servers) {
     TIMINGS_CHECK.servers.servers.forEach((server: FieldOption) => {
