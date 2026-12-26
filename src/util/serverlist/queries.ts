@@ -102,6 +102,8 @@ export interface ServerListParams {
 export interface ServerListResult {
   rows: PublicServerWithVotes[];
   total: number;
+  /** How many listings matching the active filters are online right now. */
+  online: number;
   /** The page actually returned (requested page clamped to the last page). */
   page: number;
   statuses: Record<number, ServerStatus | null>;
@@ -169,7 +171,7 @@ async function buildWhere(
   db: AppDatabase,
   params: ServerListParams,
   now: number
-): Promise<SQL | undefined> {
+): Promise<{ where: SQL | undefined; empty: boolean }> {
   const conditions: (SQL | undefined)[] = [];
   if (params.search)
     conditions.push(containsInsensitive(servers.name, params.search));
@@ -184,6 +186,7 @@ async function buildWhere(
   }
   if (params.version) {
     const versionIds = await idsSupportingVersion(db, params.version);
+    if (versionIds.length === 0) return { where: undefined, empty: true };
     // One JSON parameter: D1 caps bound parameters at 100 per statement.
     conditions.push(
       sql`${servers.id} IN (SELECT value FROM json_each(${JSON.stringify(versionIds)}))`
@@ -203,7 +206,10 @@ async function buildWhere(
       or(eq(servers.verified, true), eq(servers.birdflopHosted, true))
     );
   }
-  return conditions.length ? and(...conditions) : undefined;
+  return {
+    where: conditions.length ? and(...conditions) : undefined,
+    empty: false,
+  };
 }
 
 // Offline listings sort last. One that has not been polled yet is not known to
@@ -344,11 +350,17 @@ export async function countOnlineServers(
   db: AppDatabase,
   params: ServerListParams
 ): Promise<number> {
+  const { where, empty } = await buildWhere(
+    db,
+    { ...params, onlineOnly: true },
+    Date.now()
+  );
+  if (empty) return 0;
   const row = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(servers)
     .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
-    .where(await buildWhere(db, { ...params, onlineOnly: true }, Date.now()))
+    .where(where)
     .get();
   return Number(row?.count ?? 0);
 }
@@ -358,20 +370,27 @@ export async function queryServers(
   params: ServerListParams
 ): Promise<ServerListResult> {
   const now = Date.now();
-  const where = await buildWhere(db, params, now);
+  const { where, empty } = await buildWhere(db, params, now);
+  if (empty) return { rows: [], total: 0, online: 0, page: 1, statuses: {} };
 
-  const totalRow = await db
-    .select({ count: sql<number>`COUNT(*)` })
+  const countRow = await db
+    .select({
+      total: sql<number>`COUNT(*)`,
+      online: params.onlineOnly
+        ? sql<number>`COUNT(*)`
+        : sql<number>`COALESCE(SUM(CASE WHEN ${onlineCondition(now)} THEN 1 ELSE 0 END), 0)`,
+    })
     .from(servers)
     .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
     .where(where)
     .get();
-  const total = Number(totalRow?.count ?? 0);
+  const total = Number(countRow?.total ?? 0);
+  const online = Number(countRow?.online ?? 0);
 
   // A page past the end (stale link, perPage change) shows the last page.
   const lastPage = Math.max(1, Math.ceil(total / params.perPage));
   const page = Math.min(Math.max(1, params.page), lastPage);
-  if (total === 0) return { rows: [], total, page, statuses: {} };
+  if (total === 0) return { rows: [], total, online, page, statuses: {} };
 
   const { rows, statuses } = await selectRanked(
     db,
@@ -381,5 +400,5 @@ export async function queryServers(
     params.perPage,
     (page - 1) * params.perPage
   );
-  return { rows, total, page, statuses };
+  return { rows, total, online, page, statuses };
 }
