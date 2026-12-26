@@ -56,20 +56,5 @@ export function stripPresetDefaults(store: rgbPreset): rgbPreset {
 }
 
 export function getPresets(): rgbPreset[] {
-  let privatePresets: rgbPreset[] = [];
-
-  // try to get presets from localStorage
-  const localStoragePresets = localStorage.getItem('privatePresets');
-
-  // if localStorage is empty, try to get presets from cookies
-  if (localStoragePresets) {
-    const localStoragePresetsParsed = JSON.parse(
-      localStoragePresets
-    ) as rgbPreset[];
-    privatePresets = privatePresets.concat(localStoragePresetsParsed);
-  } else {
-    migratePresetsFromCookies(privatePresets);
-  }
-
-  return privatePresets;
+  return migratePresetsFromCookies();
 }
