@@ -1,6 +1,7 @@
 import type { EnvironmentOptions } from '~/util/flags/types/environment/EnvironmentOptions';
 import type { OperatingSystemOption } from '~/util/flags/types/environment/OperatingSystemOption';
 import type { AvailableConfig } from '~/util/flags/config';
+import type { FlagProps, Generate } from '~/util/flags/types/generate/Generate';
 
 export type AvailableOperatingSystem =
   | 'linux'
@@ -22,35 +23,35 @@ const sharedScriptConfig: AvailableConfig[] = [
   'variables',
 ];
 
-function getMemory(memory: number, isContainer = false) {
-  const binaryMemory = memory * 1024;
+function getHeap({ memory = 0, calcOverhead }: FlagProps, isContainer = false) {
+  const mib = memory * 1024;
+  const limit = isContainer ? Math.round(mib * 0.85) : mib;
+  const heap = calcOverhead
+    ? Math.ceil(((11 * limit) / 12 - 1200) / 100) * 100
+    : limit;
+  return Math.max(512, heap);
+}
 
-  if (!isContainer) {
-    return binaryMemory;
-  }
-
-  return Math.round(binaryMemory * 0.85);
+// Pterodactyl substitutes the panel's memory limit at startup. Mirror getHeap
+// with integer arithmetic (round to the nearest MiB, then ceil to 100 MiB).
+function getPanelHeap(calcOverhead = false) {
+  const limit = '(({{SERVER_MEMORY}}*85+50)/100)';
+  const heap = calcOverhead ? `((11*${limit}+1199)/1200*100-1200)` : limit;
+  return `$((${heap}<512?512:${heap}))`;
 }
 
 interface JavaConfig {
   fileName?: string;
-  memory?: number;
+  memory: number | string;
   existingFlags?: string[];
   gui?: boolean;
-  calcOverhead?: boolean;
-  [key: string]: unknown;
 }
 
 function getJava(config: JavaConfig): string {
-  let ram = config.calcOverhead
-    ? Math.ceil(((11 * (config.memory ?? 0)) / 12 - 1200) / 100) * 100
-    : (config.memory ?? 0);
-  if (ram < 512) ram = 512;
-
   const base = [
     'java',
-    `-Xms${ram}M`,
-    `-Xmx${ram}M`,
+    `-Xms${config.memory}M`,
+    `-Xmx${config.memory}M`,
     ...(config.existingFlags ?? []),
     '-jar',
     config.fileName ?? 'server.jar',
@@ -64,8 +65,6 @@ function getJava(config: JavaConfig): string {
   return base.join(' ');
 }
 
-import type { Generate } from '~/util/flags/types/generate/Generate';
-
 interface GenerateNixResult {
   script: string[];
   flags: string[];
@@ -77,7 +76,7 @@ const nixScript: NixScript = (config) => {
   const base = ['#!/usr/bin/env bash', ''];
 
   let fileName = config.fileName;
-  let memory: number | string = getMemory(config.memory ?? 0);
+  let memory: number | string = getHeap(config);
 
   if (config.variables) {
     base.push(
@@ -89,13 +88,13 @@ const nixScript: NixScript = (config) => {
     );
 
     fileName = '"$fileName"';
-    memory = '"$memory"';
+    memory = '${memory}';
   }
 
   const java = getJava({
     ...config,
     fileName,
-    memory: typeof memory === 'number' ? memory : undefined,
+    memory,
   });
 
   if (config.autoRestart) {
@@ -146,7 +145,7 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
       const base = [];
 
       let fileName = config.fileName;
-      let memory: number | string = getMemory(config.memory ?? 0);
+      let memory: number | string = getHeap(config);
 
       if (config.variables) {
         base.push(`set fileName="${fileName}"`, `set /A memory=${memory}`, '');
@@ -158,7 +157,7 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
       const java = getJava({
         ...config,
         fileName,
-        memory: typeof memory === 'number' ? memory : undefined,
+        memory,
       });
 
       if (config.autoRestart) {
@@ -207,11 +206,11 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
       const base = [];
 
       let fileName = config.fileName;
-      let memory: number | string = getMemory(config.memory as number, true);
+      let memory: number | string = getHeap(config, true);
 
       if (config.variables) {
         fileName = '{{SERVER_JARFILE}}';
-        memory = '$(({{SERVER_MEMORY}}*85/100))';
+        memory = getPanelHeap(config.calcOverhead);
       }
 
       const flags = [
@@ -224,7 +223,7 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
         ...config,
         existingFlags: flags,
         fileName,
-        memory: typeof memory === 'number' ? memory : undefined,
+        memory,
       });
 
       base.push(java);
@@ -243,7 +242,7 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
 
       const java = getJava({
         ...config,
-        memory: getMemory(config.memory as number),
+        memory: getHeap(config),
       });
 
       base.push(java);
