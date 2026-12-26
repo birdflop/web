@@ -1,7 +1,9 @@
 import {
+  $,
   component$,
   Fragment,
   isBrowser,
+  useContext,
   useContextProvider,
   useSignal,
   useStore,
@@ -45,11 +47,15 @@ import {
   buildResourcePack,
   RenderedTexture,
   normalizeTextureName,
-  loadFramesFromBlob,
   SPRITE_NAMESPACE,
   SPRITE_PATH,
-  type AnimtextureFrame,
+  type AnimtextureTexture,
 } from '~/util/animtexture';
+import {
+  cancelTextureImport,
+  importTextureFrames,
+} from '~/util/animtexture/imports';
+import { Notification, NotificationContext } from '~/util/Notification';
 import Link from 'lucide-icons-qwik/icons/Link';
 import Smile from 'lucide-icons-qwik/icons/Smile';
 
@@ -67,6 +73,32 @@ export default component$(() => {
       accumulate: false,
     },
     { deep: true }
+  );
+
+  const notifications = useContext(NotificationContext);
+  const importFailed = t(
+    'animtexture.importFailed@@Could not load the selected image.'
+  );
+  const importFrames = $(
+    async (
+      target: AnimtextureTexture,
+      source: Blob[] | string,
+      append: boolean
+    ) => {
+      try {
+        await importTextureFrames(target, source, append);
+      } catch (error) {
+        notifications.push(
+          new Notification()
+            .setTitle(importFailed)
+            .setDescription(
+              error instanceof Error ? error.message : target.name
+            )
+            .setBgColor('lum-grad-bg-red/50')
+            .toJSON()
+        );
+      }
+    }
   );
 
   const activeTextureOutputs = useSignal<RenderedTexture>({
@@ -261,6 +293,8 @@ export default component$(() => {
                   animtextureStore.textures.length - 1;
               }}
               onDelete$={(value) => {
+                const index = parseInt(value.value);
+                cancelTextureImport(animtextureStore.textures[index]);
                 if (animtextureStore.textures.length === 1) {
                   animtextureStore.textures = [createTexture()];
                   animtextureStore.activeTexture = 0;
@@ -268,7 +302,7 @@ export default component$(() => {
                 }
 
                 const nextTextures = animtextureStore.textures.filter(
-                  (_, textureIndex) => textureIndex != parseInt(value.value)
+                  (_, textureIndex) => textureIndex !== index
                 );
                 animtextureStore.textures = nextTextures;
                 animtextureStore.activeTexture = Math.min(
@@ -375,20 +409,13 @@ export default component$(() => {
                   multiple
                   accept="image/*"
                   class="file:lum-btn hover:file:lum-grad-bg-gray-700 file:mb-1"
-                  onChange$={async (e, el) => {
-                    const texture =
-                      animtextureStore.textures[
-                        animtextureStore.activeTexture
-                      ] ?? animtextureStore.textures[0];
-                    const newFrames: AnimtextureFrame[] = [];
-                    for (const f of Array.from(el.files ?? []))
-                      newFrames.push(...(await loadFramesFromBlob(f)));
-                    if (newFrames.length === 0) return;
-
-                    texture.frames = animtextureStore.accumulate
-                      ? [...texture.frames, ...newFrames]
-                      : newFrames;
-                  }}
+                  onChange$={(e, el) =>
+                    importFrames(
+                      texture,
+                      Array.from(el.files ?? []),
+                      animtextureStore.accumulate
+                    )
+                  }
                 />
               </Label>
             </div>
@@ -404,32 +431,13 @@ export default component$(() => {
                   type="text"
                   class="lum-input mb-2"
                   placeholder="https://cdn.discordapp.com/emojis/904177608537804870.webp?size=128&animated=true"
-                  onChange$={async (event, el) => {
-                    let url = el.value;
-                    if (!url) return;
-
-                    // if the url is a discord emoji, you can replace .webp with .gif
-                    if (
-                      url.includes('cdn.discordapp.com/emojis/') &&
-                      url.includes('.webp')
-                    ) {
-                      url = url.replace('.webp', '.gif').split('?')[0];
-                      el.value = url;
-                    }
-
-                    const newFrames = await loadFramesFromBlob(
-                      await (await fetch(url)).blob()
-                    );
-                    if (newFrames.length === 0) return;
-
-                    const texture =
-                      animtextureStore.textures[
-                        animtextureStore.activeTexture
-                      ] ?? animtextureStore.textures[0];
-                    texture.frames = animtextureStore.accumulate
-                      ? [...texture.frames, ...newFrames]
-                      : newFrames;
-                  }}
+                  onChange$={(event, el) =>
+                    importFrames(
+                      texture,
+                      el.value.trim(),
+                      animtextureStore.accumulate
+                    )
+                  }
                 />
               </Label>
             </div>
