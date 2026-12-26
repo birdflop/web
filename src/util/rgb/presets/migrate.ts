@@ -99,16 +99,33 @@ function migrateFromV4(preset: Record<string, unknown>): rgbPreset | undefined {
   };
 }
 
-export function migratePresetsFromCookies(savedPresets: rgbPreset[]) {
-  const cookie = getClientCookies();
-  if (cookie['presets']) {
-    const cookiePresets = decodeURIComponent(cookie['presets']);
-    const parsed = JSON.parse(cookiePresets) as { savedPresets?: rgbPreset[] };
-    const privatePresetsFromCookie = parsed?.savedPresets || [];
-    savedPresets = savedPresets.concat(privatePresetsFromCookie);
-    // remove cookie
-    document.cookie =
-      'presets=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-  }
-  localStorage.setItem('privatePresets', JSON.stringify(savedPresets));
+export function migratePresetsFromCookies(savedPresets: rgbPreset[] = []) {
+  // An existing local list, even an empty one, has already been migrated.
+  const stored = localStorage.getItem('privatePresets');
+  if (stored !== null) return readPresetList(JSON.parse(stored));
+
+  const cookie = getClientCookies().presets;
+  if (!cookie) return savedPresets;
+
+  const parsed = JSON.parse(decodeURIComponent(cookie)) as {
+    savedPresets?: unknown;
+  } | null;
+  const presets = savedPresets.concat(readPresetList(parsed?.savedPresets));
+
+  // Keep the original cookie available if the storage write fails.
+  localStorage.setItem('privatePresets', JSON.stringify(presets));
+  document.cookie = 'presets=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+  return presets;
+}
+
+function readPresetList(value: unknown): rgbPreset[] {
+  if (
+    !Array.isArray(value) ||
+    !value.every(
+      (item: unknown) =>
+        item !== null && typeof item === 'object' && !Array.isArray(item)
+    )
+  )
+    throw new Error('Invalid saved presets');
+  return value as rgbPreset[];
 }
