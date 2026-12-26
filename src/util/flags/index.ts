@@ -41,6 +41,10 @@ export const flagOptions = [
     value: 'none',
   },
   {
+    name: 'Proxy',
+    value: 'proxy',
+  },
+  {
     name: "Aikar's Flags",
     value: 'aikars',
     help: 'https://docs.papermc.io/paper/aikars-flags',
@@ -58,6 +62,11 @@ export const flagOptions = [
   {
     name: 'Benchmarked (ZGC, Java 25+)',
     value: 'benchmarkedZGC',
+    help: 'https://github.com/brucethemoose/Minecraft-Performance-Flags-Benchmarks',
+  },
+  {
+    name: 'Benchmarked (Shenandoah)',
+    value: 'benchmarkedShenandoah',
     help: 'https://github.com/brucethemoose/Minecraft-Performance-Flags-Benchmarks',
   },
   {
