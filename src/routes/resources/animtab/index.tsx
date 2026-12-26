@@ -12,6 +12,7 @@ import {
 import { defaultDescription, generateHead } from '~/root';
 import { routeLoader$ } from '@qwik.dev/router';
 import { getCookies, setCookies } from '~/util/dataUtils';
+import { startPreviewLoop } from '~/util/rgb/previewLoop';
 import {
   ANIMATION_STYLES,
   AnimationOutput,
@@ -121,20 +122,16 @@ export default component$(() => {
 
   // Animtab frames updater
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() => {
-    let lastTime = performance.now();
-    function setFrame(currentTime: number) {
-      const deltaTime = currentTime - lastTime;
-      if (framesStore.list[0] && deltaTime > animtabStore.speed) {
-        framesStore.current =
-          framesStore.current + 1 >= framesStore.list.length
-            ? 0
-            : framesStore.current + 1;
-        lastTime = currentTime;
-      }
-      requestAnimationFrame(setFrame);
-    }
-    setFrame(performance.now());
+  useVisibleTask$(({ cleanup }) => {
+    cleanup(
+      startPreviewLoop(
+        () => {
+          const count = framesStore.list.length;
+          if (count) framesStore.current = (framesStore.current + 1) % count;
+        },
+        () => animtabStore.speed
+      )
+    );
   });
 
   return (

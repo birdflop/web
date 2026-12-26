@@ -19,6 +19,7 @@ import {
 
 import { inlineTranslate } from 'qwik-speak';
 import { setCookies } from '~/util/dataUtils';
+import { startPreviewLoop } from '~/util/rgb/previewLoop';
 
 import CaseLower from 'lucide-icons-qwik/icons/CaseLower';
 import CaseUpper from 'lucide-icons-qwik/icons/CaseUpper';
@@ -112,7 +113,7 @@ export default component$(
 
     // Obfuscate effect
     // oxlint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(({ track }) => {
+    useVisibleTask$(({ track, cleanup }) => {
       if (!isBrowser) return;
 
       track(() => rgbStore.baseFormatting.obfuscate);
@@ -138,7 +139,7 @@ export default component$(
         return;
       }
 
-      const tick = () => {
+      const draw = () => {
         spans().forEach((el) => {
           const dt = el.getAttribute('data-text') ?? '';
           if (dt === '\n' || dt === '\r') return;
@@ -148,9 +149,8 @@ export default component$(
             restore(el);
           }
         });
-        requestAnimationFrame(tick);
       };
-      tick();
+      cleanup(startPreviewLoop(draw));
     });
 
     // Flopbird guide
