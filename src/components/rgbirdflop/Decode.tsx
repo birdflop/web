@@ -94,7 +94,7 @@ export default component$(({ hidden }: { hidden: boolean }) => {
         <textarea
           id="decode"
           class="lum-input font-mc h-16 w-full whitespace-pre-wrap"
-          placeholder={generateOutput(rgbStore)}
+          placeholder={hidden ? undefined : generateOutput(rgbStore)}
           onInput$={async (e, el) => {
             const threshold = document.getElementById(
               'threshold'
