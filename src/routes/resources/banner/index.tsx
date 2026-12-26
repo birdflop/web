@@ -14,6 +14,9 @@ import { inlineTranslate } from 'qwik-speak';
 import ChevronLeft from 'lucide-icons-qwik/icons/ChevronLeft';
 import ChevronRight from 'lucide-icons-qwik/icons/ChevronRight';
 import Copy from 'lucide-icons-qwik/icons/Copy';
+import Dices from 'lucide-icons-qwik/icons/Dices';
+import Download from 'lucide-icons-qwik/icons/Download';
+import Eraser from 'lucide-icons-qwik/icons/Eraser';
 import Eye from 'lucide-icons-qwik/icons/Eye';
 import Plus from 'lucide-icons-qwik/icons/Plus';
 import Presentation from 'lucide-icons-qwik/icons/Presentation';
@@ -29,9 +32,14 @@ import { openItemsContext } from '~/routes/layout';
 import { defaultDescription, generateHead } from '~/root';
 import Output from '~/components/Elements/Output';
 import PatternPicker from '~/components/banner/PatternPicker';
-import { ButtonContainer } from '@luminescent/ui-qwik';
+import { ButtonContainer, SelectMenu } from '@luminescent/ui-qwik';
 
 import colors from '~/util/banner/colors';
+import {
+  generateBannerCommand,
+  generateRandomBanner,
+  type BannerCommandTarget,
+} from '~/util/banner/commands';
 import patterns from '~/util/banner/patterns';
 import swapItems from '~/util/banner/swapItems';
 
@@ -51,6 +59,7 @@ export default component$(() => {
     useSignal<HTMLCanvasElement>() as Signal<HTMLCanvasElement>;
 
   const openPopup = useSignal(-1);
+  const commandTarget = useSignal<BannerCommandTarget>('banner');
   const openItems = useContext(openItemsContext);
   const bannerTexture = useSignal<NoSerialize<THREE.CanvasTexture>>();
 
@@ -338,10 +347,12 @@ export default component$(() => {
                 );
               })}
             </ButtonContainer>
-            <h6 class="flex items-center gap-3">
+            <h6 class="flex flex-wrap items-center gap-2">
               {t('banner.options.patterns@@Patterns')}
               <button
+                type="button"
                 class="lum-btn lum-grad-bg-green-700 hover:lum-bg-green-600 p-2"
+                title={t('banner.options.addPattern@@Add pattern')}
                 onClick$={() => {
                   const color = Object.keys(colors)[
                     Math.floor(Math.random() * Object.keys(colors).length)
@@ -355,6 +366,33 @@ export default component$(() => {
                 }}
               >
                 <Plus size={20} />
+              </button>
+              <button
+                type="button"
+                class="lum-btn lum-btn-p-1 text-sm"
+                title={t('banner.options.randomize@@Randomize banner')}
+                onClick$={() => {
+                  const next = generateRandomBanner();
+                  bannerStore.color = next.color;
+                  bannerStore.patterns = next.patterns;
+                  openPopup.value = -1;
+                }}
+              >
+                <Dices size={16} />
+                {t('banner.options.randomize@@Randomize')}
+              </button>
+              <button
+                type="button"
+                class="lum-btn lum-btn-p-1 text-sm"
+                disabled={bannerStore.patterns.length === 0}
+                title={t('banner.options.clear@@Clear patterns')}
+                onClick$={() => {
+                  bannerStore.patterns = [];
+                  openPopup.value = -1;
+                }}
+              >
+                <Eraser size={16} />
+                {t('banner.options.clear@@Clear')}
               </button>
             </h6>
 
@@ -477,20 +515,52 @@ export default component$(() => {
           </div>
           <Output
             class="font-mc"
-            value={`/give @p minecraft:${bannerStore.color}_banner[banner_patterns=[${bannerStore.patterns.map((pattern) => `{pattern:${pattern.pattern},color:${pattern.color}}`).join(',')}]]`}
+            value={generateBannerCommand(
+              bannerStore.color,
+              bannerStore.patterns,
+              commandTarget.value
+            )}
           >
-            <span q:slot="label" class="text-lum-text-secondary text-sm">
-              {t('banner.command.title@@Command')}
-            </span>
+            <SelectMenu
+              q:slot="label"
+              id="command-target"
+              class="lum-btn-p-1 text-sm"
+              btnProps={{ class: 'lum-btn-p-1' }}
+              value={commandTarget.value}
+              onChange$={(e, el) => {
+                commandTarget.value = el.value as BannerCommandTarget;
+              }}
+              values={[
+                { name: t('banner.command.banner@@Banner'), value: 'banner' },
+                { name: t('banner.command.shield@@Shield'), value: 'shield' },
+              ]}
+            />
           </Output>
         </div>
         <div
           class="sm:border-l-lum-border/10 flex flex-col gap-2 sm:border-l sm:pl-2"
           id="outputcolumn"
         >
-          <div class="hidden items-center gap-2 p-2 font-semibold sm:flex">
-            <Eye />
-            {t('banner.preview@@Preview')}
+          <div class="hidden items-center justify-between gap-2 p-2 font-semibold sm:flex">
+            <span class="flex items-center gap-2">
+              <Eye />
+              {t('banner.preview@@Preview')}
+            </span>
+            <button
+              type="button"
+              class="lum-btn lum-btn-p-1 text-sm font-normal"
+              onClick$={() => {
+                const canvas = textureCanvas.value;
+                if (!canvas || !canvas.width || !canvas.height) return;
+                const anchor = document.createElement('a');
+                anchor.href = canvas.toDataURL('image/png');
+                anchor.download = `${bannerStore.color}-banner.png`;
+                anchor.click();
+              }}
+            >
+              <Download size={16} />
+              {t('banner.downloadTexture@@Download Texture')}
+            </button>
           </div>
           <canvas
             ref={preview}
