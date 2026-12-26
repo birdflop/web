@@ -21,6 +21,7 @@ const sharedFlags: SharedFlags = {
   bukkit: [
     'none',
     'aikars',
+    'meowice',
     'benchmarkedG1GC',
     'benchmarkedZGC',
     'benchmarkedShenandoah',

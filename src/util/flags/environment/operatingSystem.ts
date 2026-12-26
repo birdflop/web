@@ -237,7 +237,7 @@ export const operatingSystem: EnvironmentOptions<OperatingSystemOption> = {
   },
   command: {
     file: false,
-    config: [...sharedConfig],
+    config: [...sharedConfig, 'gui'],
     generate: (config) => {
       const base = [];
 

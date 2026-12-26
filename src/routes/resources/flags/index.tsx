@@ -16,8 +16,13 @@ import {
 
 import { inlineTranslate } from 'qwik-speak';
 import { getCookies, setCookies } from '~/util/dataUtils';
-import { flagsDefaults, generateResult } from '~/util/flags/generateResult';
-import type { AvailableFlags } from '~/util/flags/flags';
+import { generateResult } from '~/util/flags/generateResult';
+import {
+  availableFlags,
+  selectFlagOption,
+  restoreFlagSettings,
+  supportsToggle,
+} from '~/util/flags/settings';
 import { extraFlags as extFlags } from '~/util/flags/flags';
 import { serverType as srvType } from '~/util/flags/environment/serverType';
 import Box from 'lucide-icons-qwik/icons/Box';
@@ -32,11 +37,11 @@ import { deepTrack } from '~/util/track';
 import Output from '~/components/Elements/Output';
 import PencilLine from 'lucide-icons-qwik/icons/PencilLine';
 import HardDrive from 'lucide-icons-qwik/icons/HardDrive';
-import { environmentOptions, flagOptions, softwareOptions } from '~/util/flags';
+import { environmentOptions, softwareOptionsFlags } from '~/util/flags';
 
 export const useCookies = routeLoader$(({ cookie, url }) => {
-  const cookies = getCookies(cookie, 'parsed', url.searchParams);
-  return cookies;
+  const { cookies } = getCookies(cookie, 'parsed', url.searchParams);
+  return restoreFlagSettings(cookies);
 });
 
 export default component$(() => {
@@ -49,7 +54,6 @@ export default component$(() => {
       description: t(
         'flags.gui.description@@Whether to display the built-in server management GUI.'
       ),
-      disable: ['pterodactyl', 'velocity', 'waterfall'],
     },
     variables: {
       icon: Code,
@@ -57,7 +61,6 @@ export default component$(() => {
       description: t(
         'flags.variables.description@@Whether to use environment variables within the script to define memory, file name, and other commonly changed elements.'
       ),
-      disable: [] as string[],
     },
     autoRestart: {
       icon: RefreshCw,
@@ -65,7 +68,6 @@ export default component$(() => {
       description: t(
         'flags.autoRestart.description@@Whether to automatically restart after it is stopped.'
       ),
-      disable: [] as string[],
     },
   };
 
@@ -97,20 +99,15 @@ export default component$(() => {
     },
   };
 
-  const cookies = useCookies().value;
-  const flagsStore = useStore(
-    {
-      ...flagsDefaults,
-      ...cookies,
-    },
-    { deep: true }
-  );
+  const settings = useCookies().value;
+  const flagsStore = useStore({ ...settings }, { deep: true });
+  const flagOptions = availableFlags(flagsStore.serverType);
 
   useTask$(({ track }) => {
     if (isBrowser) setCookies('parsed', flagsStore);
     deepTrack(track, flagsStore);
   });
-  const CurrentSoftware = softwareOptions[flagsStore.serverType];
+  const CurrentSoftware = softwareOptionsFlags[flagsStore.serverType];
   const CurrentEnvironment = environmentOptions[flagsStore.operatingSystem];
 
   return (
@@ -158,8 +155,7 @@ export default component$(() => {
                   id="os"
                   class="flex w-full items-center"
                   onChange$={(e, el) => {
-                    flagsStore.operatingSystem =
-                      el.value as typeof flagsStore.operatingSystem;
+                    selectFlagOption(flagsStore, 'operatingSystem', el.value);
                   }}
                   values={Object.entries(environmentOptions).map(
                     ([key, option]) => ({
@@ -188,10 +184,9 @@ export default component$(() => {
                   id="software"
                   class="w-full"
                   onChange$={(e, el) => {
-                    flagsStore.serverType =
-                      el.value as typeof flagsStore.serverType;
+                    selectFlagOption(flagsStore, 'serverType', el.value);
                   }}
-                  values={Object.entries(softwareOptions).map(
+                  values={Object.entries(softwareOptionsFlags).map(
                     ([key, option]) => ({
                       name: option.name,
                       value: key,
@@ -199,7 +194,7 @@ export default component$(() => {
                   )}
                   value={flagsStore.serverType}
                 >
-                  {Object.entries(softwareOptions).map(([key, Option]) => (
+                  {Object.entries(softwareOptionsFlags).map(([key, Option]) => (
                     <Option.icon key={key} size={20} q:slot={`before-${key}`} />
                   ))}
                   <CurrentSoftware.icon size={20} q:slot="dropdown-before" />
@@ -261,9 +256,9 @@ export default component$(() => {
                 <SelectMenu
                   id="flags"
                   class="w-full"
-                  onChange$={(e, el) =>
-                    (flagsStore.flags = el.value as AvailableFlags)
-                  }
+                  onChange$={(e, el) => {
+                    selectFlagOption(flagsStore, 'flags', el.value);
+                  }}
                   values={flagOptions.map((option) => ({
                     name: option.name ?? t(option.translatedName),
                     value: option.value,
@@ -271,22 +266,24 @@ export default component$(() => {
                   value={flagsStore.flags}
                 />
               </Label>
-              <Dropdown id="flagshelp">
-                <CircleHelp size={24} q:slot="dropdown" />
-                {flagOptions.map((option) => {
-                  if (!option.help) return null;
-                  return (
-                    <a
-                      key={option.value}
-                      class="lum-btn lum-bg-transparent rounded-lum-1"
-                      href={option.help}
-                      target="_blank"
-                    >
-                      {option.name}
-                    </a>
-                  );
-                })}
-              </Dropdown>
+              {flagOptions.some((option) => option.help) && (
+                <Dropdown id="flagshelp">
+                  <CircleHelp size={24} q:slot="dropdown" />
+                  {flagOptions.map((option) => {
+                    if (!option.help) return null;
+                    return (
+                      <a
+                        key={option.value}
+                        class="lum-btn lum-bg-transparent rounded-lum-1"
+                        href={option.help}
+                        target="_blank"
+                      >
+                        {option.name}
+                      </a>
+                    );
+                  })}
+                </Dropdown>
+              )}
             </div>
             <p class="text-lum-text-secondary text-sm">
               {t(
@@ -310,12 +307,7 @@ export default component$(() => {
                 (typeof configOptions)[keyof typeof configOptions],
               ][]
             )
-              .filter(([, option]) => {
-                return (
-                  !option.disable?.includes(flagsStore.operatingSystem) &&
-                  !option.disable?.includes(flagsStore.serverType)
-                );
-              })
+              .filter(([id]) => supportsToggle(flagsStore, id))
               .map(([id, option]) => (
                 <div key={id} class="flex flex-col gap-1">
                   <Toggle
@@ -353,12 +345,9 @@ export default component$(() => {
                     id={id}
                     checked={flagsStore.extraFlags.includes(id)}
                     onClick$={(e, el) => {
-                      if (el.checked) flagsStore.extraFlags.push(id);
-                      else
-                        flagsStore.extraFlags.splice(
-                          flagsStore.extraFlags.indexOf(id),
-                          1
-                        );
+                      flagsStore.extraFlags = el.checked
+                        ? [...flagsStore.extraFlags, id]
+                        : flagsStore.extraFlags.filter((flag) => flag !== id);
                     }}
                   >
                     <option.icon />
