@@ -11,7 +11,12 @@ import {
   segmentText,
   isFormattingEqual,
 } from './RGBUtils';
-import { animTABDefaults, rgbDefaults, Formatting } from './Defaults';
+import {
+  ANIMATION_STYLES,
+  animTABDefaults,
+  rgbDefaults,
+  Formatting,
+} from './Defaults';
 
 export function generateAnimTABFrames(
   rgbOptions: typeof rgbDefaults,
@@ -22,16 +27,14 @@ export function generateAnimTABFrames(
   const colors = rgbOptions.colors.map(getRGBColorStop);
   const text = rgbOptions.text ?? 'Birdflop';
 
-  let loopAmount;
   const length = (text.length * animtabStore.length) / rgbOptions.colorLength;
-  switch (Number(animtabStore.type)) {
-    case 3:
-      loopAmount = length;
-      break;
-    default:
-      loopAmount = length * 2 - 2;
-      break;
-  }
+  const bouncing = Number(animtabStore.type) === ANIMATION_STYLES.BOUNCING;
+  const loopAmount = Math.max(1, Math.ceil(bouncing ? length : length * 2 - 2));
+  // Both the preview and the export must fit in JavaScript arrays, including
+  // the return trip of a bouncing animation.
+  const frameCount = bouncing ? loopAmount * 2 : loopAmount;
+  if (!Number.isFinite(length) || length <= 0 || frameCount > 0xffffffff)
+    return { OutputArray: [], frames: [] };
 
   const colorFrames = [];
   const textFrames = [];
@@ -86,7 +89,7 @@ export function generateAnimTABFrames(
   if (Number(animtabStore.type) === 1) {
     processedOutputArray = [...OutputArray].reverse();
     processedFrames = [...colorFrames].reverse();
-  } else if (Number(animtabStore.type) === 3) {
+  } else if (bouncing && loopAmount > 1) {
     const OutputArray2 = OutputArray.slice();
     processedOutputArray = [...OutputArray].reverse().concat(OutputArray2);
     const colorFrames2 = colorFrames.slice();
