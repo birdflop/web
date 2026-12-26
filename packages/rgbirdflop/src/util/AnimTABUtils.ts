@@ -2,6 +2,8 @@ import { ColorAnimatedGradient } from './ColorUtils';
 import { rgbToHex } from './Colors';
 import {
   applyMiniMessageFormatting,
+  buildFormatCodes,
+  formatNewlines,
   getFormattingAtOffset,
   getRGBColorStop,
   sortColors,
@@ -12,6 +14,20 @@ import {
   isFormattingEqual,
 } from './RGBUtils';
 import { animTABDefaults, rgbDefaults, Formatting } from './Defaults';
+
+type SolidFrame = {
+  type: 'solid';
+  text: string;
+  colors: string[];
+};
+
+type SegmentsFrame = {
+  type: 'segments';
+  segments: string[];
+  colors: (string | null)[];
+};
+
+type TextFrame = SolidFrame | SegmentsFrame;
 
 export function generateAnimTABFrames(
   rgbOptions: typeof rgbDefaults,
@@ -24,7 +40,8 @@ export function generateAnimTABFrames(
 
   let loopAmount;
   const length = (text.length * animtabStore.length) / rgbOptions.colorLength;
-  switch (Number(animtabStore.type)) {
+  const animType = Number(animtabStore.type);
+  switch (animType) {
     case 3:
       loopAmount = length;
       break;
@@ -33,60 +50,63 @@ export function generateAnimTABFrames(
       break;
   }
 
-  const colorFrames = [];
-  const textFrames = [];
+  const frameCount = loopAmount > 0 ? Math.ceil(loopAmount) : 0;
+  if (frameCount === 0) return { OutputArray: [], frames: [] };
 
-  for (let n = 0; n < loopAmount; n++) {
-    const frameColors = [];
-    const gradient = new ColorAnimatedGradient(
-      colors,
-      length,
-      n,
-      rgbOptions.gradientType
-    );
+  const gradient = new ColorAnimatedGradient(
+    colors,
+    length,
+    0,
+    rgbOptions.gradientType
+  );
+  const colorFrames: (string | null)[][] = [];
+  const textFrames: TextFrame[] = [];
 
-    if (animtabStore.type === 4) {
+  if (animtabStore.type === 4) {
+    for (let n = 0; n < frameCount; n++) {
       let hex = rgbToHex(gradient.next());
       if (rgbOptions.lowercase) hex = hex.toLowerCase();
-      frameColors.push(hex);
+      colorFrames.push([hex]);
       textFrames.push({ type: 'solid', text, colors: [hex] });
-    } else {
-      const segments = segmentText(text, rgbOptions.colorLength);
-
-      const segmentColors = [];
-
-      for (const segment of segments) {
-        if (rgbOptions.trimSpaces && segment.match(/^\s+$/)) {
-          segmentColors.push(null);
-          frameColors.push(null);
-          continue;
-        }
-
-        let hex = rgbToHex(gradient.next());
-        if (rgbOptions.lowercase) hex = hex.toLowerCase();
-        segmentColors.push(hex);
-        frameColors.push(hex);
-      }
-
-      textFrames.push({ type: 'segments', segments, colors: segmentColors });
+    }
+  } else {
+    const segments = segmentText(text, rgbOptions.colorLength);
+    const isTrimmedSpace: boolean[] = [];
+    let nonSpaceCount = 0;
+    for (let i = 0; i < segments.length; i++) {
+      const trimmed = rgbOptions.trimSpaces && /^\s+$/.test(segments[i]);
+      isTrimmedSpace.push(trimmed);
+      if (!trimmed) nonSpaceCount++;
     }
 
-    colorFrames.push(frameColors);
+    const totalSteps = nonSpaceCount > 0 ? frameCount + nonSpaceCount - 1 : 0;
+    const stepHexes: string[] = [];
+    for (let step = 0; step < totalSteps; step++) {
+      let hex = rgbToHex(gradient.next());
+      if (rgbOptions.lowercase) hex = hex.toLowerCase();
+      stepHexes.push(hex);
+    }
+
+    for (let n = 0; n < frameCount; n++) {
+      const segmentColors: (string | null)[] = [];
+      let stepOffset = n;
+      for (let i = 0; i < segments.length; i++) {
+        segmentColors.push(isTrimmedSpace[i] ? null : stepHexes[stepOffset++]);
+      }
+      colorFrames.push(segmentColors);
+      textFrames.push({ type: 'segments', segments, colors: segmentColors });
+    }
   }
 
-  const OutputArray = formatFrames(
-    { colorFrames, textFrames },
-    rgbOptions,
-    animtabStore
-  );
+  const OutputArray = formatFrames(textFrames, rgbOptions, gradient, length);
 
   let processedOutputArray = OutputArray;
   let processedFrames = colorFrames;
 
-  if (Number(animtabStore.type) === 1) {
+  if (animType === 1) {
     processedOutputArray = [...OutputArray].reverse();
     processedFrames = [...colorFrames].reverse();
-  } else if (Number(animtabStore.type) === 3) {
+  } else if (animType === 3) {
     const OutputArray2 = OutputArray.slice();
     processedOutputArray = [...OutputArray].reverse().concat(OutputArray2);
     const colorFrames2 = colorFrames.slice();
@@ -96,156 +116,248 @@ export function generateAnimTABFrames(
   return { OutputArray: processedOutputArray, frames: processedFrames };
 }
 
+function createGradientHexSampler(gradient: ColorAnimatedGradient) {
+  const cache = new Map<number, string>();
+  return (offset: number): string => {
+    const cached = cache.get(offset);
+    if (cached !== undefined) return cached;
+    const hex = rgbToHex(gradient.colorAtStep(offset));
+    if (!Number.isNaN(offset)) {
+      cache.set(offset, hex);
+    }
+    return hex;
+  };
+}
+
 function formatFrames(
-  frames: { colorFrames?: (string | null)[][]; textFrames: any },
+  textFrames: TextFrame[],
   rgbOptions: typeof rgbDefaults,
-  animtabStore: typeof animTABDefaults
+  gradient: ColorAnimatedGradient,
+  length: number
 ) {
-  const { textFrames } = frames;
-  const OutputArray = [];
+  const OutputArray: string[] = [];
   const text = rgbOptions.text ?? 'Birdflop';
+  const firstFrame = textFrames[0];
+
+  if (!firstFrame) return OutputArray;
+
+  if (rgbOptions.colorFormat.color === 'MiniMessage') {
+    if (firstFrame.type === 'solid') {
+      const formatting = getFormattingAtOffset(0, rgbOptions);
+      const formattedText = applyMiniMessageFormatting(
+        text,
+        formatting,
+        rgbOptions
+      );
+      for (let n = 0; n < textFrames.length; n++) {
+        const hex = textFrames[n].colors[0];
+        const output = `<color:#${hex}>${formattedText}</color>`;
+        OutputArray.push(applyWrappers(output, rgbOptions));
+      }
+      return OutputArray;
+    }
+
+    const sampleHex = createGradientHexSampler(gradient);
+    const hasCustomPositions = rgbOptions.colors.some(
+      (color, i) => color.pos != (100 / (rgbOptions.colors.length - 1)) * i
+    );
+
+    if (hasCustomPositions) {
+      const customPlan = prepareMiniMessageCustomPlan(text, rgbOptions);
+      for (let n = 0; n < textFrames.length; n++) {
+        const output = formatMiniMessageCustomPositions(
+          customPlan,
+          sampleHex,
+          length,
+          n
+        );
+        OutputArray.push(applyWrappers(output, rgbOptions));
+      }
+      return OutputArray;
+    }
+
+    const colorCount = rgbOptions.colors.length;
+    const stepStride = length / colorCount;
+    const formatting = getFormattingAtOffset(0, rgbOptions);
+    const formattedText = applyMiniMessageFormatting(
+      text,
+      formatting,
+      rgbOptions
+    );
+
+    for (let n = 0; n < textFrames.length; n++) {
+      const animatedColors: string[] = [];
+      for (let i = 0; i < colorCount; i++) {
+        const offset = (n + i * stepStride) % length;
+        animatedColors.push('#' + sampleHex(offset));
+      }
+      if (animatedColors.length < 2) {
+        animatedColors.push('#' + animatedColors[0]);
+      }
+      const output = `<gradient:${animatedColors.join(':')}>${formattedText}</gradient>`;
+      OutputArray.push(applyWrappers(output, rgbOptions));
+    }
+    return OutputArray;
+  }
+
+  if (firstFrame.type === 'solid') {
+    const formatting = getFormattingAtOffset(0, rgbOptions);
+    for (let n = 0; n < textFrames.length; n++) {
+      const hex = textFrames[n].colors[0] ?? '';
+      const output = renderTemplateSegment(hex, text, formatting, rgbOptions);
+      OutputArray.push(applyWrappers(output, rgbOptions));
+    }
+    return OutputArray;
+  }
+
+  const segments = firstFrame.segments;
+  const segmentFormattings: Formatting[] = [];
+  const sameFormattingAsPrev: boolean[] = [];
+  const nullSegmentTexts: string[] = [];
+  const formattedSegmentTexts: string[] = [];
+  const segmentHasDollar: boolean[] = [];
+  const segmentFormatCodes: string[] = [];
+  const skipSegmentOutputs: (string | null)[] = [];
+  const baseTemplate = rgbOptions.colorFormat.color;
+  const canPrecomputeSkip = baseTemplate.includes('$c');
+  const hasSelectiveFormatting = Boolean(
+    rgbOptions.formatting && rgbOptions.formatting.length > 0
+  );
+  const canUseFastTemplate =
+    !hasSelectiveFormatting &&
+    canPrecomputeSkip &&
+    !baseTemplate.includes('$C') &&
+    !baseTemplate.includes('$F');
+
+  let charIndex = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    const formatting = getFormattingAtOffset(charIndex, rgbOptions);
+    segmentFormattings.push(formatting);
+    sameFormattingAsPrev.push(
+      i > 0 && isFormattingEqual(formatting, segmentFormattings[i - 1])
+    );
+    nullSegmentTexts.push(
+      formatting.font ? applyFont(segment, formatting.font) : segment
+    );
+    let segText = formatNewlines(segment, rgbOptions.colorFormat.newline);
+    if (formatting.font) {
+      segText = applyFont(segText, formatting.font);
+    }
+    formattedSegmentTexts.push(segText);
+    segmentHasDollar.push(segText.includes('$'));
+    segmentFormatCodes.push(buildFormatCodes(formatting, rgbOptions));
+    skipSegmentOutputs.push(
+      canPrecomputeSkip
+        ? renderTemplateSegment('', segment, formatting, rgbOptions, true)
+        : null
+    );
+    charIndex += segment.length;
+  }
+
+  const hexTemplateCache = canUseFastTemplate
+    ? new Map<string, [string, string]>()
+    : null;
+  const getHexTemplateParts = (
+    hex: string,
+    formatCodes: string
+  ): [string, string] => {
+    const key = formatCodes ? `${hex}\0${formatCodes}` : hex;
+    const cached = hexTemplateCache!.get(key);
+    if (cached) return cached;
+    let out = baseTemplate;
+    for (let k = 1; k <= 6; k++) {
+      out = out.replace(`$${k}`, hex.charAt(k - 1));
+    }
+    out = out.replace('$f', formatCodes);
+    if (rgbOptions.lowercase) out = out.toLowerCase();
+    const cIndex = out.indexOf('$c');
+    const parts: [string, string] = [
+      out.slice(0, cIndex),
+      out.slice(cIndex + 2),
+    ];
+    hexTemplateCache!.set(key, parts);
+    return parts;
+  };
 
   for (let n = 0; n < textFrames.length; n++) {
-    const frame = textFrames[n];
+    const frameColors = textFrames[n].colors;
     let output = '';
+    let previousHex: string | null = null;
 
-    if (rgbOptions.colorFormat.color === 'MiniMessage') {
-      if (frame.type === 'solid') {
-        const hex = frame.colors[0];
-        const formatting = getFormattingAtOffset(0, rgbOptions);
-        output = `<color:#${hex}>${applyMiniMessageFormatting(text, formatting, rgbOptions)}</color>`;
-      } else if (frame.type === 'segments') {
-        if (
-          rgbOptions.colors.find(
-            (color, i) =>
-              color.pos != (100 / (rgbOptions.colors.length - 1)) * i
-          )
-        ) {
-          output = formatMiniMessageCustomPositions(
-            rgbOptions,
-            animtabStore,
-            n
-          );
-        } else {
-          const animatedColors = [];
+    for (let i = 0; i < segments.length; i++) {
+      const hex = frameColors[i];
 
-          for (let i = 0; i < rgbOptions.colors.length; i++) {
-            const colors = rgbOptions.colors.map(getRGBColorStop);
-            const length =
-              (text.length * animtabStore.length) / rgbOptions.colorLength;
-
-            const offset =
-              (n + i * (length / rgbOptions.colors.length)) % length;
-            const shiftedGradient = new ColorAnimatedGradient(
-              colors,
-              length,
-              offset,
-              rgbOptions.gradientType
-            );
-            const color = rgbToHex(shiftedGradient.next());
-            animatedColors.push('#' + color);
-          }
-
-          if (animatedColors.length < 2) {
-            animatedColors.push('#' + animatedColors[0]);
-          }
-
-          const formatting = getFormattingAtOffset(0, rgbOptions);
-          output = `<gradient:${animatedColors.join(':')}>${applyMiniMessageFormatting(text, formatting, rgbOptions)}</gradient>`;
-        }
+      if (hex === null) {
+        output += nullSegmentTexts[i];
+        previousHex = null;
+        continue;
       }
-    } else if (frame.type === 'solid') {
-      const hex = frame.colors[0];
-      const formatting = getFormattingAtOffset(0, rgbOptions);
-      output = renderTemplateSegment(hex, text, formatting, rgbOptions);
-    } else if (frame.type === 'segments') {
-      let charIndex = 0;
-      let previousHex: string | null = null;
-      let previousFormatting: Formatting | null = null;
-      for (let i = 0; i < frame.segments.length; i++) {
-        const segment = frame.segments[i];
-        const hex = frame.colors[i];
 
-        if (hex === null) {
-          const formatting = getFormattingAtOffset(charIndex, rgbOptions);
-          let segText = segment;
-          if (formatting.font) {
-            segText = applyFont(segText, formatting.font);
-          }
-          output += segText;
-          charIndex += segment.length;
-          previousHex = null;
-          previousFormatting = null;
-          continue;
-        }
+      const skipColor =
+        previousHex !== null && hex === previousHex && sameFormattingAsPrev[i];
 
-        const formatting = getFormattingAtOffset(charIndex, rgbOptions);
-        const skipColor =
-          previousHex !== null &&
-          hex === previousHex &&
-          isFormattingEqual(formatting, previousFormatting);
+      if (skipColor && skipSegmentOutputs[i] !== null) {
+        output += skipSegmentOutputs[i];
+      } else if (canUseFastTemplate && !segmentHasDollar[i]) {
+        const [prefix, suffix] = getHexTemplateParts(
+          hex,
+          segmentFormatCodes[i]
+        );
+        output += prefix + formattedSegmentTexts[i] + suffix;
+      } else {
         output += renderTemplateSegment(
           hex,
-          segment,
-          formatting,
+          segments[i],
+          segmentFormattings[i],
           rgbOptions,
           skipColor
         );
-        previousHex = hex;
-        previousFormatting = formatting;
-        charIndex += segment.length;
       }
+      previousHex = hex;
     }
 
-    output = applyWrappers(output, rgbOptions);
-    OutputArray.push(output);
+    OutputArray.push(applyWrappers(output, rgbOptions));
   }
 
   return OutputArray;
 }
 
-function formatMiniMessageCustomPositions(
-  rgbOptions: typeof rgbDefaults,
-  animtabStore: typeof animTABDefaults,
-  frameIndex: number
-) {
-  const text = rgbOptions.text ?? 'Birdflop';
+type MiniMessageCustomSlice = {
+  currentIndex: number;
+  nextIndex: number;
+  innerText: string;
+};
+
+type MiniMessageCustomPlan = {
+  stopCount: number;
+  slices: MiniMessageCustomSlice[];
+};
+
+function prepareMiniMessageCustomPlan(
+  text: string,
+  rgbOptions: typeof rgbDefaults
+): MiniMessageCustomPlan {
   const colors = sortColors(rgbOptions.colors);
-  let output = '';
 
   if (colors[0].pos !== 0) colors.unshift({ hex: colors[0].hex, pos: 0 });
   if (colors[colors.length - 1].pos !== 100)
     colors.push({ hex: colors[colors.length - 1].hex, pos: 100 });
 
-  const animatedColors = colors.map((color, i) => {
-    const colorArray = rgbOptions.colors.map(getRGBColorStop);
-    const length = (text.length * animtabStore.length) / rgbOptions.colorLength;
-    const offset = (frameIndex + i * (length / colors.length)) % length;
-    const shiftedGradient = new ColorAnimatedGradient(
-      colorArray,
-      length,
-      offset,
-      rgbOptions.gradientType
-    );
-    return {
-      hex: rgbToHex(shiftedGradient.next()),
-      pos: color.pos,
-    };
-  });
+  const slices: MiniMessageCustomSlice[] = [];
+  const numSteps = text.length;
 
-  for (let i = 0; i < animatedColors.length - 1; i++) {
-    let currentColor = animatedColors[i];
-    let nextColor = animatedColors[i + 1];
+  for (let i = 0; i < colors.length - 1; i++) {
+    let currentIndex = i;
+    let nextIndex = i + 1;
 
-    if (currentColor.pos > nextColor.pos) {
-      const newColor = currentColor;
-      currentColor = nextColor;
-      nextColor = newColor;
+    if (colors[currentIndex].pos > colors[nextIndex].pos) {
+      currentIndex = i + 1;
+      nextIndex = i;
     }
 
-    const numSteps = text.length;
-    const lowerRange = Math.round((currentColor.pos / 100) * numSteps);
-    const upperRange = Math.round((nextColor.pos / 100) * numSteps);
+    const lowerRange = Math.round((colors[currentIndex].pos / 100) * numSteps);
+    const upperRange = Math.round((colors[nextIndex].pos / 100) * numSteps);
 
     if (lowerRange === upperRange) continue;
 
@@ -255,7 +367,31 @@ function formatMiniMessageCustomPositions(
       formatting,
       rgbOptions
     );
-    output += `<gradient:#${currentColor.hex}:#${nextColor.hex}>${innerText}</gradient>`;
+    slices.push({ currentIndex, nextIndex, innerText });
+  }
+
+  return { stopCount: colors.length, slices };
+}
+
+function formatMiniMessageCustomPositions(
+  plan: MiniMessageCustomPlan,
+  sampleHex: (offset: number) => string,
+  length: number,
+  frameIndex: number
+) {
+  const { stopCount, slices } = plan;
+  const stepStride = length / stopCount;
+  const animatedHexes: string[] = [];
+
+  for (let i = 0; i < stopCount; i++) {
+    const offset = (frameIndex + i * stepStride) % length;
+    animatedHexes.push(sampleHex(offset));
+  }
+
+  let output = '';
+  for (let i = 0; i < slices.length; i++) {
+    const { currentIndex, nextIndex, innerText } = slices[i];
+    output += `<gradient:#${animatedHexes[currentIndex]}:#${animatedHexes[nextIndex]}>${innerText}</gradient>`;
   }
 
   return output;

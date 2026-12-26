@@ -84,6 +84,15 @@ export class ColorGradient {
   }
 
   /**
+   * Gets the color at a specific step without advancing internal state
+   * @param step - Step position in the gradient
+   * @returns RGB array [r, g, b] with values in 0-255 range
+   */
+  colorAtStep(step: number): number[] {
+    return this.gradient.colorAtStep(step);
+  }
+
+  /**
    * Gets the current gradient type
    */
   getType(): GradientType {
@@ -149,6 +158,15 @@ export class ColorAnimatedGradient {
    */
   next(): number[] {
     return this.gradient.next();
+  }
+
+  /**
+   * Gets the color at a specific step offset without advancing internal state
+   * @param step - Step offset in the animated gradient
+   * @returns RGB array [r, g, b] with values in 0-255 range
+   */
+  colorAtStep(step: number): number[] {
+    return this.gradient.colorAtStep(step < 0 ? 0 : step);
   }
 
   /**
