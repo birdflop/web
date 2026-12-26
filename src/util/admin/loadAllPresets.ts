@@ -1,8 +1,13 @@
 import { server$ } from '@qwik.dev/router';
+import { canRunPresetMaintenance } from './presetAccess';
 import { getDB, presets, users } from '../db';
 import { isNotNull, eq } from 'drizzle-orm';
 
 export const loadAllPresets = server$(async function () {
+  if (!canRunPresetMaintenance(this))
+    return { success: false, error: 'Unauthorized' };
+  this.headers.set('Cache-Control', 'private, no-store');
+
   try {
     const db = getDB();
     if (!db) {
