@@ -11,6 +11,7 @@ import {
 import { routeLoader$ } from '@qwik.dev/router';
 
 import { getCookies, setCookies } from '~/util/dataUtils';
+import { startPreviewLoop } from '~/util/rgb/previewLoop';
 import { inlineTranslate } from 'qwik-speak';
 import yaml from 'yaml';
 import Input, { previewStyleContext } from '~/components/rgbirdflop/Input';
@@ -69,7 +70,7 @@ export default component$(() => {
     {
       speed: 50,
       frames: [] as string[],
-      frame: 1,
+      frame: 0,
       yaml: `logo:
     change-interval: 50
     texts:
@@ -105,20 +106,16 @@ export default component$(() => {
   useContextProvider(previewStyleContext, previewStyle);
 
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() => {
-    let lastTime = performance.now();
-    function setFrame(currentTime: number) {
-      const deltaTime = currentTime - lastTime;
-      if (animprevStore.frames[0] && deltaTime > animprevStore.speed) {
-        animprevStore.frame =
-          animprevStore.frame + 1 >= animprevStore.frames.length
-            ? 0
-            : animprevStore.frame + 1;
-        lastTime = currentTime;
-      }
-      requestAnimationFrame(setFrame);
-    }
-    setFrame(performance.now());
+  useVisibleTask$(({ cleanup }) => {
+    cleanup(
+      startPreviewLoop(
+        () => {
+          const count = animprevStore.frames.length;
+          if (count) animprevStore.frame = (animprevStore.frame + 1) % count;
+        },
+        () => animprevStore.speed
+      )
+    );
   });
 
   useTask$(({ track }) => {
