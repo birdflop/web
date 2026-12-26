@@ -30,10 +30,12 @@ import {
   PresetPartial,
   presets,
   PublicPreset,
+  PublicPresetWithUser,
   savedPresets,
   users,
 } from '~/util/db';
 import { and, count, desc, eq, like, inArray, or } from 'drizzle-orm';
+import { presetWithAuthor } from '~/util/rgb/presets/authors';
 import MyPrivatePresets from '~/components/rgbirdflop/presets/MyPrivatePresets';
 import { useIsAdmin } from '~/routes/layout';
 import { donateLink } from '~/components/Elements/Nav';
@@ -42,7 +44,7 @@ import { Session } from '@auth/qwik';
 
 export const usePresets = routeLoader$(async ({ url, sharedMap }) => {
   const session = sharedMap.get('session') as Session | undefined;
-  let publicPresets: PublicPreset[] = [];
+  let publicPresets: PublicPresetWithUser[] = [];
   let presetCount = 0;
   const errors: string[] = [];
 
@@ -101,10 +103,7 @@ export const usePresets = routeLoader$(async ({ url, sharedMap }) => {
     }
 
     const presetsFromDB = await db
-      .select({
-        presets,
-        user: users,
-      })
+      .select(presetWithAuthor)
       .from(presets)
       .where(
         and(
