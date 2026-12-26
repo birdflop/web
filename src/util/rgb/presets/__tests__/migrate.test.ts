@@ -57,7 +57,11 @@ describe('legacy RGB presets', () => {
         colors,
         name: 'scoreboard',
         speed: 125,
+        bold: false,
         italic: true,
+        strikethrough: true,
+        obfuscate: true,
+        underline: true,
         prefixsuffix: '[$t]',
       })
     );
@@ -66,7 +70,12 @@ describe('legacy RGB presets', () => {
       colors: stops,
       name: 'scoreboard',
       speed: 125,
-      baseFormatting: { italic: true },
+      baseFormatting: {
+        italic: true,
+        underline: true,
+        strikethrough: true,
+        obfuscate: true,
+      },
       prefixSuffix: '[$t]',
     });
   });

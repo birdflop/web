@@ -29,14 +29,7 @@ export function loadPreset(p: string): rgbPreset {
   // unrecognized preset with an empty one.
   if (!newPreset) throw new Error('Unsupported preset version.');
 
-  // remove any properties that are the same as the defaults
-  (Object.keys(newPreset) as Array<keyof typeof newPreset>).forEach((key) => {
-    if (newPreset[key] === combinedDefaults[key] && key !== 'version') {
-      delete newPreset[key];
-    }
-  });
-
-  return newPreset;
+  return stripPresetDefaults(newPreset);
 }
 
 /**
