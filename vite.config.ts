@@ -89,6 +89,9 @@ export default defineConfig({
             shikiRehype,
             {
               theme: birdflopTheme,
+              // Bracket coloring needs matching scope and token passes. Let both
+              // finish on checked-in Markdown even when the build is under load.
+              tokenizeTimeLimit: 0,
               transformers: [
                 transformerMetaHighlight(),
                 transformerMetaWordHighlight(),
