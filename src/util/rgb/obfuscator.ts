@@ -77,22 +77,26 @@ const WIDTH_POOLS: Record<number, string[]> = {
   7: ['@'],
 };
 
+const DEFAULT_POOL = WIDTH_POOLS[6];
+
+const CHAR_TO_POOL = new Map<string, string[]>();
+for (const pool of Object.values(WIDTH_POOLS)) {
+  for (const ch of pool) {
+    CHAR_TO_POOL.set(ch, pool);
+  }
+}
+
 export function getObfuscatedChar(char: string): string {
   if (char === ' ') return ' ';
 
-  for (const [, pool] of Object.entries(WIDTH_POOLS)) {
-    if (pool.includes(char)) {
-      const randomIndex = Math.floor(Math.random() * pool.length);
-      return pool[randomIndex];
-    }
-  }
-
-  // Default to pool of width 6
-  const pool6 = WIDTH_POOLS[6];
-  const randomIndex = Math.floor(Math.random() * pool6.length);
-  return pool6[randomIndex];
+  const pool = CHAR_TO_POOL.get(char) ?? DEFAULT_POOL;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export function obfuscateText(text: string): string {
-  return Array.from(text, getObfuscatedChar).join('');
+  let result = '';
+  for (const char of text) {
+    result += getObfuscatedChar(char);
+  }
+  return result;
 }
