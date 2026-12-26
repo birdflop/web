@@ -1,32 +1,15 @@
-import {
-  component$,
-  Fragment,
-  isBrowser,
-  Signal,
-  useContext,
-  useSignal,
-} from '@qwik.dev/core';
+import { component$, Fragment, Signal } from '@qwik.dev/core';
 import { inlineTranslate } from 'qwik-speak';
 import { ColorStop, combinedDefaults, rgbDefaults } from '@birdflop/rgbirdflop';
-import Loader2 from 'lucide-icons-qwik/icons/Loader2';
 import MousePointer2 from 'lucide-icons-qwik/icons/MousePointer2';
 import Palette from 'lucide-icons-qwik/icons/Palette';
 import Rainbow from 'lucide-icons-qwik/icons/Rainbow';
-import Save from 'lucide-icons-qwik/icons/Save';
 import Send from 'lucide-icons-qwik/icons/Send';
 import Trash from 'lucide-icons-qwik/icons/Trash';
 import { Birdflop, Luminescent } from '@luminescent/icons-qwik';
 import { Dropdown } from '@luminescent/ui-qwik';
-import {
-  deletePreset,
-  savePreset,
-  setUserData,
-  unsavePreset,
-} from '~/util/dataUtils';
-import {
-  privatePresetsContext,
-  savedPresetsContext,
-} from '~/routes/resources/rgb/presets';
+import { deletePreset } from '~/util/dataUtils';
+import PresetSaveButton from './PresetSaveButton';
 import { Link, LinkProps } from '@qwik.dev/router';
 import { rgbPreset } from '~/util/rgb/presets';
 import { PresetPartial } from '~/util/db';
@@ -57,9 +40,6 @@ export function getGradient(colors?: ColorStop[]) {
 export default component$<PresetPreviewProps>(
   ({ Preset, rgbStore, publishRefs, ...props }) => {
     const t = inlineTranslate();
-    const privatePresets = useContext(privatePresetsContext);
-    const savedPresets = useContext(savedPresetsContext);
-    const isLoading = useSignal(false);
     const isAdmin = useIsAdmin().value;
 
     const searchParams = new URLSearchParams();
@@ -71,14 +51,6 @@ export default component$<PresetPreviewProps>(
         value = JSON.stringify(value);
       searchParams.set(key, String(value));
     });
-
-    const existingPreset =
-      savedPresets.value.find((savedPreset) => {
-        return savedPreset.id === Preset.id;
-      })?.preset ||
-      privatePresets.value.find((savedPreset) => {
-        return JSON.stringify(savedPreset) === JSON.stringify(Preset.preset);
-      });
 
     return (
       <div
@@ -208,66 +180,7 @@ export default component$<PresetPreviewProps>(
               ))}
           </div>
           <div class="flex-1" />
-          <button
-            class="lum-btn lum-bg-transparent rounded-lum-2 lum-btn-p-1 text-sm"
-            disabled={isLoading.value}
-            onClick$={async () => {
-              isLoading.value = true;
-
-              if (existingPreset) {
-                privatePresets.value = privatePresets.value.filter(
-                  (p) => p !== existingPreset
-                );
-                if (Preset.id) {
-                  savedPresets.value = savedPresets.value.filter(
-                    (p) => p.id !== Preset.id
-                  );
-                  const result = await unsavePreset(Preset.id);
-                  if (result.success) Preset.saves = (Preset.saves || 0) - 1;
-                } else {
-                  await setUserData({
-                    privatePresets: privatePresets.value,
-                  });
-                }
-              } else {
-                privatePresets.value = [...privatePresets.value, Preset.preset];
-                if (Preset.id) {
-                  savedPresets.value = [...savedPresets.value, Preset];
-                  const result = await savePreset(Preset.id);
-                  if (result.success) Preset.saves = (Preset.saves || 0) + 1;
-                } else {
-                  await setUserData({
-                    privatePresets: privatePresets.value,
-                  });
-                }
-              }
-
-              if (isBrowser)
-                localStorage.setItem(
-                  'privatePresets',
-                  JSON.stringify(privatePresets.value)
-                );
-              isLoading.value = false;
-            }}
-          >
-            {!isLoading.value && Preset.saves}
-            {isLoading.value && <Loader2 size={12} class="animate-spin" />}
-            {privatePresets.value.find(
-              (savedPreset) =>
-                JSON.stringify(savedPreset) === JSON.stringify(Preset.preset)
-            ) ||
-            savedPresets.value.find(
-              (savedPreset) => savedPreset.id === Preset.id
-            ) ? (
-              <span class="flex gap-3 text-red-300">
-                <Trash size={20} />
-              </span>
-            ) : (
-              <span class="flex gap-3 text-green-300">
-                <Save size={20} />
-              </span>
-            )}
-          </button>
+          <PresetSaveButton key={Preset.id} preset={Preset} compact />
 
           <Dropdown
             id={`use-${Preset.name}-${Preset.author}`}

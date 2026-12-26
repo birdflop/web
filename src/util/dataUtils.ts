@@ -10,10 +10,10 @@ import {
   PresetPartial,
   presets,
   PublicPresetSubmission,
-  savedPresets,
   users,
 } from './db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import { setPresetSaved } from './rgb/presets/saves';
 import { presetToVector } from './rgb/presets/vectorize';
 import { validatePresetSubmission } from './rgb/presets/presetValidation';
 import { isAdmin, Settings } from '~/routes/layout';
@@ -243,66 +243,29 @@ export const setUserData = server$(async function (data: {
   return userData;
 });
 
+async function changePresetSave(
+  session: Session | undefined,
+  presetId: number,
+  saved: boolean
+) {
+  if (!session?.user?.id)
+    return { success: false as const, error: 'No session' };
+
+  const saves = await setPresetSaved(getDB(), session.user.id, presetId, saved);
+  if (saves == null)
+    return { success: false as const, error: 'Preset not found' };
+
+  return { success: true as const, saves };
+}
+
 export const savePreset = server$(async function (presetId: number) {
   const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-
-  if (!session?.user?.id || !db)
-    return {
-      success: false,
-      error: 'No session or database client',
-    };
-
-  const insert = await db
-    .insert(savedPresets)
-    .values({
-      userId: session.user.id,
-      presetId,
-    })
-    .run();
-
-  // Only increment if this user actually saved it
-  if (insert.success) {
-    await db
-      .update(presets)
-      .set({ saves: sql`${presets.saves} + 1` })
-      .where(eq(presets.id, presetId))
-      .run();
-  }
-
-  return insert;
+  return changePresetSave(session, presetId, true);
 });
 
 export const unsavePreset = server$(async function (presetId: number) {
   const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-
-  if (!session?.user?.id || !db)
-    return {
-      success: false,
-      error: 'No session or database client',
-    };
-
-  const unsave = await db
-    .delete(savedPresets)
-    .where(
-      and(
-        eq(savedPresets.userId, session.user.id),
-        eq(savedPresets.presetId, presetId)
-      )
-    )
-    .run();
-
-  // Only decrement if this user actually unsaved it
-  if (unsave.success) {
-    await db
-      .update(presets)
-      .set({ saves: sql`${presets.saves} - 1` })
-      .where(eq(presets.id, presetId))
-      .run();
-  }
-
-  return unsave;
+  return changePresetSave(session, presetId, false);
 });
 
 export const publishPreset = server$(async function (
