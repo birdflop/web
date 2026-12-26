@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { generateMotdOutput, normalizeMotdText, parseMotdLine } from '../motd';
+import {
+  centerMotdLine,
+  generateMotdOutput,
+  measureMotdLineWidth,
+  motdLineToMiniMessage,
+  normalizeMotdText,
+  parseMotdLine,
+} from '../motd';
 
 const text = (line: string) =>
   parseMotdLine(line)
@@ -64,5 +71,31 @@ describe('MOTD designer parsing (src/util/motd)', () => {
     expect(generateMotdOutput('&#FF54A1Hi', '', 'section')).toBe(
       '§x§F§F§5§4§A§1Hi'
     );
+  });
+
+  it('converts legacy, hex, and formatting codes to MiniMessage output', () => {
+    expect(motdLineToMiniMessage('&6&lEpic &7| &#FF54A1&oSurvival')).toBe(
+      '<gold><bold>Epic </bold></gold><gray>| </gray><color:#FF54A1><italic>Survival</italic></color>'
+    );
+    expect(motdLineToMiniMessage('&fPlain <text>')).toBe('Plain \\<text>');
+    expect(generateMotdOutput('&aLine 1', '&bLine 2', 'minimessage')).toBe(
+      '<green>Line 1</green>\n<aqua>Line 2</aqua>'
+    );
+  });
+
+  it('measures Minecraft glyph widths and centers lines idempotently', () => {
+    // 'i' = 2px, 'a' = 6px, bold adds +1px per character
+    expect(measureMotdLineWidth('ia')).toBe(8);
+    expect(measureMotdLineWidth('&lia')).toBe(10);
+
+    const centered = centerMotdLine('&6&lBirdflop');
+    expect(centered.startsWith(' ')).toBe(true);
+    expect(centered.trimStart()).toBe('&6&lBirdflop');
+    // Re-centering an already-centered line is idempotent
+    expect(centerMotdLine(centered)).toBe(centered);
+    // Lines already wider than 270px are not padded
+    const wide = 'W'.repeat(50);
+    expect(centerMotdLine(wide)).toBe(wide);
+    expect(centerMotdLine('   ')).toBe('');
   });
 });
