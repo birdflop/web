@@ -112,6 +112,8 @@ const InputField = component$(
         const spans = container.querySelectorAll<HTMLElement>('.char-span');
         if (spans.length === 0) return 0;
 
+        const textLength =
+          container.querySelector('textarea')?.value.length ?? spans.length;
         let maxBottom = -Infinity;
         let minTop = Infinity;
         let minDistY = Infinity;
@@ -127,11 +129,16 @@ const InputField = component$(
           const isNewline =
             el.getAttribute('data-text') === '\n' ||
             el.getAttribute('data-text') === '\r';
-          spansWithDist.push({ index: i, rect, distY, isNewline });
+          const index = Number(el.dataset.index ?? i);
+          const end =
+            i + 1 === spans.length
+              ? textLength
+              : Number(spans[i + 1].dataset.index ?? i + 1);
+          spansWithDist.push({ index, end, rect, distY, isNewline });
         }
 
         if (clientY > maxBottom + 10) {
-          return spans.length;
+          return textLength;
         }
         if (clientY < minTop - 10) {
           return 0;
@@ -141,7 +148,7 @@ const InputField = component$(
           (item) => item.distY <= minDistY + 5
         );
 
-        if (closestLineSpans.length === 0) return spans.length;
+        if (closestLineSpans.length === 0) return textLength;
 
         closestLineSpans.sort((a, b) => a.rect.left - b.rect.left);
 
@@ -160,7 +167,7 @@ const InputField = component$(
         }
 
         const lastItem = closestLineSpans[closestLineSpans.length - 1];
-        return lastItem.isNewline ? lastItem.index : lastItem.index + 1;
+        return lastItem.isNewline ? lastItem.index : lastItem.end;
       }
     );
 
