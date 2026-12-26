@@ -126,8 +126,9 @@ export const presets = sqliteTable('presets', {
 });
 
 export type PublicPreset = typeof presets.$inferSelect;
+export type PresetAuthor = Pick<User, 'id' | 'name' | 'image'>;
 export interface PublicPresetWithUser extends PublicPreset {
-  user: User | null;
+  user: PresetAuthor | null;
 }
 export interface PresetPartial extends Omit<
   PublicPresetWithUser,
@@ -143,7 +144,7 @@ export interface PresetPartial extends Omit<
 > {
   id?: number;
   author?: string;
-  user?: User | null;
+  user?: PresetAuthor | null;
   userId?: string | null;
   description?: string | null;
   createdAt?: Date;

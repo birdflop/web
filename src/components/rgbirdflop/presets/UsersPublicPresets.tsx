@@ -19,49 +19,12 @@ import ChevronLeft from 'lucide-icons-qwik/icons/ChevronLeft';
 import Save from 'lucide-icons-qwik/icons/Save';
 
 import { inlineTranslate } from 'qwik-speak';
-import { getDB, presets, PublicPreset, User, users } from '~/util/db';
-import { eq } from 'drizzle-orm';
+import { getDB, type PresetAuthor, type PublicPresetWithUser } from '~/util/db';
+import { getPresetProfile } from '~/util/rgb/presets/authors';
 
-export const getUsersPresets = server$(async (userId: string) => {
-  const db = getDB();
-  if (!db) throw new Error('No database connection');
-
-  const userInfo = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, userId))
-    .get();
-
-  if (!userInfo) throw new Error('User not found');
-
-  let presetsFromDB: {
-    user: typeof userInfo;
-    preset: PublicPreset;
-  }[] = [];
-  const errors: string[] = [];
-  try {
-    presetsFromDB = await db
-      .select({
-        user: users,
-        preset: presets,
-      })
-      .from(presets)
-      .where(eq(presets.userId, userInfo.id))
-      .innerJoin(users, eq(users.id, presets.userId))
-      .then((r) => r ?? []);
-  } catch (err) {
-    errors.push(
-      `Error fetching presets: ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
-
-  const userPresets = presetsFromDB.map(({ user, preset }) => ({
-    ...preset,
-    user: user,
-  }));
-
-  return { userInfo, userPresets, errors };
-});
+export const getUsersPresets = server$(async (userId: string) =>
+  getPresetProfile(getDB(), userId)
+);
 
 export default component$(
   ({
@@ -69,8 +32,8 @@ export default component$(
     userPresets,
     errors,
   }: {
-    userInfo: User | null;
-    userPresets: PublicPreset[];
+    userInfo: PresetAuthor | null;
+    userPresets: PublicPresetWithUser[];
     errors: string[];
   }) => {
     const notifications = useContext(NotificationContext);
