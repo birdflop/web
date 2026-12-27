@@ -11,7 +11,6 @@ import { useQwikSpeak } from 'qwik-speak';
 import './global.css';
 import { config } from '~/speak-config';
 import { translationFn } from '~/speak-functions';
-import { QwikPartytown } from '~/components/Partytown';
 
 export default component$(() => {
   /**
@@ -34,12 +33,6 @@ export default component$(() => {
       <head>
         <meta charset="utf-8" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <QwikPartytown forward={['dataLayer.push']} />
-        <script
-          async
-          type="text/partytown"
-          src="https://www.googletagmanager.com/gtag/js?id=AW-11483620641"
-        />
         {isBirdflop ? (
           <>
             <script
@@ -77,7 +70,7 @@ export default component$(() => {
 });
 
 export const defaultDescription =
-  'Nonprofit Minecraft server hosting on Ryzen 9 and NVMe, from $8/mo for 4 GB with a 3-day satisfaction guarantee. Birdflop is a 501(c)(3) that pays excess profit back to clients every quarter.';
+  'Minecraft server hosting from $2/GB on Ryzen 9 and NVMe: $8/mo for 4 GB, billed monthly, with backups, DDoS protection, one-click modpacks and a 3-day refund. Run by a nonprofit that pays profit back to clients.';
 
 export function generateHead({
   title = 'Birdflop - Server Hosting & Resources',

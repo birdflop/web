@@ -1,7 +1,7 @@
 // Server$ mutations for the server list feature.
 
 import { server$ } from '@qwik.dev/router';
-import { and, desc, eq, gte, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   getDB,
   servers,
@@ -22,6 +22,7 @@ import {
 } from './validation';
 import { verifyTurnstile } from './turnstile';
 import { detectBirdflopHosted } from './birdflop';
+import { claimCode, claimDnsName, hasClaimProof } from './claim';
 import { sendVotifierV2, type VotifierFailure } from './votifier';
 import {
   claimServersPulseLink,
@@ -29,6 +30,7 @@ import {
   normalizeServersPulseLinkCode,
 } from './serverspulse';
 import {
+  CLAIM_COOLDOWN_MS,
   DEFAULT_VOTIFIER_PORT,
   LIMITS,
   REPORT_COOLDOWN_MS,
@@ -75,6 +77,20 @@ async function uniqueSlug(
   }
 }
 
+const LISTING_LIMIT_ERROR = `You can list at most ${LIMITS.maxServersPerOwner} servers per account.`;
+
+async function atListingLimit(
+  db: ReturnType<typeof getDB>,
+  userId: string
+): Promise<boolean> {
+  const owned = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(servers)
+    .where(eq(servers.ownerId, userId))
+    .get();
+  return Number(owned?.count ?? 0) >= LIMITS.maxServersPerOwner;
+}
+
 export const createServer = server$(async function (input: ServerFormInput) {
   const session = this.sharedMap.get('session') as Session | undefined;
   const db = getDB();
@@ -88,18 +104,8 @@ export const createServer = server$(async function (input: ServerFormInput) {
   if (!validation.valid || !validation.data)
     return { success: false as const, errors: validation.errors };
 
-  const owned = await db
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(servers)
-    .where(eq(servers.ownerId, session.user.id))
-    .get();
-  if (Number(owned?.count ?? 0) >= LIMITS.maxServersPerOwner)
-    return {
-      success: false as const,
-      errors: [
-        `You can list at most ${LIMITS.maxServersPerOwner} servers per account.`,
-      ],
-    };
+  if (await atListingLimit(db, session.user.id))
+    return { success: false as const, errors: [LISTING_LIMIT_ERROR] };
 
   const data = validation.data;
   const slug = await uniqueSlug(db, slugify(data.name));
@@ -228,6 +234,100 @@ export const deleteServer = server$(async function (id: number) {
     console.error('Error deleting server:', err);
     return { success: false as const, error: 'Failed to delete the listing.' };
   }
+});
+
+// Per-isolate and best-effort: each claim check makes a DNS query and a ping.
+const lastClaimCheck = new Map<string, number>();
+
+/** What the caller must publish to prove they run an unclaimed server. */
+export const getClaimProof = server$(async function (serverId: number) {
+  const session = this.sharedMap.get('session') as Session | undefined;
+  const db = getDB();
+  if (!session?.user?.id || !db)
+    return { success: false as const, error: 'You must be logged in.' };
+  const secret = this.env.get('AUTH_SECRET');
+  if (!secret)
+    return { success: false as const, error: 'Claiming is unavailable.' };
+  // Types don't survive the server$ boundary, so check before using them.
+  const server = Number.isInteger(serverId)
+    ? await db.select().from(servers).where(eq(servers.id, serverId)).get()
+    : undefined;
+  if (!server || server.ownerId)
+    return {
+      success: false as const,
+      error: 'This listing is not up for claiming.',
+    };
+  return {
+    success: true as const,
+    code: await claimCode(secret, serverId, session.user.id),
+    dnsName: claimDnsName(server),
+  };
+});
+
+/** Hand an unclaimed listing to the caller once their proof is live. */
+export const claimServer = server$(async function (serverId: number) {
+  const session = this.sharedMap.get('session') as Session | undefined;
+  const db = getDB();
+  if (!session?.user?.id || !db)
+    return { success: false as const, error: 'You must be logged in.' };
+  const userId = session.user.id;
+  const secret = this.env.get('AUTH_SECRET');
+  if (!secret)
+    return { success: false as const, error: 'Claiming is unavailable.' };
+
+  const now = Date.now();
+  if (now - (lastClaimCheck.get(userId) ?? 0) < CLAIM_COOLDOWN_MS)
+    return {
+      success: false as const,
+      error: 'Please wait a few seconds between checks.',
+    };
+  lastClaimCheck.set(userId, now);
+
+  const server = Number.isInteger(serverId)
+    ? await db.select().from(servers).where(eq(servers.id, serverId)).get()
+    : undefined;
+  if (!server || server.ownerId)
+    return {
+      success: false as const,
+      error: 'This listing is not up for claiming.',
+    };
+  if (await atListingLimit(db, userId))
+    return { success: false as const, error: LISTING_LIMIT_ERROR };
+
+  if (!(await hasClaimProof(server, await claimCode(secret, serverId, userId))))
+    return {
+      success: false as const,
+      error:
+        "We couldn't find your code in the DNS record or the MOTD. New DNS records can take a few minutes.",
+    };
+
+  // Still unowned, and still at the address that was just checked.
+  const claimed = await db
+    .update(servers)
+    .set({
+      ownerId: userId,
+      // A listing can also be unowned because its owner deleted their
+      // account; their vote credentials must not pass to the next owner.
+      votifierHost: null,
+      votifierPort: null,
+      votifierToken: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(servers.id, serverId),
+        isNull(servers.ownerId),
+        eq(servers.updatedAt, server.updatedAt)
+      )
+    )
+    .returning({ slug: servers.slug })
+    .get();
+  if (!claimed)
+    return {
+      success: false as const,
+      error: 'The listing changed while we were checking. Please try again.',
+    };
+  return { success: true as const, slug: claimed.slug };
 });
 
 export interface VoteResult {

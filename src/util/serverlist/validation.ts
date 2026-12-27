@@ -8,8 +8,12 @@ import {
   DEFAULT_JAVA_PORT,
   LIMITS,
   isServerEdition,
+  isServerLanguage,
+  isServerRegion,
   isServerTag,
   type ServerEdition,
+  type ServerLanguage,
+  type ServerRegion,
   type ServerTag,
 } from './constants';
 
@@ -29,6 +33,10 @@ export interface ServerFormInput {
   discord?: string;
   bannerUrl?: string;
   tags?: string[];
+  region?: string;
+  languages?: string[];
+  cracked?: boolean;
+  whitelisted?: boolean;
   votifierHost?: string;
   votifierPort?: string | number;
   votifierToken?: string;
@@ -52,6 +60,10 @@ export interface NormalizedServer {
   discord: string | null;
   bannerUrl: string | null;
   tags: ServerTag[];
+  region: ServerRegion | null;
+  languages: ServerLanguage[];
+  cracked: boolean;
+  whitelisted: boolean;
   votifierHost: string | null;
   votifierPort: number | null;
   votifierToken: string | null;
@@ -355,6 +367,17 @@ export function validateServerInput(input: ServerFormInput): ValidationResult {
   if (rawTags.some((t) => !isServerTag(t)))
     errors.push('One or more selected tags are invalid.');
 
+  const region = input.region || null;
+  if (region !== null && !isServerRegion(region))
+    errors.push('Invalid region.');
+
+  const rawLanguages = Array.isArray(input.languages) ? input.languages : [];
+  const languages = [...new Set(rawLanguages.filter(isServerLanguage))];
+  if (rawLanguages.some((l) => !isServerLanguage(l)))
+    errors.push('One or more selected languages are invalid.');
+  if (languages.length > LIMITS.maxLanguages)
+    errors.push(`You can select at most ${LIMITS.maxLanguages} languages.`);
+
   const votifierHost = trimOrNull(input.votifierHost);
   if (votifierHost && !isValidHost(votifierHost))
     errors.push('Votifier host is not a valid hostname or IP.');
@@ -412,6 +435,10 @@ export function validateServerInput(input: ServerFormInput): ValidationResult {
       discord,
       bannerUrl,
       tags: tags.slice(0, LIMITS.maxTags),
+      region: region as ServerRegion | null,
+      languages,
+      cracked: input.cracked === true,
+      whitelisted: input.whitelisted === true,
       votifierHost,
       votifierPort: votifierPort ?? null,
       votifierToken,

@@ -224,3 +224,12 @@
 @utility server-card-sponsored {
   @apply bg-lum-card-bg/80 rounded-lum-2 absolute top-2 right-2 z-10 flex items-center gap-1 px-1.5 py-0.5 text-xs font-semibold text-yellow-400 backdrop-blur-sm;
 }
+
+/* Plain text under the list: gamemode links and how the list works. */
+@utility serverlist-info {
+  @apply border-lum-border/10 text-lum-text-secondary mt-10 mb-20 flex max-w-3xl flex-col gap-2 border-t pt-6;
+
+  & h2 {
+    @apply text-lum-text mt-4 text-lg font-bold;
+  }
+}

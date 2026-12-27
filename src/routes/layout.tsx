@@ -40,11 +40,13 @@ import {
   NotificationType,
 } from '~/util/Notification';
 import { getCookies, setCookies, setUserData } from '~/util/dataUtils';
+import { startAdTracking } from '~/util/googleAds';
 import { identifyUmami } from '~/util/umami';
 import birdThreeJS from '~/util/birdThreeJS';
 import { useSession } from '~/routes/plugin@auth';
 import { languages } from '~/speak-config';
 import { Session } from '@auth/qwik';
+import { adminIds } from '~/util/auth/admin';
 import { getRegion } from '~/util/region';
 
 export type Settings = {
@@ -72,13 +74,7 @@ export const checkAdmin = function (props: RequestEventBase) {
 
   const session = sharedMap.get('session') as Session | undefined;
   if (!session?.user?.id) return false;
-  const admins =
-    env
-      .get('ADMINS')
-      ?.split(',')
-      .map((id) => id.trim()) || [];
-
-  return admins.includes(session?.user?.id);
+  return adminIds(env.get('ADMINS')).includes(session.user.id);
 };
 
 export const isAdmin = server$(function () {
@@ -203,7 +199,19 @@ export default component$(() => {
   /* Cookie Consent */
   // Only shown in regions that need it (EEA, UK, Switzerland, California,
   // or unknown), using the visitor's country from Cloudflare.
-  const showCookieConsent = useRegion().value.showCookieBanner;
+  const region = useRegion();
+  const showCookieConsent = region.value.showCookieBanner;
+
+  /* Ad conversion tracking */
+  // The default strategy waits for this component's first element to scroll
+  // into view, which never happens because that element is a <style>.
+  // oxlint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    () => {
+      startAdTracking(region.value.adsenseAllowed);
+    },
+    { strategy: 'document-ready' }
+  );
 
   /* Misc */
   // oxlint-disable-next-line qwik/no-use-visible-task

@@ -44,7 +44,7 @@ export type Region = {
   country?: string;
   /** ISO 3166-2 subdivision code without the country prefix, e.g. "CA". */
   regionCode?: string;
-  /** True when Google AdSense may be loaded without a consent popup. */
+  /** True when Google AdSense and the Google Ads tag may be loaded without a consent popup. */
   adsenseAllowed: boolean;
   /** True when the site's own cookie banner should be shown. */
   showCookieBanner: boolean;

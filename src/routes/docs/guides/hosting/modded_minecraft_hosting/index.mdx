@@ -1,0 +1,50 @@
+---
+title: 'Modded Minecraft Server Hosting with One-Click Modpacks'
+date_created: 12-23-2026
+last_updated: 12-23-2026
+description: 'Host a modded Minecraft server on a Ryzen 9 from $16 a month for 8 GB. Install CurseForge, Modrinth, FTB and Technic packs in one click. How much RAM your pack needs.'
+author: Kaan
+contributors:
+  - akdukaan
+---
+
+import { RamTable } from '../../../../../components/plans/RamTable';
+import { eu, us, lastQuarter } from '../../../../../components/plans/rates';
+
+Pick a modpack, click install, and play. Birdflop's panel sets up the pack and its mod loader for you, on a Ryzen 9 with NVMe storage. An 8 GB server, enough for most packs with up to 5 players, is **$16 a month in Germany or $24 in the US**. After the {lastQuarter} reimbursement, that came to about **{eu.net(8)}** or **{us.net(8)}**.
+
+[Choose a plan](/plans/)
+
+## Which modpacks can you install?
+
+The installer searches **CurseForge, Modrinth, FTB, Technic, ATLauncher and VoidsWrath**. Making your own pack? Run Forge, NeoForge or Fabric and upload your own mods, with full access to the server's files.
+
+## How much RAM does your modpack need?
+
+<RamTable />
+
+Packs with hundreds of mods need the most, and small Fabric packs can use less. The [RAM planner](/resources/hardware/) estimates yours.
+
+## How do you set it up?
+
+1. [Order a server](/plans/) with enough RAM for your pack.
+2. Open it in the [panel](https://panel.birdflop.com) and find the modpack installer.
+3. Search for the pack, choose a version and install it.
+4. Start the server. The first start of a large pack can take several minutes.
+5. Have your players install the same pack and version.
+
+If the server already has a world you care about, [make a backup](/docs/guides/minecraft/backing_up_your_server/) first.
+
+## Why does the processor matter for mods?
+
+Mods add machines, mobs and world generation, and most of that runs on a single core. Extra RAM can't make up for a slow one. That's why every Birdflop plan uses a Ryzen 9: a 5950X or better in Germany, and in the US a 3900XT or better, or a 7950X or better from 12 GB.
+
+If your pack still struggles, ask the AI assistant in your panel to look into it, or follow [Fixing Lag](/docs/guides/minecraft/fixing_lag/).
+
+## Can you run more than one server?
+
+Yes. Server splitting divides one plan into several servers. A 16 GB plan could run a 12 GB modpack and a 4 GB survival server, with nothing extra to pay.
+
+## What if your pack doesn't run well?
+
+Every plan has a 3-day satisfaction guarantee. Install your pack, get everyone on, and if you aren't happy for any reason, open a ticket on [Discord](https://discord.gg/nmgtX5z) for a refund.

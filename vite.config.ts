@@ -6,8 +6,6 @@ import { defineConfig } from "vite-plus";
 import { qwikVite } from "@qwik.dev/core/optimizer";
 import { qwikRouter } from "@qwik.dev/router/vite";
 import { qwikSpeakInline } from "qwik-speak/inline";
-import { partytownVite } from "@qwik.dev/partytown/utils";
-import { join } from "path";
 import tailwindcss from "@tailwindcss/vite";
 import shikiRehype from '@shikijs/rehype';
 import { transformerMetaHighlight, transformerMetaWordHighlight } from '@shikijs/transformers';
@@ -111,7 +109,6 @@ export default defineConfig({
       defaultLang: "en-US",
       assetsPath: "i18n"
     }),
-    partytownVite({ dest: join(__dirname, "dist", "~partytown") }),
   ],
   // This tells Vite which dependencies to pre-build in dev mode.
   optimizeDeps: {
@@ -129,7 +126,6 @@ export default defineConfig({
       'drizzle-orm/sqlite-core',
       'drizzle-orm/sql/sql',
       'chart.js',
-      '@qwik.dev/partytown/integration',
       'drizzle-orm',
     ],
   },

@@ -1,6 +1,6 @@
 ---
 title: BIRDFLOP PRIVACY POLICY
-last_updated: 11-28-2026
+last_updated: 12-23-2026
 description: Our privacy policy applies to information we collect when you use or access our website, application, or just interact with us. We may change this privacy policy from time to time. Whenever we make changes to this privacy policy, the changes are effective immediately after we post the revised privacy policy (as indicated by revising the date at the top of our privacy policy). We encourage you to review our privacy policy whenever you access our services to stay informed about our information practices and the ways you can help protect your privacy.
 ---
 
@@ -65,7 +65,7 @@ To help fund our nonprofit services, some pages (such as our RGB gradient tools)
 
 - **Google AdSense:** For visitors outside the European Economic Area, the United Kingdom, Switzerland and nearby territories with similar privacy laws, we show ads served by Google AdSense. Google and its partners use cookies and similar technologies to serve ads based on your visits to this and other websites, and to measure ad performance. You can learn more in [How Google uses information from sites or apps that use its services](https://policies.google.com/technologies/partner-sites).
 - **Visitors in the EEA, UK, Switzerland and those territories:** We do not load Google AdSense for visitors in these regions. Instead, we show ads for Birdflop's own hosting services, which are served by us and do not use third-party advertising cookies.
-- **Google Ads conversion tracking:** We use the Google tag to measure whether our own Google Ads campaigns lead to visits and sign-ups on our website.
+- **Google Ads conversion tracking:** We use the Google tag to measure whether our own Google Ads campaigns lead to visits, sign-ups, and server list activity (copying a server's address or voting) on our website. Outside the regions listed above, if you arrive from one of our Google ads, the tag stores a cookie that identifies the ad click.
 
 You can opt out of personalized advertising from Google at [Google Ad Settings](https://adssettings.google.com), and from many other ad networks at [aboutads.info/choices](https://optout.aboutads.info) and [youronlinechoices.eu](https://www.youronlinechoices.eu). If you opt out, you may still see ads, but they will not be personalized.
 

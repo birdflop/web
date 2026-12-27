@@ -18,7 +18,10 @@ import Gamepad2 from 'lucide-icons-qwik/icons/Gamepad2';
 import Globe from 'lucide-icons-qwik/icons/Globe';
 import Hash from 'lucide-icons-qwik/icons/Hash';
 import Image from 'lucide-icons-qwik/icons/Image';
+import Languages from 'lucide-icons-qwik/icons/Languages';
+import MapPin from 'lucide-icons-qwik/icons/MapPin';
 import Tag from 'lucide-icons-qwik/icons/Tag';
+import Users from 'lucide-icons-qwik/icons/Users';
 import Radio from 'lucide-icons-qwik/icons/Radio';
 import Key from 'lucide-icons-qwik/icons/Key';
 import Info from 'lucide-icons-qwik/icons/Info';
@@ -43,6 +46,8 @@ import {
 } from '~/util/serverlist/actions';
 import {
   SERVER_TAGS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
   LIMITS,
   DEFAULT_JAVA_PORT,
   EDITION_LABELS,
@@ -135,7 +140,11 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
   });
 
   const form = useStore<
-    ServerFormInput & { tags: string[]; hiddenPlugins: string[] }
+    ServerFormInput & {
+      tags: string[];
+      languages: string[];
+      hiddenPlugins: string[];
+    }
   >({
     name: initial?.name ?? '',
     edition: initial?.edition ?? 'java',
@@ -154,6 +163,10 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
     shortDescription: initial?.shortDescription ?? '',
     description: initial?.description ?? '',
     tags: initial?.tags ?? [],
+    region: initial?.region ?? '',
+    languages: initial?.languages ?? [],
+    cracked: initial?.cracked ?? false,
+    whitelisted: initial?.whitelisted ?? false,
     votifierHost: initial?.votifierHost ?? '',
     votifierPort: initial?.votifierPort ?? '',
     votifierToken: initial?.votifierToken ?? '',
@@ -205,6 +218,14 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
       form.tags = form.tags.filter((t) => t !== tag);
     } else if (form.tags.length < LIMITS.maxTags) {
       form.tags = [...form.tags, tag];
+    }
+  });
+
+  const toggleLanguage = $((language: string) => {
+    if (form.languages.includes(language)) {
+      form.languages = form.languages.filter((l) => l !== language);
+    } else if (form.languages.length < LIMITS.maxLanguages) {
+      form.languages = [...form.languages, language];
     }
   });
 
@@ -460,6 +481,72 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
             </>
           )}
         </div>
+      </div>
+
+      {/* Players: feeds the list's filters */}
+      <div class="lum-card gap-3">
+        <h2 class="serverlist-panel-heading">
+          <Users size={20} />
+          Players
+        </h2>
+        <p class="text-lum-text-secondary text-sm">
+          Players can filter the list by these, so filling them in helps the
+          right people find you.
+        </p>
+        <Label for="region" label="Server region">
+          <MapPin size={16} q:slot="before-label" />
+          <SelectMenu
+            id="region"
+            class={{ 'lum-bg-lum-input-bg/40': true }}
+            value={form.region}
+            onChange$={(e, el) => (form.region = el.value)}
+            values={[
+              { name: 'Not set', value: '' },
+              ...Object.entries(SERVER_REGIONS).map(([value, name]) => ({
+                name,
+                value,
+              })),
+            ]}
+          />
+        </Label>
+        <Label
+          label={`Languages (${form.languages.length}/${LIMITS.maxLanguages})`}
+        >
+          <Languages size={16} q:slot="before-label" />
+          <div class="flex flex-wrap gap-1">
+            {Object.entries(SERVER_LANGUAGES).map(([code, name]) => {
+              const active = form.languages.includes(code);
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick$={() => toggleLanguage(code)}
+                  class={{
+                    'lum-btn lum-btn-p-1 text-sm': true,
+                    'lum-bg-lum-accent/30 hover:lum-bg-lum-accent/50': active,
+                  }}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
+        </Label>
+        <Toggle
+          id="cracked"
+          checked={form.cracked}
+          onChange$={(e, el) => (form.cracked = el.checked)}
+        >
+          Cracked accounts can join
+        </Toggle>
+        <Toggle
+          id="whitelisted"
+          checked={form.whitelisted}
+          onChange$={(e, el) => (form.whitelisted = el.checked)}
+        >
+          Players must be whitelisted to join
+        </Toggle>
       </div>
 
       {/* Votifier */}

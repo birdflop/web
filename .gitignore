@@ -54,3 +54,16 @@ tmp/*
 
 dummy-non-existing-folder
 .vitest/
+
+# Local environment, Wrangler state and private keys
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+.dev.vars.*
+!.dev.vars.example
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore

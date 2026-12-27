@@ -11,6 +11,7 @@ import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
 import CheckCircle2 from 'lucide-icons-qwik/icons/CheckCircle2';
 import Clock from 'lucide-icons-qwik/icons/Clock';
 import { Notification, NotificationContext } from '~/util/Notification';
+import { trackServerListAction } from '~/util/googleAds';
 import { voteForServer } from '~/util/serverlist/actions';
 import { VOTE_COOLDOWN_MS } from '~/util/serverlist/constants';
 import BallotBoxIcon from './BallotBoxIcon';
@@ -18,8 +19,11 @@ import Turnstile from './Turnstile';
 
 interface VoteSectionProps {
   serverId: number;
+  slug: string;
   sitekey: string;
   monthlyVotes: number;
+  /** Nobody has set up in-game rewards for this listing. */
+  unclaimed?: boolean;
 }
 
 function countdownParts(ms: number) {
@@ -51,10 +55,13 @@ function formatAvailableAt(at: number): string {
     : `tomorrow at ${time}`;
 }
 
+// Where the last username that voted is remembered, on this device only.
+const USERNAME_KEY = 'voteUsername';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export default component$<VoteSectionProps>(
-  ({ serverId, sitekey, monthlyVotes }) => {
+  ({ serverId, slug, sitekey, monthlyVotes, unclaimed }) => {
     const notifications = useContext(NotificationContext);
     const username = useSignal('');
     const token = useSignal('');
@@ -92,6 +99,15 @@ export default component$<VoteSectionProps>(
       cleanup(() => clearInterval(id));
     });
 
+    // oxlint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(() => {
+      try {
+        username.value ||= localStorage.getItem(USERNAME_KEY) ?? '';
+      } catch {
+        // Storage can be blocked; the field just starts empty.
+      }
+    });
+
     const vote = $(async () => {
       if (!username.value.trim()) {
         notifications.push(
@@ -124,6 +140,11 @@ export default component$<VoteSectionProps>(
         if (result.success) {
           voted.value = true;
           votedNow.value = true;
+          try {
+            localStorage.setItem(USERNAME_KEY, username.value.trim());
+          } catch {
+            // Storage can be blocked; the vote still counts.
+          }
           nextVoteAt.value = Date.now() + VOTE_COOLDOWN_MS;
           if (typeof result.monthlyVotes === 'number')
             votes.value = result.monthlyVotes;
@@ -138,6 +159,7 @@ export default component$<VoteSectionProps>(
               .setBgColor('lum-grad-bg-green/50')
               .toJSON()
           );
+          trackServerListAction('Server Vote', slug);
         } else {
           let description = result.error ?? 'Please try again.';
           if (result.nextVoteAt) {
@@ -256,6 +278,12 @@ export default component$<VoteSectionProps>(
             >
               {voting.value ? 'Voting...' : 'Vote now'}
             </button>
+            {unclaimed && (
+              <p class="text-lum-text-secondary text-xs">
+                Votes count toward the ranking, but give no in-game rewards
+                until the owner claims this listing.
+              </p>
+            )}
           </>
         )}
       </div>

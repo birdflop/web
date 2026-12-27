@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
   absoluteUrl,
+  docsDate,
   indexableVersion,
   jsonLd,
+  listingDescription,
   serverListCanonicalPath,
   serverListDescription,
   serverListHeading,
@@ -10,8 +12,9 @@ import {
   serverListView,
 } from '../seo';
 import { createSitemap } from '~/routes/sitemap.xml/create-sitemap';
-import { serverListEntries } from '~/routes/sitemap.xml/routes';
+import { serverListEntries, sitemapRoutes } from '~/routes/sitemap.xml/routes';
 
+const now = new Date('2026-12-31T23:00:00Z');
 const view = (query: string) => serverListView(new URLSearchParams(query));
 
 describe('absoluteUrl', () => {
@@ -62,8 +65,8 @@ describe('server list titles', () => {
   it('names filtered views', () => {
     const v = view('tag=Survival&edition=bedrock');
     expect(serverListHeading(v)).toBe('Bedrock Survival Minecraft Servers');
-    expect(serverListTitle(v)).toBe(
-      'Bedrock Survival Minecraft Servers - Birdflop Server List'
+    expect(serverListTitle(v, now)).toBe(
+      'Top Bedrock Survival Minecraft Servers, December 2026 - Birdflop'
     );
     expect(serverListDescription(v, 4)).toContain(
       '4 Bedrock Survival Minecraft servers'
@@ -71,14 +74,50 @@ describe('server list titles', () => {
   });
 
   it('keeps the main list title and marks later pages', () => {
-    expect(serverListTitle(view(''))).toBe('Minecraft Server List - Birdflop');
-    expect(serverListTitle(view('page=3'))).toBe(
+    expect(serverListTitle(view(''), now)).toBe(
+      'Minecraft Server List: Top Servers, December 2026 - Birdflop'
+    );
+    expect(serverListTitle(view('page=3'), now)).toBe(
       'Minecraft Server List - Page 3 - Birdflop'
     );
   });
 });
 
+describe('listing description', () => {
+  it('leads with the address when there is one', () => {
+    expect(listingDescription('AcornMC', 'play.acornmc.org', 'Economy.')).toBe(
+      'AcornMC server IP: play.acornmc.org. Economy.'
+    );
+    expect(listingDescription('AcornMC', null, 'Economy.')).toBe(
+      'AcornMC server IP. Economy.'
+    );
+  });
+});
+
+describe('docsDate', () => {
+  it('reads MM-DD-YYYY and rejects anything else', () => {
+    expect(docsDate('12-23-2026')?.toISOString()).toBe(
+      '2026-12-23T00:00:00.000Z'
+    );
+    expect(docsDate('2026-12-23')).toBeUndefined();
+    expect(docsDate(undefined)).toBeUndefined();
+  });
+});
+
 describe('sitemap', () => {
+  it('dates docs pages and leaves out utility routes', () => {
+    const entries = sitemapRoutes(
+      [
+        '/src/routes/docs/guides/index.mdx',
+        '/src/routes/llms.txt/index.tsx',
+        '/src/routes/plans/index.tsx',
+      ],
+      (route) => (route.startsWith('/docs/') ? now : undefined)
+    );
+    expect(entries.map((e) => e.loc)).toEqual(['/docs/guides/', '/plans/']);
+    expect(entries[0].lastmod).toBe(now);
+  });
+
   const listings = [
     {
       slug: 'acornmc',

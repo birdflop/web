@@ -51,7 +51,7 @@ interface EnvGetter {
 
 // ---------- DNS resolution (Workers have no raw DNS; use Cloudflare DoH) ----
 
-const DNS_TYPE = { A: 1, AAAA: 28, SRV: 33 } as const;
+const DNS_TYPE = { A: 1, TXT: 16, AAAA: 28, SRV: 33 } as const;
 
 interface DohAnswer {
   type: number;
@@ -76,9 +76,16 @@ async function dohQuery(
   }
 }
 
+/** TXT records at a name. Long ones arrive as several quoted strings. */
+export async function dohTxt(name: string): Promise<string[]> {
+  return (await dohQuery(name, 'TXT')).map((r) =>
+    r.data.replace(/"\s+"/g, '').replace(/^"|"$/g, '')
+  );
+}
+
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-function isIpLiteral(value: string): boolean {
+export function isIpLiteral(value: string): boolean {
   return IPV4_RE.test(value) || value.includes(':');
 }
 

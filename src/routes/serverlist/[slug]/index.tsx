@@ -1,4 +1,4 @@
-import { component$, Slot } from '@qwik.dev/core';
+import { $, component$, Slot } from '@qwik.dev/core';
 import {
   routeLoader$,
   Link,
@@ -8,6 +8,7 @@ import {
 import { eq } from 'drizzle-orm';
 import Globe from 'lucide-icons-qwik/icons/Globe';
 import ServerIcon from 'lucide-icons-qwik/icons/Server';
+import { trackServerListAction } from '~/util/googleAds';
 import Output from '~/components/Elements/Output';
 import ArrowLeft from 'lucide-icons-qwik/icons/ArrowLeft';
 import Clock from 'lucide-icons-qwik/icons/Clock';
@@ -16,12 +17,20 @@ import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import User from 'lucide-icons-qwik/icons/User';
 import Info from 'lucide-icons-qwik/icons/Info';
 import Palette from 'lucide-icons-qwik/icons/Palette';
+import DoorOpen from 'lucide-icons-qwik/icons/DoorOpen';
+import Languages from 'lucide-icons-qwik/icons/Languages';
+import MapPin from 'lucide-icons-qwik/icons/MapPin';
 import Laptop from 'lucide-icons-qwik/icons/Laptop';
 import Smartphone from 'lucide-icons-qwik/icons/Smartphone';
 import Blocks from 'lucide-icons-qwik/icons/Blocks';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 import { generateHead } from '~/root';
-import { absoluteUrl, jsonLdScript } from '~/util/seo';
+import {
+  absoluteUrl,
+  jsonLdScript,
+  listingDescription,
+  listingTitle,
+} from '~/util/seo';
 import { getDB, servers, users } from '~/util/db';
 import { getLiveOrStoredStatus } from '~/util/serverlist/status';
 import { renderBBCode, stripBBCode } from '~/util/serverlist/bbcode';
@@ -30,10 +39,17 @@ import {
   formatJavaAddress,
 } from '~/util/serverlist/validation';
 import {
+  SERVER_ACCESS,
+  SERVER_LANGUAGES,
+  SERVER_REGIONS,
+} from '~/util/serverlist/constants';
+import {
   birdflopCheckIsStale,
   refreshBirdflopHosted,
 } from '~/util/serverlist/birdflop';
 import { getPublicServersPulseStats } from '~/util/serverlist/serverspulse';
+import { getServerHistory } from '~/util/serverlist/history';
+import HistoryPanel from '~/components/ServerList/HistoryPanel';
 import ServersPulsePanel from '~/components/ServerList/ServersPulsePanel';
 import MotdText from '~/components/Elements/MotdText';
 import {
@@ -44,6 +60,8 @@ import {
 import { useIsAdmin } from '~/routes/layout';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
+import BannerPanel from '~/components/ServerList/BannerPanel';
+import ClaimPanel from '~/components/ServerList/ClaimPanel';
 import ServerControls from '~/components/ServerList/ServerControls';
 import { useSession } from '~/routes/plugin@auth';
 import PluginCard from '~/components/plugins/PluginCard';
@@ -68,7 +86,7 @@ export const useServer = routeLoader$(async (event) => {
     serverRow = { ...serverRow, birdflopHosted: hosted };
   }
 
-  const [votes, status, serverspulse, plugins] = await Promise.all([
+  const [votes, status, serverspulse, plugins, history] = await Promise.all([
     getServerVoteCounts(db, serverRow.id),
     // One live ping, falling back to the cron-polled status if it fails.
     getLiveOrStoredStatus(db, serverRow),
@@ -77,6 +95,7 @@ export const useServer = routeLoader$(async (event) => {
     getPublicServersPulseStats(db, serverRow.id),
     // Public view: only public, non-hidden plugins (see toPublicServer).
     getPluginDetails(toPublicServer(serverRow).plugins),
+    getServerHistory(db, serverRow.id),
   ]);
 
   // Strip Votifier secrets and the owner's account details before the row
@@ -87,6 +106,7 @@ export const useServer = routeLoader$(async (event) => {
     status,
     serverspulse,
     plugins,
+    history,
     ...votes,
     sitekey: event.env.get('TURNSTILE_SITEKEY') ?? '',
   };
@@ -107,8 +127,9 @@ const StatRow = component$<{ label: string; value: string }>(
 const ConnectRow = component$<{
   label: string;
   address: string;
+  slug: string;
   isBedrock?: boolean;
-}>(({ label, address, isBedrock }) => (
+}>(({ label, address, slug, isBedrock }) => (
   <div class="flex items-center gap-2 text-sm">
     <span class="text-lum-text-secondary flex w-20 shrink-0 items-center gap-1.5">
       {isBedrock ? <Smartphone size={14} /> : <Laptop size={14} />}
@@ -118,6 +139,7 @@ const ConnectRow = component$<{
       compact
       value={address}
       class="lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 min-w-0 cursor-pointer p-1.5 px-2 text-left font-mono text-xs break-all backdrop-brightness-150 backdrop-saturate-150"
+      onCopy$={$(() => trackServerListAction('Server IP Copy', slug))}
     />
   </div>
 ));
@@ -162,7 +184,7 @@ export default component$(() => {
       />
 
       <div class="mt-4 grid gap-4 md:grid-cols-3">
-        <div class="flex flex-col gap-4 md:col-span-2">
+        <div class="flex min-w-0 flex-col gap-4 md:col-span-2">
           {data.status?.motd && (
             <div class="serverlist-motd">
               <MotdText text={data.status.motd.raw} class="motd-ingame-text" />
@@ -184,9 +206,16 @@ export default component$(() => {
               <ServerIcon size={20} />
               Connect
             </h2>
-            {javaAddr && <ConnectRow label="Java" address={javaAddr} />}
+            {javaAddr && (
+              <ConnectRow label="Java" address={javaAddr} slug={s.slug} />
+            )}
             {bedrockAddr && (
-              <ConnectRow label="Bedrock" address={bedrockAddr} isBedrock />
+              <ConnectRow
+                label="Bedrock"
+                address={bedrockAddr}
+                slug={s.slug}
+                isBedrock
+              />
             )}
             {data.status && (
               <p class="text-lum-text-secondary mt-1 flex items-center gap-1.5 text-xs">
@@ -196,14 +225,20 @@ export default component$(() => {
             )}
           </div>
 
+          {data.history && <HistoryPanel history={data.history} />}
+
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
+
+          {canManage && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
         <div class="flex flex-col gap-4">
           <VoteSection
             serverId={s.id}
+            slug={s.slug}
             sitekey={data.sitekey}
             monthlyVotes={data.monthlyVotes}
+            unclaimed={!s.ownerId}
           />
           <div class="lum-card gap-2 text-sm">
             <StatRow
@@ -218,8 +253,33 @@ export default component$(() => {
             >
               <Trophy size={16} />
             </StatRow>
-            {data.owner?.name && (
-              <StatRow label="Owner" value={data.owner.name}>
+            {s.region && (
+              <StatRow label="Region" value={SERVER_REGIONS[s.region]}>
+                <MapPin size={16} />
+              </StatRow>
+            )}
+            {s.languages.length > 0 && (
+              <StatRow
+                label={s.languages.length > 1 ? 'Languages' : 'Language'}
+                value={s.languages.map((l) => SERVER_LANGUAGES[l]).join(', ')}
+              >
+                <Languages size={16} />
+              </StatRow>
+            )}
+            {(['cracked', 'whitelisted'] as const).map(
+              (access) =>
+                s[access] && (
+                  <StatRow
+                    key={access}
+                    label="Access"
+                    value={SERVER_ACCESS[access]}
+                  >
+                    <DoorOpen size={16} />
+                  </StatRow>
+                )
+            )}
+            {(data.owner?.name || !s.ownerId) && (
+              <StatRow label="Owner" value={data.owner?.name || 'Unclaimed'}>
                 <User size={16} />
               </StatRow>
             )}
@@ -255,6 +315,7 @@ export default component$(() => {
               RGB Gradient
             </Link>
           </div>
+          {!s.ownerId && <ClaimPanel serverId={s.id} />}
           {data.plugins.length > 0 && (
             <div class="lum-card gap-3">
               <h2 class="serverlist-panel-heading">
@@ -357,8 +418,12 @@ export const head: DocumentHead = ({ resolveValue }) => {
   };
 
   return generateHead({
-    title: `${s.name} - Birdflop Server List`,
-    description,
+    title: listingTitle(s.name),
+    description: listingDescription(
+      s.name,
+      formatJavaAddress(s) ?? formatBedrockAddress(s),
+      description
+    ),
     image: s.bannerUrl || undefined,
     head: {
       scripts: [jsonLdScript(gameServer), jsonLdScript(breadcrumbs)],

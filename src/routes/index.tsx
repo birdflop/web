@@ -19,7 +19,13 @@ import Split from 'lucide-icons-qwik/icons/Split';
 import Package from 'lucide-icons-qwik/icons/Package';
 import { initiateTyper } from '~/util/Typer';
 
-import { fromPrice, planNames, plans, trustpilot } from '~/util/plans';
+import {
+  fromPrice,
+  planNames,
+  plans,
+  REFUND_DAYS,
+  trustpilot,
+} from '~/util/plans';
 import HistoricLinePlot from '~/components/home/HistoricLinePlot';
 import { generateHead } from '~/root';
 import ExpensesChart from '~/components/home/ExpensesChart';
@@ -30,6 +36,7 @@ import {
   nonprofitLink,
 } from '~/components/Elements/Nav';
 import Testimonials from '~/components/home/Testimonials';
+import Faq from '~/components/home/Faq';
 
 export default component$(() => {
   const missionExpanded = useSignal(false);
@@ -62,13 +69,13 @@ export default component$(() => {
             <div class="relative mr-auto">
               <div class="absolute -inset-2 rounded-2xl blur-lg backdrop-blur-md" />
               <h2 class="animate-in fade-in motion-safe:slide-in-from-top-16 text-xl! font-bold drop-shadow-md motion-safe:duration-800 md:text-2xl! xl:text-3xl!">
-                The only 501(c)(3) nonprofit server host{' '}
-                <br class="hidden sm:block" />
-                dedicated to <br class="sm:hidden" />
+                Minecraft server hosting
+                <br />
+                from ${plans['EU Premium'].$PerGB}/GB for{' '}
                 <span
                   class="typer"
                   id="main"
-                  data-words={'public resources,communities,you'}
+                  data-words={'friends,modpacks,communities,you'}
                   data-colors="#5487CB,#54B1DF,#54DAF4,#54EEFF"
                   data-delay="50"
                   data-deleteDelay="1500"
@@ -161,7 +168,7 @@ export default component$(() => {
       <section class="home-section">
         <Anchor id="plans">
           <h3 id="plans" class="home-heading-anchored">
-            Plans
+            Minecraft hosting plans
           </h3>
         </Anchor>
         <div class="home-grid max-w-4xl md:grid-cols-3">
@@ -468,22 +475,26 @@ export default component$(() => {
         </div>
       </section>
       <Testimonials />
+      <Faq />
       <section class="home-section">
         <h3 class="home-heading">Still not convinced?</h3>
         <p class="max-w-4xl">
-          Create a ticket on our{' '}
+          <Link href="/plans/" class="text-link">
+            Pick a plan
+          </Link>{' '}
+          and try it for {REFUND_DAYS} days. If you're not satisfied for any
+          reason, open a ticket on our{' '}
           <a
             href={discordLink}
             data-umami-event="discord-link"
-            data-umami-source="trial"
+            data-umami-source="refund-guarantee"
             class="text-link"
           >
             Discord server
           </a>{' '}
-          to ask for more information or request a free trial. All plans include
-          a 3-day refund guarantee if you're not satisfied for any reason. On
-          the Discord, you'll also find several more happy clients who can tell
-          you about their experiences with Birdflop.
+          and we'll give you your money back. You can also ask us questions
+          there before you order, and hear from other clients about their
+          experiences with Birdflop.
         </p>
       </section>
     </>
@@ -491,6 +502,7 @@ export default component$(() => {
 });
 
 export const head = generateHead({
+  title: 'Minecraft Server Hosting from $2/GB - Birdflop',
   head: {
     scripts: [
       {
@@ -502,7 +514,7 @@ export const head = generateHead({
           url: 'https://birdflop.com/',
           logo: 'https://birdflop.com/branding/icon.png',
           description:
-            'A 501(c)(3) nonprofit that hosts Minecraft servers and publishes free server tools.',
+            'Minecraft server hosting, a free Minecraft server list and free server tools, run by a 501(c)(3) nonprofit.',
           sameAs: ['https://birdflop.org', trustpilot.url],
           makesOffer: planNames.map((name) => ({
             '@type': 'Offer',

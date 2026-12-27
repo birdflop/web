@@ -50,6 +50,7 @@ export default component$(() => {
 });
 
 export const head = generateHead({
-  title: 'Add your server - Birdflop Server List',
-  description: 'List your Minecraft server on Birdflop for free.',
+  title: 'Add Your Minecraft Server for Free - Birdflop Server List',
+  description:
+    'List your Java or Bedrock Minecraft server for free. It goes live immediately, is ranked by player votes that reset monthly, and supports Votifier rewards.',
 });

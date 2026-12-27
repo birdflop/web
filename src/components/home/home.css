@@ -108,3 +108,27 @@
   background: linear-gradient(180deg, #54daf4, #545eb6);
   background-clip: text;
 }
+
+@utility home-faq-item {
+  @apply border-lum-border/10 bg-lum-card-bg rounded-lum border;
+
+  & summary {
+    @apply flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-bold;
+  }
+
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  &[open] summary svg {
+    @apply rotate-180;
+  }
+}
+
+@utility home-faq-chevron {
+  @apply shrink-0 motion-safe:transition-transform;
+}
+
+@utility home-faq-answer {
+  @apply text-lum-text-secondary px-4 pb-4;
+}

@@ -1,3 +1,4 @@
+import DiscordRecoveries from '~/components/DiscordRecoveries';
 import { component$, useSignal, $, useContextProvider } from '@qwik.dev/core';
 import { RequestHandler } from '@qwik.dev/router';
 import { vectorDistance } from '@birdflop/rgbirdflop';
@@ -18,8 +19,7 @@ import { Label } from '@luminescent/ui-qwik';
 import type { PublicPresetWithUser } from '~/util/db';
 
 export const onGet: RequestHandler = function (props) {
-  const admin = checkAdmin(props);
-  if (!admin) throw new Response('Unauthorized', { status: 401 });
+  if (!checkAdmin(props)) throw props.text(401, 'Unauthorized');
 };
 
 export default component$(() => {
@@ -351,6 +351,7 @@ export default component$(() => {
         Admin Panel
       </h1>
       <p class="page-intro">Manage backend tasks and data for Birdflop.</p>
+      <DiscordRecoveries />
       <div class="grid gap-1 sm:grid-cols-2">
         <div class="lum-card">
           <h2 class="text-xl!">Vector Backfill</h2>
