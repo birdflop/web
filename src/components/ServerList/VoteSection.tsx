@@ -6,7 +6,6 @@ import {
   useVisibleTask$,
 } from '@qwik.dev/core';
 import { Label } from '@luminescent/ui-qwik';
-import ChevronUp from 'lucide-icons-qwik/icons/ChevronUp';
 import User from 'lucide-icons-qwik/icons/User';
 import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
 import CheckCircle2 from 'lucide-icons-qwik/icons/CheckCircle2';
@@ -14,6 +13,7 @@ import Clock from 'lucide-icons-qwik/icons/Clock';
 import { Notification, NotificationContext } from '~/util/Notification';
 import { voteForServer } from '~/util/serverlist/actions';
 import { VOTE_COOLDOWN_MS } from '~/util/serverlist/constants';
+import BallotBoxIcon from './BallotBoxIcon';
 import Turnstile from './Turnstile';
 
 interface VoteSectionProps {
@@ -172,7 +172,7 @@ export default component$<VoteSectionProps>(
       <div class="lum-card gap-3">
         <div class="flex items-center justify-between">
           <h2 class="serverlist-panel-heading">
-            <ChevronUp size={20} />
+            <BallotBoxIcon size={20} />
             Vote
           </h2>
           <span class="text-lum-text-secondary text-sm">
@@ -215,18 +215,16 @@ export default component$<VoteSectionProps>(
                     <span class="serverlist-vote-unit">s</span>
                   </span>
                 </div>
-                <div class="serverlist-vote-progress">
-                  <div
-                    class={{
-                      'h-full transition-[width] duration-1000 ease-linear': true,
-                      'bg-green-400': votedNow.value,
-                      'bg-red-400': !votedNow.value,
-                    }}
-                    style={{
-                      width: `${(1 - remaining.value / VOTE_COOLDOWN_MS) * 100}%`,
-                    }}
-                  />
-                </div>
+                {votedNow.value && (
+                  <div class="serverlist-vote-progress">
+                    <div
+                      class="h-full bg-green-400 transition-[width] duration-1000 ease-linear"
+                      style={{
+                        width: `${(1 - remaining.value / VOTE_COOLDOWN_MS) * 100}%`,
+                      }}
+                    />
+                  </div>
+                )}
                 <p class="text-lum-text-secondary text-xs">
                   You can vote again {formatAvailableAt(nextVoteAt.value)}.
                 </p>

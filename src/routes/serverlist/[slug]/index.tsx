@@ -197,7 +197,33 @@ export default component$(() => {
           </div>
 
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
+        </div>
 
+        <div class="flex flex-col gap-4">
+          <VoteSection
+            serverId={s.id}
+            sitekey={data.sitekey}
+            monthlyVotes={data.monthlyVotes}
+          />
+          <div class="lum-card gap-2 text-sm">
+            <StatRow
+              label="Votes this month"
+              value={data.monthlyVotes.toLocaleString()}
+            >
+              <Calendar size={16} />
+            </StatRow>
+            <StatRow
+              label="All-time votes"
+              value={data.totalVotes.toLocaleString()}
+            >
+              <Trophy size={16} />
+            </StatRow>
+            {data.owner?.name && (
+              <StatRow label="Owner" value={data.owner.name}>
+                <User size={16} />
+              </StatRow>
+            )}
+          </div>
           <div class="flex flex-wrap gap-2">
             {s.website && (
               <a
@@ -228,33 +254,6 @@ export default component$(() => {
               <Palette size={18} />
               RGB Gradient
             </Link>
-          </div>
-        </div>
-
-        <div class="flex flex-col gap-4">
-          <VoteSection
-            serverId={s.id}
-            sitekey={data.sitekey}
-            monthlyVotes={data.monthlyVotes}
-          />
-          <div class="lum-card gap-2 text-sm">
-            <StatRow
-              label="Votes this month"
-              value={data.monthlyVotes.toLocaleString()}
-            >
-              <Calendar size={16} />
-            </StatRow>
-            <StatRow
-              label="All-time votes"
-              value={data.totalVotes.toLocaleString()}
-            >
-              <Trophy size={16} />
-            </StatRow>
-            {data.owner?.name && (
-              <StatRow label="Owner" value={data.owner.name}>
-                <User size={16} />
-              </StatRow>
-            )}
           </div>
           {data.plugins.length > 0 && (
             <div class="lum-card gap-3">
