@@ -49,9 +49,10 @@ export function buildMenu(pages: MarkdownItems): MenuItem[] {
   }
 
   const sort = (items: MenuItem[]) => {
+    // Keep the existing guide order even when a page title changes.
     items.sort(
       (a, b) =>
-        priority(a.path) - priority(b.path) || a.text.localeCompare(b.text)
+        priority(a.path) - priority(b.path) || a.path.localeCompare(b.path)
     );
     for (const item of items) if (item.items) sort(item.items);
   };

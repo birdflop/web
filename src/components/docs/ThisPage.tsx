@@ -1,4 +1,10 @@
-import { $, component$, useOnDocument, useSignal } from '@qwik.dev/core';
+import {
+  $,
+  component$,
+  useOnDocument,
+  useOnWindow,
+  useSignal,
+} from '@qwik.dev/core';
 import { useContent, useDocumentHead } from '@qwik.dev/router';
 import { docsDate } from '~/util/seo';
 import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
@@ -27,31 +33,26 @@ export const OnThisPage = component$(
     const updated = formatDate(frontmatter.last_updated as string | undefined);
     const author = meta.find((m) => m.name === 'author')?.content;
     const activeId = useSignal<string>();
-    useOnDocument(
-      'scroll',
-      $(() => {
-        // Near the end of a short article, an anchor cannot always scroll up
-        // to the sticky navigation. Keep the linked section highlighted.
-        const atEnd =
-          window.scrollY + window.innerHeight >=
-          document.documentElement.scrollHeight - 1;
-        const fragment = window.location.hash.slice(1);
-        if (atEnd && contentHeadings.some(({ id }) => id === fragment)) {
-          activeId.value = fragment;
+    const updateActive = $(() => {
+      const atEnd =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 1;
+      const fragment = atEnd ? window.location.hash.slice(1) : '';
+      for (let i = contentHeadings.length - 1; i >= 0; i--) {
+        const { id } = contentHeadings[i];
+        const heading = document.getElementById(id);
+        if (!heading) continue;
+        const { top } = heading.getBoundingClientRect();
+        // A linked heading near the end may not reach the sticky navigation.
+        if (top <= 184 || (id === fragment && top < window.innerHeight)) {
+          activeId.value = id;
           return;
         }
-        let active: string | undefined;
-        for (let index = contentHeadings.length - 1; index >= 0; index--) {
-          const { id } = contentHeadings[index];
-          const heading = document.getElementById(id);
-          if (heading && heading.getBoundingClientRect().top <= 184) {
-            active = id;
-            break;
-          }
-        }
-        activeId.value = active;
-      })
-    );
+      }
+      activeId.value = undefined;
+    });
+    useOnDocument('scroll', updateActive);
+    useOnWindow('hashchange', updateActive);
 
     return (
       <aside
@@ -72,6 +73,16 @@ export const OnThisPage = component$(
                 <a
                   key={h.id}
                   href={`#${h.id}`}
+                  onClick$={(event, link) => {
+                    // Qwik can update the URL without scrolling or firing hashchange.
+                    if (
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey &&
+                      !event.altKey
+                    )
+                      activeId.value = link.hash.slice(1);
+                  }}
                   aria-current={
                     activeId.value === h.id ? 'location' : undefined
                   }

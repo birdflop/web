@@ -19,12 +19,27 @@ test('only published pages get links, even if their children are loaded first', 
   expect(home.href).toBe('/docs/');
   expect(servers.href).toBeUndefined();
   expect(servers.items?.map((entry) => entry.href)).toEqual([
-    '/docs/servers/setup/',
     '/docs/servers/file-transfer/',
+    '/docs/servers/setup/',
   ]);
-  expect(servers.items?.[0].items?.[0].href).toBe(
+  expect(servers.items?.[1].items?.[0].href).toBe(
     '/docs/servers/setup/install/'
   );
+});
+
+test('guide titles can change without moving entries in the menu', () => {
+  const [guides] = buildMenu({
+    '/docs/guides/minecraft/installing_plugins/': {
+      title: 'Installing Plugins',
+    },
+    '/docs/guides/minecraft/forge_server_setup/': {
+      title: 'Minecraft Forge Server Setup',
+    },
+  });
+  expect(guides.items?.[0].items?.map(({ text }) => text)).toEqual([
+    'Minecraft Forge Server Setup',
+    'Installing Plugins',
+  ]);
 });
 
 test('guide search matches words across titles, paths, descriptions and keywords', () => {
