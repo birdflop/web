@@ -1,14 +1,16 @@
-import { component$, Slot } from '@qwik.dev/core';
+import { component$, Slot, useComputed$, useSignal } from '@qwik.dev/core';
 import { routeLoader$, useLocation, type DocumentHead } from '@qwik.dev/router';
 import { absoluteUrl, docsDate, jsonLdScript } from '~/util/seo';
 import { DocsSidebar } from '~/components/docs/SideBar';
 import { Breadcrumbs } from '~/components/docs/Breadcrumbs';
 import Contributors from '~/components/docs/Contributors';
 import { OnThisPage } from '~/components/docs/ThisPage';
+import { buildMenu } from '~/util/docs';
 
 type MDX = {
   title: string;
   description?: string;
+  keywords?: string | string[];
   contributors?: string[];
   /** MM-DD-YYYY */
   date_created?: string;
@@ -16,86 +18,69 @@ type MDX = {
   last_updated?: string;
 };
 
-export type MarkdownItems = Record<string, MDX>;
-
-export const menuItemPriority: {
-  [key: string]: number;
-} = {
-  Overview: 1,
-  Guides: 2,
-  Panel: 3,
-  'Non Profit': 4,
-  'Open Source': 5,
-  Rgbirdflop: 6,
-};
-
-// Order of groups inside a section (e.g. under Guides). Unlisted items come
-// after these, alphabetically.
-export const subMenuItemPriority: {
-  [key: string]: number;
-} = {
-  Hosting: 1,
-  Minecraft: 2,
-};
+export type MarkdownItems = Record<string, MDX & { source?: string }>;
 
 export const getMarkdownItems = async () => {
-  const rawData = await Promise.all(
-    Object.entries(
-      import.meta.glob<{ frontmatter?: MDX }>('/src/routes/docs/**/*.{md,mdx}')
-    ).map(async ([k, v]) => {
-      return [
-        k
-          .replace('/src/routes', '')
-          .replace('index.mdx', '')
-          .replace('index.md', ''),
-        await v(),
-      ] as const;
+  const guides = import.meta.glob<{ frontmatter?: MDX }>(
+    '/src/routes/docs/**/index.{md,mdx}'
+  );
+  const pages: MarkdownItems = {};
+  await Promise.all(
+    Object.entries(guides).map(async ([file, load]) => {
+      const source = file.replace('/src/routes', '');
+      if (source.startsWith('/docs/extras/')) return;
+      const { frontmatter } = await load();
+      if (!frontmatter) return;
+      const path = source.replace(/index\.mdx?$/, '');
+      pages[path] = {
+        title: frontmatter.title,
+        description: frontmatter.description,
+        keywords: frontmatter.keywords,
+        contributors: frontmatter.contributors,
+        date_created: frontmatter.date_created,
+        last_updated: frontmatter.last_updated,
+        source,
+      };
     })
   );
-
-  const markdownItems: MarkdownItems = {};
-  rawData.forEach(([k, v]) => {
-    // skip marksdown cheatsheet and extras
-    if (k.includes('extras')) return;
-    if (v.frontmatter) {
-      markdownItems[k] = {
-        title: v.frontmatter.title,
-        description: v.frontmatter.description,
-        contributors: v.frontmatter.contributors,
-        date_created: v.frontmatter.date_created,
-        last_updated: v.frontmatter.last_updated,
-      };
-    }
-  });
-  return markdownItems;
+  return pages;
 };
 
 export const useMarkdownItems = routeLoader$(() => getMarkdownItems());
 
 export default component$(() => {
-  const markdownItems = useMarkdownItems();
+  const sideMenuOpen = useSignal(false);
+  const pages = useMarkdownItems();
+  const items = useComputed$(() => buildMenu(pages.value));
   const { url } = useLocation();
-  const currentPath = url.pathname;
-  const currentItem = Object.entries(markdownItems.value).find(([k]) => {
-    return currentPath == k;
-  });
-  const title = currentItem ? currentItem[1].title : 'Docs';
+  const pathname = url.pathname.replace(/\/?$/, '/');
+  const page = pages.value[pathname];
+
   return (
-    <div class="flex min-h-dvh items-stretch gap-12 lg:pl-0 xl:gap-20 xl:pr-0">
-      <DocsSidebar />
-      <main class="markdown contents">
-        <div class="mt-48 w-full min-w-48 sm:mt-30">
-          <Breadcrumbs />
-          <article class="px-4">
-            <h1 class="border-b border-gray-700 pb-4 text-center font-bold">
-              {title}
-            </h1>
-            <Slot />
-            <Contributors />
-          </article>
-        </div>
-        <OnThisPage />
+    <div class="min-h-dvh pt-20 lg:pl-[calc(100%/6+3rem)] xl:pr-[calc(100%/6+3rem)]">
+      <DocsSidebar
+        key={pathname}
+        sideMenuOpen={sideMenuOpen}
+        items={items.value}
+        pages={pages.value}
+        pathname={pathname}
+      />
+      <Breadcrumbs
+        key={pathname}
+        sideMenuOpen={sideMenuOpen}
+        items={items.value}
+        pathname={pathname}
+      />
+      <main class="markdown mx-auto w-full max-w-4xl min-w-0 px-4 pt-24 pb-24 sm:px-6">
+        <article class="docs-content min-w-0 wrap-break-word [&_h1]:scroll-mt-44! [&_h2]:scroll-mt-44! [&_h3]:scroll-mt-44! [&_h4]:scroll-mt-44! [&_pre]:max-w-full [&_pre]:overflow-x-auto">
+          <h1 class="border-b border-gray-700 pb-4 text-center font-bold">
+            {page?.title ?? 'Docs'}
+          </h1>
+          <Slot />
+          <Contributors />
+        </article>
       </main>
+      <OnThisPage key={pathname} source={page?.source} />
     </div>
   );
 });
