@@ -309,7 +309,8 @@ export default component$(() => {
                 )}
               </span>
             </h6>
-            <ButtonContainer class="*:hover:lum-bg flex-wrap *:flex-none! *:justify-center *:p-2">
+            {/* The min width fits at most 8 of the 16 colors per row; 8.5 leaves room for rounding. */}
+            <ButtonContainer class="*:hover:lum-bg flex-wrap *:min-w-[calc((100%-7*var(--spacing))/8.5)] *:flex-none! *:justify-center *:p-2">
               {Object.entries(colors).map(([colorName, color]) => {
                 return (
                   <button
