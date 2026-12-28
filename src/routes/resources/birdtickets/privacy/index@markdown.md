@@ -12,7 +12,7 @@ We may change this policy from time to time. Changes take effect when we post th
 
 ## Information We Collect
 
-- **Server settings:** The IDs of the Discord server, its ticket category, and its transcript log channel, and a count of the tickets it has opened.
+- **Server settings:** The IDs of the Discord server, its ticket category, and its transcript log channel, a count of the tickets it has opened, and whether to delete text copies of transcripts after 7 days.
 - **Open tickets:** The Discord user IDs of the person who opened the ticket and anyone added to it with a command, the ticket channel's ID, and when the ticket was opened and will expire.
 - **Ticket messages:** The bot reads messages in ticket channels to tell when a ticket is inactive and to create a transcript when it closes. Transcripts include usernames, message text, message times, and links to attachments.
 
@@ -37,7 +37,7 @@ Please don't share passwords, payment details, or other sensitive information in
 - **Server settings** are kept until the server asks us to delete them.
 - **Open ticket information** is deleted from the bot's database when the ticket closes.
 - **Ticket messages** are not kept in the bot's database, except for parts of a transcript stored temporarily while a long ticket is closing.
-- **Text copies on bin.birdflop.com** are kept permanently unless we delete them on request.
+- **Text copies on bin.birdflop.com** are kept permanently by default. A server's admins can choose to have new copies deleted after 7 days instead. You can also ask us to delete a copy.
 - **Copies sent through Discord** stay there until someone deletes them.
 
 ## Other Services
