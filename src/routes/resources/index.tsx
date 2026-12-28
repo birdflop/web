@@ -351,7 +351,10 @@ export default component$(() => {
         <li>Colors are more vibrant and visible.</li>
         <li>Functions box no longer conceals part of the first line.</li>
         <li>Added a "Hide IPs" button to hide all public IPs.</li>
-        <li>Links retain their content permanently.</li>
+        <li>
+          Links retain their content permanently, unless you choose to delete it
+          after 7 days.
+        </li>
         <li>Expanded REST API.</li>
       </ul>
       <div class="mt-2 flex gap-2">
