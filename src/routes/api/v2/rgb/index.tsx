@@ -1,20 +1,19 @@
 import type { RequestHandler } from '@qwik.dev/router';
-import { parseParams } from '~/util/dataUtils';
+import { parseColorStops, parseRgbQuery } from '~/util/rgb/api';
 import {
   colorFormats,
   rgbDefaults,
   generateOutput,
-  disperseColors,
+  FORMAT_KEYS,
+  type ColorFormat,
+  type Formatting,
 } from '@birdflop/rgbirdflop';
 
 export const onGet: RequestHandler = ({ json, query }) => {
   let output;
   try {
-    const { params } = parseParams(Object.fromEntries(query), 'rgb');
-
-    output = getOutput(params);
+    output = getOutput(parseRgbQuery(query));
   } catch (e: unknown) {
-    console.error(e);
     throw json(400, { error: e instanceof Error ? e.message : String(e) });
   }
   throw json(200, output);
@@ -26,7 +25,6 @@ export const onPost: RequestHandler = async ({ json, parseBody }) => {
     const body = (await parseBody()) as Record<string, unknown>;
     output = getOutput(body);
   } catch (e: unknown) {
-    console.error(e);
     throw json(400, { error: e instanceof Error ? e.message : String(e) });
   }
 
@@ -91,19 +89,10 @@ function getOutput(bodyInput: Record<string, unknown> | null | undefined) {
   const body = bodyInput ? { ...bodyInput } : {};
 
   // Map flat formatting flags to baseFormatting object
-  const baseFormatting: Record<string, boolean | undefined> = {
-    bold: typeof body.bold === 'boolean' ? body.bold : undefined,
-    italic: typeof body.italic === 'boolean' ? body.italic : undefined,
-    underline: typeof body.underline === 'boolean' ? body.underline : undefined,
-    strikethrough:
-      typeof body.strikethrough === 'boolean' ? body.strikethrough : undefined,
-    obfuscate: typeof body.obfuscate === 'boolean' ? body.obfuscate : undefined,
-  };
-  Object.keys(baseFormatting).forEach((key) => {
-    if (baseFormatting[key] === undefined) {
-      delete baseFormatting[key];
-    }
-  });
+  const baseFormatting: Formatting = {};
+  for (const key of FORMAT_KEYS) {
+    if (typeof body[key] === 'boolean') baseFormatting[key] = body[key];
+  }
   if (Object.keys(baseFormatting).length > 0) {
     const existingBase = (body.baseFormatting ?? {}) as Record<string, boolean>;
     body.baseFormatting = {
@@ -130,55 +119,19 @@ function getOutput(bodyInput: Record<string, unknown> | null | undefined) {
         },
       };
 
-  // make { color: "MiniMessage" } a valid format
-  let format = (body.colorFormat ?? body.colorformat ?? body.format) as
-    | {
-        color?: string;
-        char?: string;
-        bold?: string;
-        italic?: string;
-        underline?: string;
-        strikethrough?: string;
-      }
+  const format = (body.colorFormat ?? body.colorformat ?? body.format) as
+    | ColorFormat
     | undefined;
-  if (
-    format &&
-    !format.char &&
-    (!format.bold ||
-      !format.italic ||
-      !format.underline ||
-      !format.strikethrough)
-  ) {
-    const matched = colorFormats.find((f) => f.color == format?.color);
-    format = matched
-      ? { ...matched }
-      : {
-          ...format,
-          char: '&',
-        };
+  if (format) {
+    const matched = colorFormats.find((f) => f.color === format.color);
+    body.colorFormat = { ...(matched ?? { char: '&' }), ...format };
   }
-  if (format) body.colorFormat = format;
 
-  // make string[] a valid color array
-  let colors = body.colors as unknown[] | undefined;
-  if (colors && colors.length && typeof colors[0] == 'string') {
-    colors = disperseColors(colors as Parameters<typeof disperseColors>[0]);
-  }
-  body.colors = colors;
-
-  let shadowColors = (body.shadowColors ?? body.shadowcolors) as
-    | unknown[]
-    | undefined;
-  if (
-    shadowColors &&
-    shadowColors.length &&
-    typeof shadowColors[0] == 'string'
-  ) {
-    shadowColors = disperseColors(
-      shadowColors as Parameters<typeof disperseColors>[0]
-    );
-  }
-  body.shadowColors = shadowColors;
+  if (body.colors !== undefined)
+    body.colors = parseColorStops(body.colors, 'colors');
+  const shadowColors = body.shadowColors ?? body.shadowcolors;
+  if (shadowColors != null)
+    body.shadowColors = parseColorStops(shadowColors, 'shadowColors');
 
   const output = generateOutput({
     ...rgbDefaults,
