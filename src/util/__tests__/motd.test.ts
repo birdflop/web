@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { MC_COLORS, normalizeHexColor } from '@birdflop/mc-status/motd';
 import { generateMotdOutput, normalizeMotdText, parseMotdLine } from '../motd';
 
 const text = (line: string) =>
@@ -7,6 +8,15 @@ const text = (line: string) =>
     .join('');
 
 describe('MOTD designer parsing (src/util/motd)', () => {
+  it('accepts the named palette and its short aliases only', () => {
+    for (const { name, hex } of MC_COLORS) {
+      expect(normalizeHexColor(name)).toBe(hex);
+      expect(normalizeHexColor(name.replace('_', '').toUpperCase())).toBe(hex);
+    }
+    expect(normalizeHexColor('reset')).toBe('#FFFFFF');
+    expect(normalizeHexColor('constructor')).toBeNull();
+  });
+
   it('applies legacy colors after a hex color', () => {
     const runs = parseMotdLine('&#FF54A1Pink &aGreen');
     expect(runs.map((r) => r.style.color)).toEqual(['#FF54A1', '#55FF55']);

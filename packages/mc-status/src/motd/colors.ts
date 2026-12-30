@@ -28,15 +28,8 @@ export const COLOR_BY_CODE: Record<string, string> = Object.fromEntries(
 );
 
 export const NAMED_COLORS: Record<string, string> = Object.fromEntries([
-  ...MC_COLORS.map((c) => [c.name, c.hex]),
-  ...MC_COLORS.map((c) => [c.name.replace('_', ''), c.hex]),
-  ['lightpurple', '#FF55FF'],
-  ['darkblue', '#0000AA'],
-  ['darkgreen', '#00AA00'],
-  ['darkaqua', '#00AAAA'],
-  ['darkred', '#AA0000'],
-  ['darkpurple', '#AA00AA'],
-  ['darkgray', '#555555'],
+  ...MC_COLORS.map((c) => [c.name, c.hex] as const),
+  ...MC_COLORS.map((c) => [c.name.replace('_', ''), c.hex] as const),
   ['reset', '#FFFFFF'],
 ]);
 
@@ -44,7 +37,7 @@ export function normalizeHexColor(input: string): string | null {
   if (!input) return null;
   const trimmed = input.trim().toLowerCase();
 
-  if (trimmed in NAMED_COLORS) {
+  if (Object.hasOwn(NAMED_COLORS, trimmed)) {
     return NAMED_COLORS[trimmed];
   }
 
