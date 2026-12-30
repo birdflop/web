@@ -370,7 +370,7 @@ export default component$(() => {
       </ButtonContainer>
       <ButtonContainer
         class={{
-          'rounded-none *:justify-center *:p-2': true,
+          'rounded-none *:justify-center *:p-2 max-[24.375rem]:*:p-1.5!': true,
           'lum-bg-blue/20': !!isSelectionActive,
         }}
         id="formatting"
@@ -395,7 +395,7 @@ export default component$(() => {
       </ButtonContainer>
       <ButtonContainer
         class={{
-          'rounded-l-none *:justify-center *:p-2': true,
+          'rounded-l-none *:justify-center *:p-2 max-[24.375rem]:*:p-1.5!': true,
           'lum-bg-blue/20': !!isSelectionActive,
         }}
         id="clear-formatting"

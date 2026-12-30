@@ -274,7 +274,7 @@ export default component$(
             </>
           )}
 
-          <div class="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
+          <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
             <MobileNavbar>
               <Slot name="mobile-navbar" />
             </MobileNavbar>

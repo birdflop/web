@@ -153,7 +153,7 @@ export default component$(({ hidden }: { hidden: boolean }) => {
       }}
       id="presets"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <h3 class="flex flex-1 items-center gap-2 font-semibold">
           <Save />
           {t('rgb.presets.title@@Presets')}

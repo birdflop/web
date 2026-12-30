@@ -90,7 +90,7 @@ export default component$<{
         }}
         id="outputcontainer"
       >
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <label
             for="output"
             class="flex flex-1 items-center gap-2 font-semibold"

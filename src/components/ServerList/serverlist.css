@@ -65,11 +65,11 @@
 }
 
 @utility serverlist-search {
-  @apply lum-card md:lum-bg-transparent flex-1 flex-row items-center gap-1 p-1 md:p-0;
+  @apply lum-card md:lum-bg-transparent min-w-0 flex-1 flex-row items-center gap-1 p-1 md:p-0;
 }
 
 @utility serverlist-filter-group {
-  @apply flex flex-nowrap items-center justify-center gap-1;
+  @apply flex flex-nowrap items-center justify-center gap-1 max-[22rem]:flex-wrap;
 }
 
 @utility serverlist-filter {

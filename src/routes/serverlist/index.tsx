@@ -184,7 +184,7 @@ export default component$(() => {
         <div class="serverlist-search">
           <Search size={20} class="mx-2" />
           <input
-            class="lum-input rounded-lum-1 flex-1"
+            class="lum-input rounded-lum-1 min-w-0 flex-1"
             placeholder="Search servers..."
             value={data.search}
             onInput$={(e, el) => void debouncedSearch(el.value)}
