@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.5.0](https://github.com/birdflop/web/compare/rgbirdflop-v0.4.1...rgbirdflop-v0.5.0) (2026-12-30)
+
+
+### Features
+
+* add configurable newline sequence to color formats and UI ([e567b79](https://github.com/birdflop/web/commit/e567b79c25dc825491fa6c0185e50ed51aaa6d2d))
+* add newline handling support to UI rendering and string processing utilities ([a88250a](https://github.com/birdflop/web/commit/a88250a0c31f512e249b791a3927d87cb5eae14e))
+* new color list with more compact ui and drag-and-drop handles ([63a1763](https://github.com/birdflop/web/commit/63a1763b845cac33d0e4083537966dabadc0251d))
+* **rgbirdflop:** add functions for color position calculation and dispersion checks ([d9d4ac2](https://github.com/birdflop/web/commit/d9d4ac2fe06dca73ec156943c586a52d01410efd))
+* smarter hex code generation with check for if same color per letter ([30d52e6](https://github.com/birdflop/web/commit/30d52e65966b910e75b55309bb603a3466934d8b))
+* translate untranslated keys and clean up code formatting ig ([31003fd](https://github.com/birdflop/web/commit/31003fd70b7b53ed2670714dba4c2249eeee0c82))
+
+
+### Bug Fixes
+
+* **animtab:** handle single-step and invalid frame counts ([76e2500](https://github.com/birdflop/web/commit/76e2500bc7f2afd7597829e1d6e37408e3a59076))
+* **animtab:** handle single-step and invalid frame counts ([08b18f5](https://github.com/birdflop/web/commit/08b18f5247c6a47c93087f365fd46ba026b8a42a))
+* handle null segment colors in AnimTAB previews and update type definitions to support nullable color frames ([a679eb0](https://github.com/birdflop/web/commit/a679eb0c4cc8ab171cfeea01c435f902507fc303))
+* improve isDispersed precision with epsilon comparison and add validation tests ([5198b9c](https://github.com/birdflop/web/commit/5198b9c7e6881d1f1b332fecd13ec3df8fc2f2af))
+* **rgbirdflop:** add .js import paths so Node can load the package ([4d4c837](https://github.com/birdflop/web/commit/4d4c837b396c4463037c249b2dee88d4e441c45f))
+* **rgbirdflop:** add .js import paths so Node can load the package ([6b656a4](https://github.com/birdflop/web/commit/6b656a4d7a833363b3bd4a35080c7d431aeff811))
+* **rgb:** keep emoji and combined characters whole in gradients ([bca04b0](https://github.com/birdflop/web/commit/bca04b04edc60c8de50fa95f52a16a8f14e4190a))
+
+
+### Performance Improvements
+
+* **animtab:** reuse gradient interpolation and precompute frame invariants ([31079a2](https://github.com/birdflop/web/commit/31079a22c9479f7326c9db6a37715d5bde4a24a2))
+* **animtab:** reuse gradient interpolation and precompute frame invariants ([7bb4323](https://github.com/birdflop/web/commit/7bb432318da6edff39810b5a718572762586076f))
+
+
+### Code Refactoring
+
+* abstract gradient preview rendering and clean up AnimTAB frame generation logic, fix cookie issues ([4827f1a](https://github.com/birdflop/web/commit/4827f1a5257f3a5662bac9be4e9ad254491733a5))
+* consolidate segment color editing logic into the reusable ColorList component ([15319b6](https://github.com/birdflop/web/commit/15319b6261119abf83bba6802e9f4edff4bc7ffd))
+* improve type safety across utility functions and flag generation logic by replacing implicit any types with explicit interfaces. ([89ddd17](https://github.com/birdflop/web/commit/89ddd17519433a3eb08980a3df8fbf0ee4bdf026))
+* introduce BasePlugin class, modularize ESLint ignores, and extract JVM flag analysis logic ([186e2e7](https://github.com/birdflop/web/commit/186e2e75c670e99bead01dd2b3b84e2d39357d2c))
+* modularize banner utilities and improve codebase type safety and maintenance ([309c6e1](https://github.com/birdflop/web/commit/309c6e1ccc4c5069c1b64ed4de68a9bbb20d352c))
+* move some elements to luminescent ui ([e4f2e72](https://github.com/birdflop/web/commit/e4f2e727a2ff9750d5be302c448c658de0357072))
+* prettier and eslint ([2a0239b](https://github.com/birdflop/web/commit/2a0239bff1983ebe897be07fb2d10b7b2da8026a))
+* update styles and structure in various components ([af39b7e](https://github.com/birdflop/web/commit/af39b7eca0cad2c3fc654a9b6d3957fe89bf1073))
+
+
+### Documentation
+
+* update package.json author and bugs fields, add homepage ([39ca181](https://github.com/birdflop/web/commit/39ca181e774f68758ba7ff4d00e873f954c9b7e4))
+
 ## [0.4.1](https://github.com/birdflop/web/compare/v0.4.0...v0.4.1) (2026-07-16)
 
 ### Bug Fixes
