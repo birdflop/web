@@ -4,39 +4,33 @@
 // and the designer share one implementation; this module adds the designer's
 // palette metadata and output encoders.
 
+import {
+  MC_COLORS as BASE_MC_COLORS,
+  type MCColor,
+} from '@birdflop/mc-status/motd';
+
 export {
   isCustomHexColor,
   normalizeMotdText,
   parseMotdLine,
+  shadowColor,
+  type MCColor,
   type MotdRun,
   type MotdStyle,
 } from '@birdflop/mc-status/motd';
 
-export interface MCColor {
-  code: string;
-  name: string;
-  hex: string;
+function formatColorName(name: string): string {
+  return name
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
-// The 16 standard Minecraft legacy colors, in code order.
-export const MC_COLORS: MCColor[] = [
-  { code: '0', name: 'Black', hex: '#000000' },
-  { code: '1', name: 'Dark Blue', hex: '#0000AA' },
-  { code: '2', name: 'Dark Green', hex: '#00AA00' },
-  { code: '3', name: 'Dark Aqua', hex: '#00AAAA' },
-  { code: '4', name: 'Dark Red', hex: '#AA0000' },
-  { code: '5', name: 'Dark Purple', hex: '#AA00AA' },
-  { code: '6', name: 'Gold', hex: '#FFAA00' },
-  { code: '7', name: 'Gray', hex: '#AAAAAA' },
-  { code: '8', name: 'Dark Gray', hex: '#555555' },
-  { code: '9', name: 'Blue', hex: '#5555FF' },
-  { code: 'a', name: 'Green', hex: '#55FF55' },
-  { code: 'b', name: 'Aqua', hex: '#55FFFF' },
-  { code: 'c', name: 'Red', hex: '#FF5555' },
-  { code: 'd', name: 'Light Purple', hex: '#FF55FF' },
-  { code: 'e', name: 'Yellow', hex: '#FFFF55' },
-  { code: 'f', name: 'White', hex: '#FFFFFF' },
-];
+// The 16 standard Minecraft legacy colors, in code order, with display names.
+export const MC_COLORS: MCColor[] = BASE_MC_COLORS.map((c) => ({
+  ...c,
+  name: formatColorName(c.name),
+}));
 
 export const MC_FORMATS = [
   { code: 'l', name: 'Bold' },
@@ -49,17 +43,6 @@ export const MC_FORMATS = [
 
 // Default MOTD text color (white) used until a color code is encountered.
 export const DEFAULT_COLOR = '#FFFFFF';
-
-// Minecraft renders text shadows at 25% brightness of the foreground color.
-export function shadowColor(hex: string): string {
-  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex);
-  if (!m) return '#000000';
-  const n = parseInt(m[1], 16);
-  const r = Math.floor(((n >> 16) & 0xff) / 4);
-  const g = Math.floor(((n >> 8) & 0xff) / 4);
-  const b = Math.floor((n & 0xff) / 4);
-  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
-}
 
 // Convert a string using & codes to § (section sign) codes.
 function ampToSection(text: string): string {
