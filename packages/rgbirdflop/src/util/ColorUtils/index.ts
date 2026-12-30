@@ -1,10 +1,10 @@
-import { RgbGradient, RgbAnimatedGradient } from './RgbGradients';
-import { HslGradient, HslAnimatedGradient } from './HslGradients';
-import { OklabGradient, OklabAnimatedGradient } from './OklabGradients';
-import { OklchGradient, OklchAnimatedGradient } from './OklchGradients';
-import { CielabGradient, CielabAnimatedGradient } from './CielabGradients';
-import { LuvLChAnimatedGradient, LuvLChGradient } from './LuvLChGradients';
-import { RGBColorStop } from './BaseGradient';
+import { RgbGradient, RgbAnimatedGradient } from './RgbGradients.js';
+import { HslGradient, HslAnimatedGradient } from './HslGradients.js';
+import { OklabGradient, OklabAnimatedGradient } from './OklabGradients.js';
+import { OklchGradient, OklchAnimatedGradient } from './OklchGradients.js';
+import { CielabGradient, CielabAnimatedGradient } from './CielabGradients.js';
+import { LuvLChAnimatedGradient, LuvLChGradient } from './LuvLChGradients.js';
+import { RGBColorStop } from './BaseGradient.js';
 
 /**
  * Available gradient types as a const array.
@@ -160,9 +160,9 @@ export class ColorAnimatedGradient {
 }
 
 // Re-export individual gradient classes for direct use
-export { RgbGradient, RgbAnimatedGradient } from './RgbGradients';
-export { HslGradient, HslAnimatedGradient } from './HslGradients';
-export { OklabGradient, OklabAnimatedGradient } from './OklabGradients';
-export { OklchGradient, OklchAnimatedGradient } from './OklchGradients';
-export { CielabGradient, CielabAnimatedGradient } from './CielabGradients';
-export { LuvLChGradient, LuvLChAnimatedGradient } from './LuvLChGradients';
+export { RgbGradient, RgbAnimatedGradient } from './RgbGradients.js';
+export { HslGradient, HslAnimatedGradient } from './HslGradients.js';
+export { OklabGradient, OklabAnimatedGradient } from './OklabGradients.js';
+export { OklchGradient, OklchAnimatedGradient } from './OklchGradients.js';
+export { CielabGradient, CielabAnimatedGradient } from './CielabGradients.js';
+export { LuvLChGradient, LuvLChAnimatedGradient } from './LuvLChGradients.js';
