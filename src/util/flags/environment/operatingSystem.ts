@@ -25,7 +25,7 @@ const sharedScriptConfig: AvailableConfig[] = [
 
 function getHeap({ memory = 0, calcOverhead }: FlagProps, isContainer = false) {
   const mib = memory * 1024;
-  const limit = isContainer ? Math.round(mib * 0.85) : mib;
+  const limit = Math.round(mib * (isContainer ? 0.85 : 1));
   const heap = calcOverhead
     ? Math.ceil(((11 * limit) / 12 - 1200) / 100) * 100
     : limit;
