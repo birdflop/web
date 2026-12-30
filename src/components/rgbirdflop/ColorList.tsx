@@ -19,7 +19,6 @@ import {
 import { inlineTranslate } from 'qwik-speak';
 import { ShowAllGradientsButton } from './ShowAllGradientsButton';
 import {
-  sortColors,
   getBrightness,
   getRandomColor,
   hexToRGB,
@@ -47,6 +46,8 @@ import {
   showAllGradientsContext,
 } from '~/components/rgbirdflop/RGBirdflop';
 import { getColors } from './ColorMap';
+import { editColorStop, removeColorStop } from '~/util/rgb/colorStops';
+import { focusColorPicker, opensColorPicker } from './colorPickerFocus';
 
 const hexRegex = /^#?[0-9A-F]{0,8}$/i;
 const hexRegexNoOpacity = /^#?[0-9A-F]{0,6}$/i;
@@ -77,6 +78,9 @@ export default component$<ColorListProps>((props) => {
   const t = inlineTranslate();
   const rgbStore = useContext(rgbStoreContext);
   const opened = useSignal(-1);
+  const pickerTop = useSignal(0);
+  const list = useSignal<HTMLDivElement>();
+  const popupId = `colorlist${id}-color-popup`;
   const colorsKey = id == 'text' ? 'colors' : 'shadowColors';
   const showAllGradients = useContext(showAllGradientsContext);
 
@@ -89,10 +93,13 @@ export default component$<ColorListProps>((props) => {
   );
   const openedPos = useComputed$(() => {
     const stop = (props.colors ?? getColors(rgbStore, id))[opened.value];
-    return stop ? Math.round(stop.pos) : 0;
+    return stop?.pos ?? 0;
   });
   const resolvedGradientType = props.gradientType ?? rgbStore.gradientType;
-  const resolvedTextLength = props.textLength ?? rgbStore.text.length;
+  const resolvedTextLength = Math.max(
+    1,
+    props.textLength ?? rgbStore.text.length
+  );
 
   const setColors = $(async (newColors: ColorStop[]) => {
     if (props.onColorsChange$) {
@@ -100,6 +107,30 @@ export default component$<ColorListProps>((props) => {
     } else {
       rgbStore[colorsKey] = newColors;
     }
+  });
+
+  const showPicker = $((index: number) => {
+    const row = document.getElementById(`colorlist${id}-color-${index + 1}`);
+    if (!row) return;
+    pickerTop.value = row.offsetTop;
+    opened.value = index;
+  });
+
+  const editStop = $(
+    async (index: number, patch: { hex: string } | { pos: number }) => {
+      const current = props.colors ?? getColors(rgbStore, id);
+      const edit = editColorStop(current, index, patch);
+      if (!edit) return;
+      if (opened.value === index && edit.index !== index) {
+        await showPicker(edit.index);
+      }
+      await setColors(edit.colors);
+    }
+  );
+
+  const stepPosition = $((delta: number) => {
+    const stop = (props.colors ?? getColors(rgbStore, id))[opened.value];
+    if (stop) return editStop(opened.value, { pos: stop.pos + delta });
   });
 
   const draggedIndex = useSignal<number | null>(null);
@@ -154,12 +185,12 @@ export default component$<ColorListProps>((props) => {
   });
 
   useOnDocument(
-    'click',
-    $((e) => {
+    'pointerdown',
+    $((event) => {
       if (
-        e.target instanceof HTMLElement &&
-        !e.target.closest(`#colorlist${id}-color-popup`) &&
-        !e.target.closest(`#colorlistcolors${id}`)
+        opened.value >= 0 &&
+        event.target instanceof Node &&
+        !list.value?.contains(event.target)
       ) {
         opened.value = -1;
       }
@@ -169,9 +200,8 @@ export default component$<ColorListProps>((props) => {
   return (
     <div
       class={{
-        'flex flex-col gap-2 transition-all duration-200 sm:pointer-events-auto sm:h-auto sm:opacity-100': true,
-        'pointer-events-none h-0 opacity-0': hidden,
-        'pointer-events-auto opacity-100': !hidden,
+        'flex flex-col gap-2': true,
+        'max-sm:hidden': hidden,
       }}
       id={'colorlist' + id}
     >
@@ -184,14 +214,22 @@ export default component$<ColorListProps>((props) => {
         <NumberInput
           input
           id={`colorlist${id}-amount`}
+          aria-label={t('rgb.colors.title@@Colors')}
           min={1}
           max={resolvedTextLength}
           value={colorAmount.value}
+          onBlur$={(_, input) => {
+            input.valueAsNumber = colorAmount.value;
+          }}
           btnProps={{ class: 'p-1!' }}
           class={{ 'lum-input-p-1 w-full text-sm': true }}
-          onInput$={(e, el) => {
-            let amount = Number(el.value);
-            if (amount > resolvedTextLength) amount = resolvedTextLength;
+          onInput$={(_, el) => {
+            const requested = el.valueAsNumber;
+            if (!Number.isFinite(requested)) return;
+            const amount = Math.max(
+              1,
+              Math.min(Math.trunc(requested), resolvedTextLength)
+            );
             const currentColors = props.colors ?? getColors(rgbStore, id);
             const newColors = [];
             for (let i = 0; i < amount; i++) {
@@ -206,6 +244,7 @@ export default component$<ColorListProps>((props) => {
           }}
           onIncrement$={() => {
             const currentColors = props.colors ?? getColors(rgbStore, id);
+            if (currentColors.length >= resolvedTextLength) return;
             const newColors = [
               ...currentColors,
               {
@@ -217,6 +256,7 @@ export default component$<ColorListProps>((props) => {
           }}
           onDecrement$={() => {
             const currentColors = props.colors ?? getColors(rgbStore, id);
+            if (currentColors.length < 2) return;
             const newColors = currentColors.slice(0);
             newColors.pop();
             void setColors(disperseColors(newColors));
@@ -354,6 +394,22 @@ export default component$<ColorListProps>((props) => {
           'select-none': draggedIndex.value !== null,
         }}
         id={`colorlistcolors${id}`}
+        ref={list}
+        onKeyDown$={(event) => {
+          if (event.key !== 'Escape' || opened.value < 0) return;
+          const input = document.getElementById(
+            `colorlist${id}-color-${opened.value + 1}-input`
+          );
+          opened.value = -1;
+          input?.focus({ preventScroll: true });
+        }}
+        onFocusOut$={(event, element) => {
+          if (
+            event.relatedTarget instanceof Node &&
+            !element.contains(event.relatedTarget)
+          )
+            opened.value = -1;
+        }}
       >
         {colors.map((color, i) => (
           <div
@@ -417,54 +473,41 @@ export default component$<ColorListProps>((props) => {
                   el.value = color.hex;
                   return;
                 }
-                // update the color
-                const currentColors = props.colors ?? getColors(rgbStore, id);
-                const newColors = currentColors.slice(0);
-                newColors[i].hex = hex;
-                void setColors(sortColors(newColors));
-
-                // set the color picker's value and trigger input to update color picker
-                if (opened.value != i) return;
-                const picker = document.getElementById(
-                  `colorlist${id}-color-picker`
-                )!;
-                picker.dataset.value = el.value;
-                picker.dispatchEvent(new Event('input'));
+                void editStop(i, { hex });
               }}
-              onFocus$={() => {
-                // set opened value
-                if (opened.value == i) return (opened.value = -1);
-                else opened.value = i;
-
-                const picker = document.getElementById(
-                  `colorlist${id}-color-picker`
-                )!;
-                const popup = document.getElementById(
-                  `colorlist${id}-color-popup`
-                );
-                if (!picker || !popup) return;
-
-                // set the position of the popup relative to the list of colors
-                const colorContainer = document.getElementById(
-                  `colorlist${id}-color-${i + 1}`
-                )!;
-                popup.style.setProperty(
-                  '--popup-top',
-                  `${colorContainer.offsetTop}px`
-                );
-
-                // set the color picker's value and trigger input to update color picker
-                picker.dataset.value = color.hex;
-                picker.dispatchEvent(new Event('input'));
+              aria-label={`${t('rgb.colors.color@@Color')} ${i + 1}`}
+              aria-expanded={opened.value === i}
+              aria-controls={popupId}
+              aria-keyshortcuts="ArrowDown"
+              onFocus$={(event) => {
+                // Returning from the popup with Escape shouldn't reopen it.
+                if (
+                  event.relatedTarget instanceof Node &&
+                  document
+                    .getElementById(popupId)
+                    ?.contains(event.relatedTarget)
+                )
+                  return;
+                void showPicker(i);
+              }}
+              onClick$={() => showPicker(i)}
+              onKeyDown$={async (event, input) => {
+                if (!opensColorPicker(event)) return;
+                await showPicker(i);
+                focusColorPicker(input, popupId);
               }}
             />
             <button
+              type="button"
+              disabled={colorAmount.value <= 1}
+              aria-label={`${t('rgb.presets.remove@@Remove')} ${t('rgb.colors.color@@Color')} ${i + 1}`}
               class="lum-btn lum-grad-bg-red hover:lum-bg-red rounded-l-sm p-1.5"
               onClick$={() => {
                 const currentColors = props.colors ?? getColors(rgbStore, id);
-                const newColors = currentColors.slice(0);
-                newColors.splice(i, 1);
-                void setColors(newColors);
+                const next = removeColorStop(currentColors, i);
+                if (!next) return;
+                opened.value = -1;
+                void setColors(next);
               }}
             >
               <Trash size={20} />
@@ -472,28 +515,27 @@ export default component$<ColorListProps>((props) => {
           </div>
         ))}
         <div
-          id={`colorlist${id}-color-popup`}
+          id={popupId}
+          role="group"
+          aria-label={t('rgb.colors.color@@Color')}
           stoppropagation:mousedown
           stoppropagation:click
           class={{
-            flex: opened.value > -1,
-            hidden: opened.value < 0,
-            'absolute top-[calc(var(--popup-top)+2.4rem)] left-15 z-10 flex-col gap-2 motion-safe:transition-all sm:top-(--popup-top) sm:left-full': true,
+            flex: opened.value >= 0 && opened.value < colorAmount.value,
+            hidden: opened.value < 0 || opened.value >= colorAmount.value,
+            'absolute top-[calc(var(--popup-top)+2.4rem)] left-0 z-10 w-full max-w-80 flex-col gap-2 sm:top-(--popup-top) sm:left-full sm:w-max sm:max-w-none': true,
             'animate-in fade-in slide-in-from-top-2': true,
           }}
           style={{
             '--lum-border-radius': '1rem',
+            '--popup-top': `${pickerTop.value}px`,
           }}
         >
           <ColorPicker
             id={`colorlist${id}-color-picker`}
+            class="max-sm:flex! max-sm:flex-col! max-sm:items-center!"
             value={colors[opened.value]?.hex}
-            onInput$={(newColor) => {
-              const currentColors = props.colors ?? getColors(rgbStore, id);
-              const newColors = currentColors.slice(0);
-              newColors[opened.value].hex = newColor;
-              void setColors(sortColors(newColors));
-            }}
+            onInput$={(hex) => editStop(opened.value, { hex })}
             showInput={false}
             horizontal
             opacity={id == 'shadow'}
@@ -509,35 +551,16 @@ export default component$<ColorListProps>((props) => {
                 id={`colorlist${id}-color-pos`}
                 min={0}
                 max={100}
+                step={0.001}
                 value={openedPos.value}
-                onInput$={(e, el) => {
-                  const currentColors = props.colors ?? getColors(rgbStore, id);
-                  const newColors = currentColors.slice(0);
-                  let newPos = Number(el.value);
-                  if (newPos < 0) newPos = 0;
-                  if (newPos > 100) newPos = 100;
-                  newColors[opened.value].pos =
-                    Math.round(newPos * 1000) / 1000;
-                  void setColors(sortColors(newColors));
+                onBlur$={(_, input) => {
+                  input.valueAsNumber = openedPos.value;
                 }}
-                onIncrement$={() => {
-                  const currentColors = props.colors ?? getColors(rgbStore, id);
-                  const newColors = currentColors.slice(0);
-                  let newPos = newColors[opened.value].pos + 1;
-                  if (newPos > 100) newPos = 100;
-                  newColors[opened.value].pos =
-                    Math.round(newPos * 1000) / 1000;
-                  void setColors(sortColors(newColors));
-                }}
-                onDecrement$={() => {
-                  const currentColors = props.colors ?? getColors(rgbStore, id);
-                  const newColors = currentColors.slice(0);
-                  let newPos = newColors[opened.value].pos - 1;
-                  if (newPos < 0) newPos = 0;
-                  newColors[opened.value].pos =
-                    Math.round(newPos * 1000) / 1000;
-                  void setColors(sortColors(newColors));
-                }}
+                onInput$={(_, el) =>
+                  editStop(opened.value, { pos: el.valueAsNumber })
+                }
+                onIncrement$={() => stepPosition(1)}
+                onDecrement$={() => stepPosition(-1)}
               />
             </Label>
           </div>
