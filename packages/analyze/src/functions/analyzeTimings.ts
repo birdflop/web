@@ -10,6 +10,7 @@ import type {
   ServerPropertiesConfig,
   SpigotConfig,
 } from '../types.js';
+import { fetchReport, reportError, reportPlugins } from './reportData.js';
 import createField from './createField.js';
 import evalField from './evalField.js';
 import { analyzeJvmFlags } from './jvmFlags.js';
@@ -28,7 +29,7 @@ import config_pufferfish from '../configs/timings/pufferfish.js';
 interface TimingsData {
   timingsMaster: {
     version: string;
-    plugins: Record<string, AnalyzePlugin>;
+    plugins?: Record<string, AnalyzePlugin>;
     config?: Record<string, unknown>;
     system: {
       timingcost: string;
@@ -52,18 +53,18 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
 
   let request: TimingsData;
   try {
-    const response_json = await fetch(timings_json, {
-      headers: { Accept: 'application/json' },
-    });
-    request = (await response_json.json()) as TimingsData;
+    request = await fetchReport<TimingsData>(timings_json);
   } catch (err) {
-    return [
-      {
-        name: '❌ Processing Error',
-        value: `birdflop cannot process this spark profile. Please use an alternative spark profile. ${err instanceof Error ? err.message : String(err)}`,
-      },
-    ];
+    return reportError('Timings report', err);
   }
+  if (
+    !request?.timingsMaster?.system ||
+    typeof request.timingsMaster.version !== 'string'
+  )
+    return reportError(
+      'Timings report',
+      'Missing version or system information.'
+    );
 
   let version = request.timingsMaster.version;
 
@@ -77,11 +78,7 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
     pufferfish = {} as PufferfishConfig,
     purpur = {} as PurpurConfig;
 
-  const plugins: AnalyzePlugin[] = Object.keys(
-    request.timingsMaster.plugins
-  ).map((i) => {
-    return request.timingsMaster.plugins[i];
-  });
+  const plugins = reportPlugins(request.timingsMaster.plugins);
   const configs = request.timingsMaster.config;
   if (configs) {
     if (configs['server.properties'])
@@ -159,20 +156,25 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
   const flags = request.timingsMaster.system.flags;
   const jvm_version = request.timingsMaster.system.jvmversion;
 
-  let index = 0;
   let max_online_players = 0;
-  if (request.timingsMaster.data) {
-    const data = request.timingsMaster.data;
-    while (index < data.length) {
-      const timed_ticks = data[index].minuteReports[0].ticks.timedTicks;
-      const player_ticks = data[index].minuteReports[0].ticks.playerTicks;
-      const players = player_ticks / timed_ticks;
-      max_online_players = Math.max(players, max_online_players);
-      index = index + 1;
+  if (Array.isArray(request.timingsMaster.data)) {
+    for (const sample of request.timingsMaster.data) {
+      const ticks = sample?.minuteReports?.[0]?.ticks;
+      if (
+        !ticks ||
+        !(ticks.timedTicks > 0) ||
+        !Number.isFinite(ticks.playerTicks)
+      )
+        continue;
+      max_online_players = Math.max(
+        ticks.playerTicks / ticks.timedTicks,
+        max_online_players
+      );
     }
   }
 
-  fields.push(...analyzeJvmFlags(flags, jvm_version, max_online_players));
+  if (typeof flags === 'string' && typeof jvm_version === 'string')
+    fields.push(...analyzeJvmFlags(flags, jvm_version, max_online_players));
 
   const cpu = parseInt(request.timingsMaster.system.cpu);
   if (cpu <= 2)
@@ -189,6 +191,7 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
     ? Object.keys(handlerMap).map((i) => handlerMap[i])
     : [];
   handlers.forEach((handler) => {
+    if (typeof handler?.name !== 'string') return;
     let handler_name = handler.name;
     if (
       handler_name.startsWith('Command Function - ') &&
@@ -253,7 +256,10 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
   }
 
   plugins.forEach((plugin) => {
-    if (plugin.authors && plugin.authors.toLowerCase().includes('songoda')) {
+    if (
+      typeof plugin.authors === 'string' &&
+      plugin.authors.toLowerCase().includes('songoda')
+    ) {
       if (plugin.name == 'EpicHeads')
         fields.push({
           name: '❌ EpicHeads',
@@ -294,7 +300,7 @@ export default async function analyzeTimings(id: string): Promise<Field[]> {
   let high_mec = false;
   worlds.forEach((world) => {
     const max_entity_cramming = parseInt(
-      world.gamerules?.maxEntityCramming ?? '0'
+      world?.gamerules?.maxEntityCramming ?? '0'
     );
     if (max_entity_cramming >= 24) high_mec = true;
   });

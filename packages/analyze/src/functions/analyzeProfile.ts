@@ -10,6 +10,12 @@ import type {
   ServerPropertiesConfig,
   SpigotConfig,
 } from '../types.js';
+import {
+  fetchReport,
+  reportError,
+  reportPlugins,
+  sparkConfig,
+} from './reportData.js';
 import createField from './createField.js';
 import evalField from './evalField.js';
 import { analyzeJvmFlags } from './jvmFlags.js';
@@ -32,7 +38,7 @@ interface SparkSampler {
       minecraftVersion: string;
       brand: string;
     };
-    sources: Record<string, AnalyzePlugin>;
+    sources?: Record<string, AnalyzePlugin>;
     serverConfigurations?: Record<string, string>;
     systemStatistics: {
       java: {
@@ -53,53 +59,41 @@ export default async function analyzeProfile(id: string): Promise<Field[]> {
   const url_raw = `https://spark.lucko.me/${id}?raw=1`;
 
   let sampler: SparkSampler;
+  let server_properties: ServerPropertiesConfig,
+    bukkit: BukkitConfig,
+    spigot: SpigotConfig,
+    paper: PaperConfig,
+    purpur: PurpurConfig;
   try {
-    const response_raw = await fetch(url_raw, {
-      headers: { Accept: 'application/json' },
-    });
-    sampler = (await response_raw.json()) as SparkSampler;
-  } catch (err) {
-    return [
-      {
-        name: '❌ Processing Error',
-        value: `Birdflop cannot process this spark profile. Please use an alternative spark profile. ${err instanceof Error ? err.message : String(err)}`,
-      },
-    ];
-  }
+    sampler = await fetchReport<SparkSampler>(url_raw);
+    const metadata = sampler?.metadata;
+    if (
+      typeof metadata?.platform?.name !== 'string' ||
+      !metadata.systemStatistics
+    )
+      return reportError(
+        'Spark profile',
+        'Missing platform or system information.'
+      );
+    const configs = metadata.serverConfigurations;
+    if (!configs)
+      return reportError(
+        'Spark profile',
+        'No server configurations found. This may be a heap summary.'
+      );
 
-  if (!sampler.metadata?.serverConfigurations) {
-    return [
-      {
-        name: '❌ Processing Error',
-        value:
-          'Birdflop cannot process this spark profile. This is a heap summary report.',
-      },
-    ];
+    server_properties = sparkConfig(configs['server.properties']);
+    bukkit = sparkConfig(configs['bukkit.yml']);
+    spigot = sparkConfig(configs['spigot.yml']);
+    paper = sparkConfig(configs['paper/']);
+    purpur = sparkConfig(configs['purpur.yml']);
+  } catch (err) {
+    return reportError('Spark profile', err);
   }
 
   const platform = sampler.metadata.platform.name;
-
-  let server_properties = {} as ServerPropertiesConfig,
-    bukkit = {} as BukkitConfig,
-    spigot = {} as SpigotConfig,
-    paper = {} as PaperConfig,
-    purpur = {} as PurpurConfig;
-
-  const plugins: AnalyzePlugin[] = Object.values(sampler.metadata.sources);
   const configs = sampler.metadata.serverConfigurations;
-  if (configs) {
-    if (configs['server.properties'])
-      server_properties = JSON.parse(
-        configs['server.properties']
-      ) as ServerPropertiesConfig;
-    if (configs['bukkit.yml'])
-      bukkit = JSON.parse(configs['bukkit.yml']) as BukkitConfig;
-    if (configs['spigot.yml'])
-      spigot = JSON.parse(configs['spigot.yml']) as SpigotConfig;
-    if (configs['paper/']) paper = JSON.parse(configs['paper/']) as PaperConfig;
-    if (configs['purpur.yml'])
-      purpur = JSON.parse(configs['purpur.yml']) as PurpurConfig;
-  }
+  const plugins = reportPlugins(sampler.metadata.sources);
 
   const PROFILE_CHECK = {
     servers: servers(),
@@ -156,22 +150,23 @@ export default async function analyzeProfile(id: string): Promise<Field[]> {
   const brand = sampler.metadata.platform.brand;
   if (PROFILE_CHECK.servers.servers) {
     PROFILE_CHECK.servers.servers.forEach((server: FieldOption) => {
-      if (brand?.includes(server.name)) fields.push(createField(server));
+      if (typeof brand === 'string' && brand.includes(server.name))
+        fields.push(createField(server));
     });
   }
 
-  const flags = sampler.metadata.systemStatistics.java.vmArgs;
-  const jvm_version = sampler.metadata.systemStatistics.java.version;
+  const { java, cpu: processor } = sampler.metadata.systemStatistics;
+  if (typeof java?.vmArgs === 'string' && typeof java.version === 'string') {
+    fields.push(
+      ...analyzeJvmFlags(
+        java.vmArgs,
+        java.version,
+        sampler.metadata.platformStatistics?.playerCount ?? 0
+      )
+    );
+  }
 
-  fields.push(
-    ...analyzeJvmFlags(
-      flags,
-      jvm_version,
-      sampler.metadata.platformStatistics.playerCount
-    )
-  );
-
-  const cpu = sampler.metadata.systemStatistics.cpu.threads;
+  const cpu = processor?.threads;
   if (cpu <= 2)
     fields.push({
       name: '❌ Threads',
@@ -231,7 +226,10 @@ export default async function analyzeProfile(id: string): Promise<Field[]> {
   }
 
   plugins.forEach((plugin) => {
-    if (plugin.authors && plugin.authors.toLowerCase().includes('songoda')) {
+    if (
+      typeof plugin.authors === 'string' &&
+      plugin.authors.toLowerCase().includes('songoda')
+    ) {
       if (plugin.name == 'EpicHeads')
         fields.push({
           name: '❌ EpicHeads',
