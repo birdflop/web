@@ -198,9 +198,17 @@ export async function pingJava(
       const sock = new net.Socket();
       socket = sock;
 
-      sock.on('error', (err: Error) => {
-        fail(err);
-      });
+      sock.on('error', fail);
+      const onDisconnect = () => {
+        if (isSettled) return;
+        fail(
+          new Error(
+            `Server ${host}:${port} closed before sending a complete status packet`
+          )
+        );
+      };
+      sock.once('end', onDisconnect);
+      sock.once('close', onDisconnect);
 
       sock.on('data', (chunk: Buffer) => {
         if (isSettled) return;

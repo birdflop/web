@@ -1,3 +1,5 @@
+import { hexToRGB, rgbToHex } from '@birdflop/rgbirdflop';
+
 export interface MiniMessageNode {
   type: 'root' | 'tag' | 'text';
   id: number;
@@ -10,43 +12,69 @@ export interface MiniMessageNode {
 const MINIMESSAGE_COLOR_MAP: Record<string, string> = {
   black: '#000000',
   dark_blue: '#0000aa',
+  darkblue: '#0000aa',
   dark_green: '#00aa00',
+  darkgreen: '#00aa00',
   dark_aqua: '#00aaaa',
+  darkaqua: '#00aaaa',
   dark_red: '#aa0000',
+  darkred: '#aa0000',
   dark_purple: '#aa00aa',
+  darkpurple: '#aa00aa',
   gold: '#ffaa00',
   gray: '#aaaaaa',
   dark_gray: '#555555',
+  darkgray: '#555555',
   blue: '#5555ff',
   green: '#55ff55',
   aqua: '#55ffff',
   red: '#ff5555',
   light_purple: '#ff55ff',
+  lightpurple: '#ff55ff',
   yellow: '#ffff55',
   white: '#ffffff',
 };
 
+const SUPPORTED_TAG_NAMES = new Set([
+  'color',
+  'colour',
+  'c',
+  'gradient',
+  'g',
+  'bold',
+  'b',
+  'italic',
+  'em',
+  'i',
+  'underlined',
+  'underline',
+  'u',
+  'strikethrough',
+  'st',
+  'obfuscated',
+  'obf',
+]);
+
+const HEX_COLOR_RE = /^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+
 function isColor(str: string): boolean {
-  const clean = str.toLowerCase().replace(/_/g, '');
+  const clean = str.toLowerCase();
   if (MINIMESSAGE_COLOR_MAP[clean] !== undefined) {
     return true;
   }
-  return /^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(str);
+  return HEX_COLOR_RE.test(str);
 }
 
 function resolveColor(str: string): string | null {
-  const clean = str.toLowerCase().replace(/_/g, '');
+  const clean = str.toLowerCase();
   if (MINIMESSAGE_COLOR_MAP[clean] !== undefined) {
     return MINIMESSAGE_COLOR_MAP[clean];
   }
-  const hexMatch = str.match(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/);
+  const hexMatch = HEX_COLOR_RE.exec(str);
   if (hexMatch) {
     let hex = hexMatch[1];
     if (hex.length === 3) {
-      hex = hex
-        .split('')
-        .map((char) => char + char)
-        .join('');
+      hex = `${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`;
     }
     return `#${hex.toLowerCase()}`;
   }
@@ -103,15 +131,13 @@ function tokenize(input: string) {
   return tokens;
 }
 
-let nodeIdCounter = 0;
-
 function parseMiniMessage(
   tokens: Array<{ type: 'tag' | 'text'; value: string }>
 ): MiniMessageNode {
-  nodeIdCounter = 0;
+  let nextNodeId = 0;
   const root: MiniMessageNode = {
     type: 'root',
-    id: nodeIdCounter++,
+    id: nextNodeId++,
     children: [],
   };
   const stack: MiniMessageNode[] = [root];
@@ -120,7 +146,7 @@ function parseMiniMessage(
     if (token.type === 'text') {
       const textNode: MiniMessageNode = {
         type: 'text',
-        id: nodeIdCounter++,
+        id: nextNodeId++,
         value: token.value,
         children: [],
       };
@@ -171,7 +197,7 @@ function parseMiniMessage(
 
         const node: MiniMessageNode = {
           type: 'tag',
-          id: nodeIdCounter++,
+          id: nextNodeId++,
           tagName,
           params,
           children: [],
@@ -185,36 +211,38 @@ function parseMiniMessage(
   return root;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? [
-        parseInt(result[1], 16),
-        parseInt(result[2], 16),
-        parseInt(result[3], 16),
-      ]
-    : [255, 255, 255];
-}
+type CharFormatting = {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strikethrough?: boolean;
+  obfuscate?: boolean;
+};
 
-function rgbToHex(r: number, g: number, b: number): string {
-  return (
-    '#' +
-    ((1 << 24) + (Math.round(r) << 16) + (Math.round(g) << 8) + Math.round(b))
-      .toString(16)
-      .slice(1)
-  );
-}
+type ResolvedSpanColor =
+  | { kind: 'solid'; hex: string }
+  | {
+      kind: 'gradient';
+      stops: [number, number, number][];
+      start: number;
+      end: number;
+    };
 
-function interpolateColor(
-  c1: [number, number, number],
-  c2: [number, number, number],
-  ratio: number
-): [number, number, number] {
-  return [
-    c1[0] + (c2[0] - c1[0]) * ratio,
-    c1[1] + (c2[1] - c1[1]) * ratio,
-    c1[2] + (c2[2] - c1[2]) * ratio,
-  ];
+function resolveSpanFormatting(activeTags: MiniMessageNode[]): CharFormatting {
+  const activeFmts: CharFormatting = {};
+  for (const tag of activeTags) {
+    const name = tag.tagName;
+    if (name === 'bold' || name === 'b') activeFmts.bold = true;
+    else if (name === 'italic' || name === 'em' || name === 'i')
+      activeFmts.italic = true;
+    else if (name === 'underlined' || name === 'underline' || name === 'u')
+      activeFmts.underline = true;
+    else if (name === 'strikethrough' || name === 'st')
+      activeFmts.strikethrough = true;
+    else if (name === 'obfuscated' || name === 'obf')
+      activeFmts.obfuscate = true;
+  }
+  return activeFmts;
 }
 
 export function decodeMiniMessage(input: string) {
@@ -224,32 +252,11 @@ export function decodeMiniMessage(input: string) {
     if (t.type !== 'tag') return false;
     const content = t.value.trim();
     if (content.startsWith('/') || content.startsWith('!')) return true;
-    const parts = content.split(':').map((p) => p.trim());
-    const rawTagName = parts[0].toLowerCase();
-    if (isColor(rawTagName)) return true;
-    if (
-      [
-        'color',
-        'colour',
-        'c',
-        'gradient',
-        'g',
-        'bold',
-        'b',
-        'italic',
-        'em',
-        'i',
-        'underlined',
-        'underline',
-        'u',
-        'strikethrough',
-        'st',
-        'obfuscated',
-        'obf',
-      ].includes(rawTagName)
-    )
-      return true;
-    return false;
+    const colonIdx = content.indexOf(':');
+    const rawTagName = (colonIdx === -1 ? content : content.slice(0, colonIdx))
+      .trim()
+      .toLowerCase();
+    return isColor(rawTagName) || SUPPORTED_TAG_NAMES.has(rawTagName);
   });
 
   if (!hasColorTags) {
@@ -295,23 +302,14 @@ export function decodeMiniMessage(input: string) {
     }
   }
 
-  const charColors: Array<{ hex: string; pos: number }> = [];
-  const charFormattings: Array<{
-    bold?: boolean;
-    italic?: boolean;
-    underline?: boolean;
-    strikethrough?: boolean;
-    obfuscate?: boolean;
-  }> = [];
+  // Cache parsed gradient stops per tag id so nested spans reuse them.
+  const gradientStopsCache = new Map<number, [number, number, number][]>();
 
-  for (let i = 0; i < totalLength; i++) {
-    const span = spansWithIndices.find((s) => i >= s.start && i < s.end);
-    if (!span) continue;
-
-    let resolvedHex = '#ffffff';
-
-    for (let tIdx = span.activeTags.length - 1; tIdx >= 0; tIdx--) {
-      const tag = span.activeTags[tIdx];
+  const resolveSpanColor = (
+    activeTags: MiniMessageNode[]
+  ): ResolvedSpanColor => {
+    for (let tIdx = activeTags.length - 1; tIdx >= 0; tIdx--) {
+      const tag = activeTags[tIdx];
       if (
         tag.tagName === 'color' ||
         tag.tagName === 'colour' ||
@@ -320,72 +318,85 @@ export function decodeMiniMessage(input: string) {
         const hex =
           tag.params && tag.params[0] ? resolveColor(tag.params[0]) : null;
         if (hex) {
-          resolvedHex = hex;
-          break;
+          return { kind: 'solid', hex };
         }
       } else if (tag.tagName === 'gradient' || tag.tagName === 'g') {
-        const gColors = tag.params
-          ? tag.params
-              .map((p) => resolveColor(p))
-              .filter((c): c is string => c !== null)
-          : [];
-        if (gColors.length > 0) {
-          if (gColors.length === 1) {
-            resolvedHex = gColors[0];
-          } else {
-            const range = tagRanges.get(tag.id);
-            if (range) {
-              const gStart = range.start;
-              const gEnd = range.end;
-              const denom = gEnd - gStart - 1;
-              const t = denom > 0 ? (i - gStart) / denom : 0;
-
-              const idx = t * (gColors.length - 1);
-              const low = Math.floor(idx);
-              const high = Math.ceil(idx);
-              const ratio = idx - low;
-
-              const c1 = hexToRgb(gColors[low]);
-              const c2 = hexToRgb(gColors[high]);
-              const interpolated = interpolateColor(c1, c2, ratio);
-              resolvedHex = rgbToHex(
-                interpolated[0],
-                interpolated[1],
-                interpolated[2]
-              );
-            }
+        let stops = gradientStopsCache.get(tag.id);
+        if (!stops) {
+          const gColors = tag.params
+            ? tag.params
+                .map((p) => resolveColor(p))
+                .filter((c): c is string => c !== null)
+            : [];
+          stops = gColors.map((hex) => {
+            const rgb = hexToRGB(hex);
+            return [rgb[0], rgb[1], rgb[2]];
+          });
+          gradientStopsCache.set(tag.id, stops);
+        }
+        if (stops.length === 1) {
+          return {
+            kind: 'solid',
+            hex: `#${rgbToHex(stops[0]).toLowerCase()}`,
+          };
+        }
+        if (stops.length > 1) {
+          const range = tagRanges.get(tag.id);
+          if (range) {
+            return {
+              kind: 'gradient',
+              stops,
+              start: range.start,
+              end: range.end,
+            };
           }
-          break;
+          return { kind: 'solid', hex: '#ffffff' };
         }
       }
     }
+    return { kind: 'solid', hex: '#ffffff' };
+  };
 
-    charColors.push({
-      hex: resolvedHex,
-      pos: totalLength > 1 ? (100 / (totalLength - 1)) * i : 0,
-    });
+  const charColors: Array<{ hex: string; pos: number }> = [];
+  const charFormattings: CharFormatting[] = [];
+  const posScale = totalLength > 1 ? 100 / (totalLength - 1) : 0;
 
-    const activeFmts: {
-      bold?: boolean;
-      italic?: boolean;
-      underline?: boolean;
-      strikethrough?: boolean;
-      obfuscate?: boolean;
-    } = {};
+  for (const span of spansWithIndices) {
+    const colorSource = resolveSpanColor(span.activeTags);
+    const activeFmts = resolveSpanFormatting(span.activeTags);
 
-    for (const tag of span.activeTags) {
-      const name = tag.tagName;
-      if (name === 'bold' || name === 'b') activeFmts.bold = true;
-      if (name === 'italic' || name === 'em' || name === 'i')
-        activeFmts.italic = true;
-      if (name === 'underlined' || name === 'underline' || name === 'u')
-        activeFmts.underline = true;
-      if (name === 'strikethrough' || name === 'st')
-        activeFmts.strikethrough = true;
-      if (name === 'obfuscated' || name === 'obf') activeFmts.obfuscate = true;
+    if (colorSource.kind === 'solid') {
+      for (let i = span.start; i < span.end; i++) {
+        charColors.push({
+          hex: colorSource.hex,
+          pos: posScale * i,
+        });
+        charFormattings.push({ ...activeFmts });
+      }
+    } else {
+      const { stops, start: gStart, end: gEnd } = colorSource;
+      const denom = gEnd - gStart - 1;
+      const maxStopIndex = stops.length - 1;
+      for (let i = span.start; i < span.end; i++) {
+        const t = denom > 0 ? (i - gStart) / denom : 0;
+        const idx = t * maxStopIndex;
+        const low = Math.floor(idx);
+        const high = Math.ceil(idx);
+        const ratio = idx - low;
+        const c1 = stops[low];
+        const c2 = stops[high];
+        const hex = `#${rgbToHex([
+          c1[0] + (c2[0] - c1[0]) * ratio,
+          c1[1] + (c2[1] - c1[1]) * ratio,
+          c1[2] + (c2[2] - c1[2]) * ratio,
+        ]).toLowerCase()}`;
+        charColors.push({
+          hex,
+          pos: posScale * i,
+        });
+        charFormattings.push({ ...activeFmts });
+      }
     }
-
-    charFormattings.push(activeFmts);
   }
 
   return { plainText, charColors, charFormattings };

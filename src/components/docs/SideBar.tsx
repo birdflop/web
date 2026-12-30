@@ -1,163 +1,147 @@
-import { component$, useStore, $, useVisibleTask$ } from '@qwik.dev/core';
-import { type ContentMenu, useLocation } from '@qwik.dev/router';
-import { useMarkdownItems } from '~/routes/docs/layout';
-import { buildMenu } from '~/util/docs';
-import { MenuItems } from './Menuitems';
+import {
+  $,
+  component$,
+  type Signal,
+  useOnDocument,
+  useOnWindow,
+  useSignal,
+  useVisibleTask$,
+} from '@qwik.dev/core';
+import { Link } from '@qwik.dev/router';
+import { Label } from '@luminescent/ui-qwik';
 import Book from 'lucide-icons-qwik/icons/Book';
-import Menu from 'lucide-icons-qwik/icons/Menu';
 import Search from 'lucide-icons-qwik/icons/Search';
+import { type MenuItem, searchGuides } from '~/util/docs';
+import { MenuItems } from './Menuitems';
+import type { MarkdownItems } from '~/routes/docs/layout';
 
-export const DocsSidebar = component$(() => {
-  const store = useStore({
-    sideMenuOpen: false,
-    scrollPosition: 0,
-    menuItems: [] as ContentMenu[],
-  });
+interface SidebarProps {
+  sideMenuOpen: Signal<boolean>;
+  items: MenuItem[];
+  pages: MarkdownItems;
+  pathname: string;
+}
 
-  const { url } = useLocation();
-  const markdownItems = useMarkdownItems();
-
-  const saveScrollPosition = $(() => {
-    try {
-      const scrollTop = document.getElementById('docs-sidebar')?.scrollTop || 0;
-      sessionStorage.setItem('docs-sidebar', String(scrollTop));
-      store.scrollPosition = scrollTop;
-    } catch (err) {
-      console.error('Error saving sidebar scroll position:', err);
-    }
-  });
-
-  // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() => {
-    if (markdownItems.value && Object.keys(markdownItems.value).length > 0) {
-      store.menuItems = buildMenu(markdownItems.value);
-    } else {
-      console.log('No markdown items available to build menu');
-    }
-
-    try {
-      const val = sessionStorage.getItem('docs-sidebar');
-      const savedScroll = !val || /null|NaN/.test(val) ? 0 : +val;
-      const el = document.getElementById('docs-sidebar');
-      if (el) {
-        el.scrollTop = savedScroll;
-        el.classList.remove('invisible');
-        store.scrollPosition = savedScroll;
+export const DocsSidebar = component$(
+  ({ sideMenuOpen, items, pages, pathname }: SidebarProps) => {
+    const panel = useSignal<HTMLElement>();
+    const query = useSignal('');
+    const searching = !!query.value.trim();
+    const results = searching ? searchGuides(pages, query.value) : [];
+    const navigate = $(() => {
+      sideMenuOpen.value = false;
+      // Keep search links mounted until Qwik has handled the click.
+      // The sidebar is keyed by path and resets on navigation.
+      try {
+        if (panel.value && !searching)
+          sessionStorage.setItem('docs-sidebar', String(panel.value.scrollTop));
+      } catch {
+        // Navigation also works when storage is disabled.
       }
+    });
 
-      const handleResize = () => {
-        if (window.innerWidth >= 1024 && store.sideMenuOpen) {
-          store.sideMenuOpen = false;
-          document.body.classList.remove('overflow-hidden');
+    // oxlint-disable-next-line qwik/no-use-visible-task
+    useVisibleTask$(() => {
+      try {
+        if (panel.value)
+          panel.value.scrollTop =
+            Number(sessionStorage.getItem('docs-sidebar')) || 0;
+      } catch {
+        // Storage is optional.
+      }
+    });
+    useOnWindow(
+      'resize',
+      $(() => {
+        if (window.innerWidth >= 1024) sideMenuOpen.value = false;
+      })
+    );
+    useOnDocument(
+      'click',
+      $((event) => {
+        if (!sideMenuOpen.value) return;
+        if (
+          !(
+            event.target instanceof Element &&
+            event.target.closest('#docs-sidebar, #docs-menu-toggle')
+          )
+        )
+          sideMenuOpen.value = false;
+      })
+    );
+    useOnDocument(
+      'keydown',
+      $((event) => {
+        if (event.key === 'Escape' && sideMenuOpen.value) {
+          sideMenuOpen.value = false;
+          document.getElementById('docs-menu-toggle')?.focus();
         }
-      };
+      })
+    );
 
-      window.addEventListener('resize', handleResize);
-
-      return () => {
-        window.removeEventListener('resize', handleResize);
-      };
-    } catch (err) {
-      console.error('Error loading sidebar scroll position:', err);
-    }
-  });
-
-  return (
-    <aside class="lum-card fixed top-0 z-40 w-full rounded-none border-l-0 px-0 pt-14 pb-0 backdrop-blur-lg lg:sticky lg:h-dvh lg:w-100 lg:border-y-0 lg:px-6 lg:pt-20">
-      <nav id="docs-sidebar" class="invisible relative min-h-full">
-        <div class="flex items-center gap-3 border-b border-gray-700 px-2 py-3">
-          <Book class="ml-2 lg:ml-0" />
-          <h5 class="flex flex-1">Documentation</h5>
-
-          <button
-            class="lum-btn lum-bg-transparent p-2 lg:hidden"
-            onClick$={() => {
-              store.sideMenuOpen = !store.sideMenuOpen;
-              const abortController = new AbortController();
-              document.addEventListener(
-                'click',
-                (e) => {
-                  if (
-                    !e
-                      .composedPath()
-                      .includes(document.querySelector('aside')!) ||
-                    e.target instanceof HTMLAnchorElement
-                  ) {
-                    store.sideMenuOpen = false;
-                    abortController.abort();
-                  }
-                },
-                { signal: abortController.signal }
-              );
-            }}
-            aria-label="Toggle Menu"
-          >
-            <Menu />
-          </button>
+    return (
+      <aside
+        id="docs-sidebar"
+        aria-label="Documentation"
+        ref={panel}
+        class={{
+          'lum-card lum-grad-bg-lum-card-bg/70 fixed top-40 left-4 z-40 max-h-[calc(100dvh-15rem)] w-72 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto overscroll-contain p-4 backdrop-blur-lg sm:max-h-[calc(100dvh-11rem)] lg:inset-y-24 lg:left-12 lg:flex lg:max-h-none lg:w-1/6 lg:px-3 xl:px-5': true,
+          hidden: !sideMenuOpen.value,
+        }}
+      >
+        <div class="border-lum-border/25 hidden items-center gap-2 border-b pb-3 lg:flex">
+          <Book size={20} class="shrink-0" />
+          <h5 class="min-w-0 font-bold wrap-break-word">Documentation</h5>
         </div>
-
-        <div
-          class={{
-            'mx-4 my-4 flex-col gap-3 lg:mx-0': true,
-            'hidden lg:flex': !store.sideMenuOpen,
-            flex: store.sideMenuOpen,
-          }}
+        <Label
+          for="docs-search"
+          class="sr-only"
+          label="Search documentation"
+          outerProps={{ class: 'relative' }}
         >
-          <div class="flex items-center gap-3">
-            <Search size={24} />
-            <input
-              type="text"
-              placeholder="Search docs..."
-              class="lum-input lum-btn-p-1 w-full"
-            />
-          </div>
-
-          {store.menuItems.length > 0 ? (
-            <MenuItems
-              items={store.menuItems}
-              pathname={url.pathname}
-              markdownItems={markdownItems.value}
-              onClick$={saveScrollPosition}
-            />
-          ) : (
-            <div class="py-4 text-center">
-              <p>No documentation found</p>
-              <p class="mt-2 text-sm">
-                Add markdown files to your docs directory
+          <Search
+            size={18}
+            class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+          />
+          <input
+            id="docs-search"
+            type="search"
+            class="lum-input lum-btn-p-1 w-full min-w-0 pl-9!"
+            placeholder="Search guides..."
+            bind:value={query}
+            aria-controls="docs-search-results"
+          />
+        </Label>
+        <div id="docs-search-results">
+          {searching ? (
+            <div class="flex flex-col gap-2">
+              <p role="status" class="text-lum-text-secondary text-sm">
+                {results.length
+                  ? `${results.length} ${results.length === 1 ? 'guide' : 'guides'} found`
+                  : 'No guides found. Try another search.'}
               </p>
+              {results.map(([href, item]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick$={navigate}
+                  aria-current={href === pathname ? 'page' : undefined}
+                  class="lum-btn lum-bg-transparent w-full flex-col items-start text-left wrap-break-word whitespace-normal"
+                >
+                  <span>{item.title}</span>
+                  {item.description && (
+                    <span class="text-lum-text-secondary text-xs">
+                      {item.description}
+                    </span>
+                  )}
+                </Link>
+              ))}
             </div>
+          ) : (
+            <MenuItems items={items} pathname={pathname} onClick$={navigate} />
           )}
         </div>
-      </nav>
-    </aside>
-  );
-});
-
-export function createBreadcrumbs(
-  menu: ContentMenu | undefined,
-  pathname: string
-) {
-  if (!menu?.items) return [];
-
-  function findPath(
-    items: ContentMenu[],
-    path: ContentMenu[] = []
-  ): ContentMenu[] | null {
-    for (const item of items) {
-      if (item.href === pathname) {
-        return [...path, item];
-      }
-
-      if (item.items?.length) {
-        const result = findPath(item.items, [...path, item]);
-
-        if (result) return result;
-      }
-    }
-
-    return null;
+      </aside>
+    );
   }
-
-  const result = findPath(menu.items);
-  return result || [];
-}
+);

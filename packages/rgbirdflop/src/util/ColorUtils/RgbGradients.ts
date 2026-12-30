@@ -2,7 +2,7 @@ import {
   BaseTwoStopGradient,
   BaseGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * RGB-based gradient classes using linear RGB interpolation.

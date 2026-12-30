@@ -3,12 +3,12 @@ import {
   interpolateOklch,
   oklchToRgb,
   type OKLCh,
-} from '../Colors';
+} from '../Colors/index.js';
 import {
   BaseGradient,
   BaseTwoStopGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * OKLCh-based gradient classes using perceptually uniform color interpolation.

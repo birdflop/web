@@ -1,4 +1,4 @@
-import { hexToRGB, rgbToHex } from './Hex';
+import { hexToRGB, rgbToHex } from './Hex.js';
 
 // ============================================================================
 // HSL Color Space Utilities

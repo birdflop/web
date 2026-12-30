@@ -5,6 +5,7 @@ import {
   sortColors,
   hexToRGB,
   getShadowColors,
+  type GradientType,
 } from '@birdflop/rgbirdflop';
 import { component$, JSXOutput, useContext } from '@qwik.dev/core';
 import { rgbStoreContext } from './RGBirdflop';
@@ -18,12 +19,18 @@ import {
 
 export interface RgbPreviewProps {
   rgbStore?: typeof rgbDefaults;
+  gradientType?: GradientType;
   shadowLength?: number;
   showSelection?: boolean;
 }
 
 export default component$<RgbPreviewProps>(
-  ({ rgbStore: rgbStoreFromProp, shadowLength = 4, showSelection }) => {
+  ({
+    rgbStore: rgbStoreFromProp,
+    gradientType: gradientTypeOverride,
+    shadowLength = 4,
+    showSelection,
+  }) => {
     const rgbStoreFromContext = useContext(rgbStoreContext, rgbDefaults);
     const rgbStore = rgbStoreFromProp || rgbStoreFromContext;
     const selection = useContext(selectionContext, null);
@@ -34,6 +41,7 @@ export default component$<RgbPreviewProps>(
     const colorLength = Math.max(1, Math.floor(rgbStore.colorLength || 1));
     const textArray = Array.from(rgbStore.text);
     const bucketCount = Math.max(1, Math.ceil(textArray.length / colorLength));
+    const resolvedGradientType = gradientTypeOverride ?? rgbStore.gradientType;
 
     const colorsRGB = sortColors(rgbStore.colors).map((color) => ({
       rgb: hexToRGB(color.hex),
@@ -49,16 +57,17 @@ export default component$<RgbPreviewProps>(
     const gradient = new ColorGradient(
       colorsRGB,
       bucketCount,
-      rgbStore.gradientType
+      resolvedGradientType
     );
     const shadowGradient = new ColorGradient(shadowColorsRGB, bucketCount);
 
-    const gradientColors = Array.from({ length: bucketCount }, () =>
-      gradient.next()
+    const gradientColorsCSS = Array.from({ length: bucketCount }, () =>
+      toCSS(gradient.next())
     );
     const shadowColors = Array.from({ length: bucketCount }, () =>
       shadowGradient.next()
     );
+    const shadowColorsCSS = shadowColors.map((rgb) => toCSS(rgb));
 
     const cursorIndex =
       selection &&
@@ -79,10 +88,9 @@ export default component$<RgbPreviewProps>(
         bucketCount - 1
       );
       const formatting = getEffectiveFormatting(rgbStore, index);
-      const rgb = gradientColors[bucketIndex];
-      const rgbCSS = toCSS(rgb);
+      const rgbCSS = gradientColorsCSS[bucketIndex];
       const rgbShadow = shadowColors[bucketIndex];
-      const rgbShadowCSS = toCSS(rgbShadow);
+      const rgbShadowCSS = shadowColorsCSS[bucketIndex];
 
       let segmentText = char;
       if (formatting.font) {

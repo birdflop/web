@@ -365,7 +365,12 @@ export default component$(() => {
       </div>
       {showCookieConsent && settingsStore.cookies === undefined && (
         <div
-          class="lum-grad-bg-lum-input-bg/60 lum-card sm:rounded-lum animate-in fade-in slide-in-from-bottom-8 sm:slide-in-from-left-8 fixed bottom-4 left-4 min-w-84 gap-0 p-4 text-left backdrop-blur-xl duration-500"
+          class={{
+            'lum-grad-bg-lum-input-bg/60 lum-card sm:rounded-lum animate-in fade-in slide-in-from-bottom-8 sm:slide-in-from-left-8 fixed left-4 gap-0 p-4 text-left backdrop-blur-xl duration-500': true,
+            'bottom-20 z-30 max-w-[calc(100vw-2rem)] sm:bottom-4 sm:max-w-lg lg:left-[calc(100%/6+4rem)]':
+              loc.url.pathname.startsWith('/docs/'),
+            'bottom-4 min-w-84': !loc.url.pathname.startsWith('/docs/'),
+          }}
           style={{
             '--lum-border-radius': '1rem',
           }}

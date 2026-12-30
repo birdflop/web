@@ -104,10 +104,10 @@ export const drawGifFramePatch = (
 };
 
 const getGifBackgroundColor = (parsedGif: {
-  gct: [number, number, number][];
+  gct?: [number, number, number][];
   lsd: { backgroundColorIndex: number; width: number; height: number };
 }) => {
-  const backgroundColor = parsedGif.gct[parsedGif.lsd.backgroundColorIndex];
+  const backgroundColor = parsedGif.gct?.[parsedGif.lsd.backgroundColorIndex];
   return backgroundColor
     ? `rgb(${backgroundColor[0]}, ${backgroundColor[1]}, ${backgroundColor[2]})`
     : null;
@@ -138,7 +138,7 @@ export const loadGifFrames = async (arrayBuffer: ArrayBuffer) => {
 
   resetCanvas(0, 0, canvas.width, canvas.height);
 
-  const frames: { img: HTMLImageElement; delay: number }[] = [];
+  const frames: AnimtextureFrame[] = [];
   let previousFrame: {
     dims: { width: number; height: number; top: number; left: number };
     disposalType: number;
@@ -168,7 +168,8 @@ export const loadGifFrames = async (arrayBuffer: ArrayBuffer) => {
     const img = await loadImageFromCanvas(canvas);
     frames.push({
       img,
-      delay: Math.ceil(frame.delay / 100),
+      // gifuct-js reports milliseconds. Minecraft runs at 20 ticks per second.
+      delay: frameTicks((frame.delay ?? 100) / TICK_MS),
     });
 
     previousFrame = {
@@ -190,14 +191,59 @@ export const normalizeTextureName = (name: string) =>
 export const getTextureFrameHeight = (texture: AnimtextureTexture) =>
   texture.lockdimensions ? texture.width : texture.height;
 
-export const buildTextureOutputs = (
+const TICK_MS = 50;
+
+export const frameTicks = (ticks: number) =>
+  Number.isFinite(ticks) ? Math.max(1, Math.round(ticks)) : 1;
+
+function animationFrames(texture: AnimtextureTexture) {
+  const frames = texture.frames.map((frame, index) => ({
+    index,
+    time: frameTicks(
+      texture.syncduration ? texture.frames[0].delay : frame.delay
+    ),
+  }));
+  // The preview holds each endpoint for the start of the return trip.
+  return texture.bounce && frames.length > 1
+    ? frames.concat([...frames].reverse())
+    : frames;
+}
+
+export function startTexturePreview(
+  canvas: HTMLCanvasElement,
   texture: AnimtextureTexture
+) {
+  canvas.width = texture.width;
+  canvas.height = getTextureFrameHeight(texture);
+  const ctx = canvas.getContext('2d')!;
+  const frames = animationFrames(texture);
+  const images = texture.frames.map((frame) => frame.img);
+  let timer: ReturnType<typeof setTimeout>;
+  let position = 0;
+
+  const draw = () => {
+    const { index, time } = frames[position];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(images[index], 0, 0, canvas.width, canvas.height);
+    if (frames.length === 1) return;
+    position = (position + 1) % frames.length;
+    timer = setTimeout(draw, time * TICK_MS);
+  };
+
+  if (frames.length) draw();
+  return () => clearTimeout(timer);
+}
+
+export const buildTextureOutputs = (
+  texture: AnimtextureTexture,
+  target?: HTMLCanvasElement
 ): RenderedTexture => {
   if (texture.frames.length === 0) {
+    if (target) target.height = 0;
     return { png: '', mcmeta: '' };
   }
 
-  const canvas = document.createElement('canvas');
+  const canvas = target ?? document.createElement('canvas');
   const frameHeight = getTextureFrameHeight(texture);
   canvas.width = texture.width;
   canvas.height = frameHeight * texture.frames.length;
@@ -210,18 +256,10 @@ export const buildTextureOutputs = (
 
   const mcmeta = {
     animation: {
-      frames: [
-        ...texture.frames.map((frame, i) => ({
-          index: i,
-          time: frame.delay,
-        })),
-        ...(texture.bounce
-          ? texture.frames.map((frame, i) => ({
-              index: texture.frames.length - i,
-              time: texture.frames[i].delay,
-            }))
-          : []),
-      ],
+      ...(texture.width !== frameHeight
+        ? { width: texture.width, height: frameHeight }
+        : {}),
+      frames: animationFrames(texture),
     },
   };
 

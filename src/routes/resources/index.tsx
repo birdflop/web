@@ -19,7 +19,9 @@ import Presentation from 'lucide-icons-qwik/icons/Presentation';
 import Rainbow from 'lucide-icons-qwik/icons/Rainbow';
 import Save from 'lucide-icons-qwik/icons/Save';
 import Server from 'lucide-icons-qwik/icons/Server';
+import Shield from 'lucide-icons-qwik/icons/Shield';
 import Smile from 'lucide-icons-qwik/icons/Smile';
+import Ticket from 'lucide-icons-qwik/icons/Ticket';
 import Download from 'lucide-icons-qwik/icons/Download';
 import Wrench from 'lucide-icons-qwik/icons/Wrench';
 import Zap from 'lucide-icons-qwik/icons/Zap';
@@ -196,6 +198,16 @@ export default component$(() => {
         >
           <MessageSquare size={30} />
         </ResourceCard>
+        <ResourceCard
+          href="/resources#birdtickets"
+          color="purple"
+          title="BirdTickets"
+          description={t(
+            'nav.resources.birdtickets.description@@A free Discord ticket bot for your server, with automatic closing and transcripts.'
+          )}
+        >
+          <Ticket size={30} />
+        </ResourceCard>
       </div>
       <hr />
       <h2 class="section-title">
@@ -339,7 +351,10 @@ export default component$(() => {
         <li>Colors are more vibrant and visible.</li>
         <li>Functions box no longer conceals part of the first line.</li>
         <li>Added a "Hide IPs" button to hide all public IPs.</li>
-        <li>Links retain their content permanently.</li>
+        <li>
+          Links retain their content permanently, unless you choose to delete it
+          after 7 days.
+        </li>
         <li>Expanded REST API.</li>
       </ul>
       <div class="mt-2 flex gap-2">
@@ -354,8 +369,8 @@ export default component$(() => {
 
       <hr />
 
-      <h2 class="section-title">
-        <Bot size={30} />
+      <h2 id="birdtickets" class="section-title scroll-mt-20">
+        <Ticket size={30} />
         BirdTickets
       </h2>
       <p class="text-lum-text-secondary">
@@ -363,8 +378,8 @@ export default component$(() => {
         cost.
       </p>
       <ul class="text-lum-text-secondary my-6 ml-6 list-disc space-y-2">
-        <li>Create tickets through commands and/or reactions.</li>
-        <li>Close tickets through commands and/or reactions.</li>
+        <li>Create tickets through commands or buttons.</li>
+        <li>Close tickets through commands or buttons.</li>
         <li>Automatically close tickets if the creator leaves your server.</li>
         <li>Automatically close tickets if the creator is inactive.</li>
         <li>Automatically send a transcript to the creator upon closure.</li>
@@ -377,17 +392,17 @@ export default component$(() => {
       <div class="mt-2 flex gap-2">
         <a
           class="lum-btn lum-bg-cyan/70 hover:lum-bg-cyan fill-current"
-          href="https://discord.com/oauth2/authorize?client_id=809975422640717845&permissions=0&scope=bot"
+          href="https://discord.com/oauth2/authorize?client_id=1586612315208294412&permissions=2251800082246736&scope=bot+applications.commands"
         >
           <SiDiscord size={20} />
           Invite
         </a>
         <a
           class="lum-btn lum-bg-transparent fill-current"
-          href="https://github.com/birdflop/birdtickets"
+          href="/resources/birdtickets/privacy"
         >
-          <SiGithub size={20} />
-          Learn More
+          <Shield size={20} />
+          Privacy Policy
         </a>
       </div>
 

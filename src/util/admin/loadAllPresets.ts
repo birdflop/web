@@ -1,8 +1,14 @@
 import { server$ } from '@qwik.dev/router';
+import { canRunPresetMaintenance } from './presetAccess';
 import { getDB, presets, users } from '../db';
 import { isNotNull, eq } from 'drizzle-orm';
+import { presetWithAuthor } from '~/util/rgb/presets/authors';
 
 export const loadAllPresets = server$(async function () {
+  if (!canRunPresetMaintenance(this))
+    return { success: false, error: 'Unauthorized' };
+  this.headers.set('Cache-Control', 'private, no-store');
+
   try {
     const db = getDB();
     if (!db) {
@@ -11,10 +17,7 @@ export const loadAllPresets = server$(async function () {
 
     // Fetch all published presets with vectors
     const allPresets = await db
-      .select({
-        presets,
-        user: users,
-      })
+      .select(presetWithAuthor)
       .from(presets)
       .where(isNotNull(presets.colorVector))
       .leftJoin(users, eq(users.id, presets.userId))
