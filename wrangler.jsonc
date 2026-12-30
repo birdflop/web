@@ -9,7 +9,9 @@
   "compatibility_date": "2026-09-12",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
-    "binding": "ASSET",
+    // Qwik's Cloudflare adapter asks for this exact name. Without it, a missing
+    // file under /build or /assets is a 500 instead of a 404.
+    "binding": "ASSETS",
     "directory": "./dist",
   },
   "observability": {
