@@ -103,7 +103,9 @@ export default defineConfig({
     }),
     qwikVite(),
     tailwindcss(),
-    qwikSpeakInline({
+    // Unit tests use the source modules. Inlining every locale on every
+    // Vitest transform slows the suite and is only needed by the site.
+    !process.env.VITEST && qwikSpeakInline({
       basePath: './',
       supportedLangs: Object.keys(languages),
       defaultLang: "en-US",

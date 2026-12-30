@@ -30,7 +30,9 @@ describe('jsonLd', () => {
   it('cannot close the script tag from user text', () => {
     const out = jsonLd({ name: '</script><script>alert(1)</script>' });
     expect(out).not.toContain('</script>');
-    expect(JSON.parse(out).name).toBe('</script><script>alert(1)</script>');
+    expect(JSON.parse(out)).toEqual({
+      name: '</script><script>alert(1)</script>',
+    });
   });
 });
 
