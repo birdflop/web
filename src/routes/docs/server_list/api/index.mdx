@@ -1,0 +1,101 @@
+---
+title: Server List API
+date_created: 12-30-2026
+last_updated: 12-30-2026
+description: Get Minecraft servers, their live status and their vote counts from the Birdflop Server List as JSON
+keywords: [votes, status, players, json]
+author: Sab
+contributors:
+  - saboooor
+---
+
+## Get Started
+
+The API returns the public data of the [Birdflop Server List](/serverlist): each server's details, live status and vote counts. It is free, needs no key, and works from a browser as well as from your own code.
+
+Responses are JSON and can be up to a minute old.
+
+---
+
+## List servers
+
+```
+GET https://birdflop.com/api/v2/servers
+```
+
+It takes the same filters as the server list. All of them are optional, and values it doesn't know are ignored.
+
+- `page` and `perPage` — which page to return, and how many servers are on one. The default is 20 and the most is 100.
+- `sort` — `votes` (this month, the default), `players`, `newest` or `allTimeVotes`.
+- `search` — text in the name, description, tags or address.
+- `tag` — a gamemode, such as `Survival` or `Skyblock`.
+- `edition` — `java` or `bedrock`.
+- `version` — a Minecraft version the server supports, such as `1.21`.
+- `region` — `na`, `sa`, `eu`, `as`, `oc`, `af` or `me`.
+- `language` — a two-letter code, such as `en` or `de`.
+- `access` — `cracked` for servers that allow cracked accounts, or `whitelisted`.
+- `online` — `true` for only servers that are online.
+- `verified` — `true` for only servers hosted on Birdflop.
+
+For example, the Survival servers with the most players right now:
+
+```
+https://birdflop.com/api/v2/servers?tag=Survival&sort=players&online=true
+```
+
+The response has `page`, `perPage`, `total`, how many of them are `online`, and `servers`. Each server looks like this:
+
+```json
+{
+  "id": 1,
+  "name": "Example Server",
+  "slug": "example-server",
+  "url": "https://birdflop.com/serverlist/id/1/",
+  "shortDescription": "A cozy survival server",
+  "description": "Build a cabin and claim your land.",
+  "edition": "java",
+  "java": { "host": "play.example.com", "port": null },
+  "bedrock": null,
+  "minVersion": "1.20",
+  "maxVersion": null,
+  "website": "https://example.com",
+  "discord": null,
+  "banner": null,
+  "tags": ["Survival"],
+  "region": "eu",
+  "languages": ["en"],
+  "cracked": false,
+  "whitelisted": false,
+  "sponsored": false,
+  "hostedByBirdflop": true,
+  "votes": { "month": 26, "total": 340 },
+  "status": {
+    "online": true,
+    "players": { "online": 34, "max": 100 },
+    "version": "Paper 1.21.11",
+    "motd": "Welcome!"
+  },
+  "createdAt": "2026-08-01T12:00:00.000Z",
+  "updatedAt": "2026-12-01T12:00:00.000Z"
+}
+```
+
+A `port` of `null` means the default port. `status` is `null` until we have checked a new server for the first time.
+
+---
+
+## Look up one server
+
+```
+GET https://birdflop.com/api/v2/servers/{id}
+```
+
+This returns the same fields, plus the server's `icon` as a data URL and its `rank` this month under `votes`. The rank is `null` for a server without votes.
+
+You can find a server's id in the link of its banner, under **Share your server** on its page. The id stays the same when a server is renamed, and its slug doesn't.
+
+---
+
+## Who voted
+
+The API doesn't say who voted for a server. To reward voters, [connect Votifier](/docs/guides/minecraft/how_to_get_players/#step-3-connect-voting-to-your-listing) to your listing instead. Your server is told about each vote as it happens.

@@ -105,7 +105,8 @@ export function sitemapRoutes(
   for (const file of files) {
     const route = fileToRoute(file);
     if (!route) continue;
-    if (excludeRoutes.some((exclude) => route.includes(exclude))) continue;
+    if (excludeRoutes.some((exclude) => route.startsWith(`/${exclude}/`)))
+      continue;
     routes.add(route);
   }
   return [...routes].sort().map((loc) => {
