@@ -16,6 +16,7 @@ import { isOwnerRole } from '~/util/serverlist/constants';
 import { getDeliverySummary } from '~/util/serverlist/delivery';
 import { getServerTeam } from '~/util/serverlist/managers';
 import { movedOrMissing } from '~/util/serverlist/slugs';
+import { uploadsBucket } from '~/util/serverlist/uploads';
 
 export const useEditServer = routeLoader$(async (event) => {
   const db = getDB();
@@ -60,6 +61,7 @@ export const useEditServer = routeLoader$(async (event) => {
     plugins,
     delivery,
     team,
+    canUpload: !!uploadsBucket(event),
   };
 });
 
@@ -79,7 +81,12 @@ export default component$(() => {
       </Link>
 
       {data ? (
-        <ServerForm mode="edit" initial={data.server} plugins={data.plugins}>
+        <ServerForm
+          mode="edit"
+          canUpload={data.canUpload}
+          initial={data.server}
+          plugins={data.plugins}
+        >
           <DeliveryStatus q:slot="votifier" delivery={data.delivery} />
           <ServersPulseLinkPanel
             serverId={data.server.id}

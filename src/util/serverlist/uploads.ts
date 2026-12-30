@@ -50,8 +50,9 @@ function uploadKey(bannerUrl: string | null): string | null {
   return match ? (uploadObject(Number(match[1]), match[2])?.key ?? null) : null;
 }
 
+/** The storage for uploads, unless this deployment has none (wrangler.jsonc). */
 export function uploadsBucket(event: RequestEventBase): R2Bucket | undefined {
-  return (event.platform.env as Partial<Env> | undefined)?.UPLOADS;
+  return (event.platform.env as { UPLOADS?: R2Bucket } | undefined)?.UPLOADS;
 }
 
 /** Delete a listing's uploaded banner once nothing shows it any more. */

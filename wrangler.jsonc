@@ -27,13 +27,15 @@
     },
   ],
   // Banner images uploaded for server listings (src/util/serverlist/uploads.ts).
-  // Deploying creates the bucket if it doesn't exist yet.
-  "r2_buckets": [
-    {
-      "binding": "UPLOADS",
-      "bucket_name": "birdflop-uploads",
-    },
-  ],
+  // Uncomment once R2 is enabled in the Cloudflare dashboard: until then every
+  // deploy would fail. Deploying creates the bucket. Without it, listings can
+  // still link to a banner.
+  // "r2_buckets": [
+  //   {
+  //     "binding": "UPLOADS",
+  //     "bucket_name": "birdflop-uploads",
+  //   },
+  // ],
   "routes": [
     { "pattern": "birdflop.com", "custom_domain": true },
     { "pattern": "www.birdflop.com", "custom_domain": true },

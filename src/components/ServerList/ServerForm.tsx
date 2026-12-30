@@ -70,8 +70,10 @@ import type { PluginDetails } from '~/util/plugins/details';
 import BBCodeEditor from './BBCodeEditor';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 
-interface ServerFormProps {
+interface Props {
   mode: 'create' | 'edit';
+  // Whether there is storage for uploaded banners. A URL works regardless.
+  canUpload: boolean;
   // Managers have the Votifier token left out, with only the fact that there
   // is one.
   initial?: Server & { hasVotifierToken: boolean };
@@ -83,7 +85,7 @@ interface ServerFormProps {
 
 const BANNER_ACCEPT = Object.values(UPLOAD_TYPES).join(',');
 
-export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
+export default component$<Props>(({ mode, canUpload, initial, plugins }) => {
   const nav = useNavigate();
   const notifications = useContext(NotificationContext);
   const session = useSession();
@@ -372,20 +374,22 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
             </div>
           )}
           <div class="flex flex-wrap items-center gap-2">
-            <label class="lum-btn lum-bg-blue/40 hover:lum-bg-blue focus-within:outline-lum-accent cursor-pointer focus-within:outline-2">
-              <ImageUp size={20} />
-              Upload image
-              <input
-                type="file"
-                accept={BANNER_ACCEPT}
-                class="sr-only"
-                onChange$={async (e, el) => {
-                  await pickBanner(el.files?.[0]);
-                  // So picking the same file again still counts as a change.
-                  el.value = '';
-                }}
-              />
-            </label>
+            {canUpload && (
+              <label class="lum-btn lum-bg-blue/40 hover:lum-bg-blue focus-within:outline-lum-accent cursor-pointer focus-within:outline-2">
+                <ImageUp size={20} />
+                Upload image
+                <input
+                  type="file"
+                  accept={BANNER_ACCEPT}
+                  class="sr-only"
+                  onChange$={async (e, el) => {
+                    await pickBanner(el.files?.[0]);
+                    // So picking the same file again still counts as a change.
+                    el.value = '';
+                  }}
+                />
+              </label>
+            )}
             <input
               id="banner-url"
               class="lum-input min-w-48 flex-1"
@@ -400,7 +404,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
                 bannerFile.value = undefined;
               }}
               onChange$={(e, el) => showBanner(el.value.trim())}
-              placeholder="Or paste an image URL"
+              placeholder={canUpload ? 'Or paste an image URL' : 'Image URL'}
             />
             {bannerPreview.value && (
               <button
@@ -417,10 +421,12 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
               </button>
             )}
           </div>
-          <span class="text-lum-text-secondary text-xs">
-            PNG, JPEG, GIF or WebP, up to {LIMITS.bannerBytes / 1024 / 1024} MB.
-            GIFs can be animated.
-          </span>
+          {canUpload && (
+            <span class="text-lum-text-secondary text-xs">
+              PNG, JPEG, GIF or WebP, up to {LIMITS.bannerBytes / 1024 / 1024}{' '}
+              MB. GIFs can be animated.
+            </span>
+          )}
         </Label>
         <div class="flex flex-wrap gap-2">
           <Label for="website" label="Website" class="min-w-48 flex-1">
