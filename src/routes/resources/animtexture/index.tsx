@@ -1,7 +1,9 @@
 import {
+  $,
   component$,
   Fragment,
   isBrowser,
+  useContext,
   useContextProvider,
   useSignal,
   useStore,
@@ -39,17 +41,22 @@ import { deepTrack } from '~/util/track';
 import {
   createTexture,
   buildTextureOutputs,
-  getTextureFrameHeight,
+  frameTicks,
+  startTexturePreview,
   getUniqueTextureName,
   downloadBlob,
   buildResourcePack,
   RenderedTexture,
   normalizeTextureName,
-  loadFramesFromBlob,
   SPRITE_NAMESPACE,
   SPRITE_PATH,
-  type AnimtextureFrame,
+  type AnimtextureTexture,
 } from '~/util/animtexture';
+import {
+  cancelTextureImport,
+  importTextureFrames,
+} from '~/util/animtexture/imports';
+import { Notification, NotificationContext } from '~/util/Notification';
 import Link from 'lucide-icons-qwik/icons/Link';
 import Smile from 'lucide-icons-qwik/icons/Smile';
 
@@ -69,6 +76,32 @@ export default component$(() => {
     { deep: true }
   );
 
+  const notifications = useContext(NotificationContext);
+  const importFailed = t(
+    'animtexture.importFailed@@Could not load the selected image.'
+  );
+  const importFrames = $(
+    async (
+      target: AnimtextureTexture,
+      source: Blob[] | string,
+      append: boolean
+    ) => {
+      try {
+        await importTextureFrames(target, source, append);
+      } catch (error) {
+        notifications.push(
+          new Notification()
+            .setTitle(importFailed)
+            .setDescription(
+              error instanceof Error ? error.message : target.name
+            )
+            .setBgColor('lum-grad-bg-red/50')
+            .toJSON()
+        );
+      }
+    }
+  );
+
   const activeTextureOutputs = useSignal<RenderedTexture>({
     png: '',
     mcmeta: '',
@@ -81,7 +114,7 @@ export default component$(() => {
     animtextureStore.textures[animtextureStore.activeTexture] ??
     animtextureStore.textures[0];
 
-  useTask$(({ track }) => {
+  useTask$(({ track, cleanup }) => {
     deepTrack(track, animtextureStore);
     track(() => animtextureStore.activeTexture);
     track(() => animtextureStore.textures.length);
@@ -97,62 +130,11 @@ export default component$(() => {
     if (!isBrowser) return;
 
     const canvas = textureCanvasRef.value;
-    if (!canvas) return console.error('Canvas for texture preview not found');
-    const ctx = canvas.getContext('2d')!;
-
-    const renderedTexture = buildTextureOutputs(texture);
-    activeTextureOutputs.value = renderedTexture;
-
-    canvas.width = texture.width;
-    canvas.height = getTextureFrameHeight(texture) * texture.frames.length;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (renderedTexture.png) {
-      const previewImg = new Image();
-      previewImg.onload = () => {
-        ctx.drawImage(previewImg, 0, 0);
-      };
-      previewImg.src = renderedTexture.png;
-    }
+    if (!canvas) return;
+    activeTextureOutputs.value = buildTextureOutputs(texture, canvas);
 
     const anim = animCanvasRef.value;
-    if (!anim) return console.error('Canvas for animation preview not found');
-    const animctx = anim.getContext('2d')!;
-    anim.width = texture.width;
-    anim.height = getTextureFrameHeight(texture);
-    let i = 0;
-    let lastTime = 0;
-    let bounce = false;
-    const animate = (time: number) => {
-      if (texture.frames.length == 0) return;
-      if (time - lastTime > (texture.frames[i].delay / 20) * 1000) {
-        lastTime = time;
-        if (bounce) i--;
-        else i++;
-        if (i >= texture.frames.length) {
-          if (texture.bounce) {
-            bounce = !bounce;
-            i--;
-          } else {
-            i = 0;
-          }
-        }
-        if (i < 0) {
-          bounce = !bounce;
-          i++;
-        }
-      }
-      animctx.clearRect(0, 0, anim.width, anim.height);
-      animctx.drawImage(
-        texture.frames[i].img,
-        0,
-        0,
-        texture.width,
-        getTextureFrameHeight(texture)
-      );
-      requestAnimationFrame(animate);
-    };
-    requestAnimationFrame(animate);
+    if (anim) cleanup(startTexturePreview(anim, texture));
   });
 
   return (
@@ -261,6 +243,8 @@ export default component$(() => {
                   animtextureStore.textures.length - 1;
               }}
               onDelete$={(value) => {
+                const index = parseInt(value.value);
+                cancelTextureImport(animtextureStore.textures[index]);
                 if (animtextureStore.textures.length === 1) {
                   animtextureStore.textures = [createTexture()];
                   animtextureStore.activeTexture = 0;
@@ -268,7 +252,7 @@ export default component$(() => {
                 }
 
                 const nextTextures = animtextureStore.textures.filter(
-                  (_, textureIndex) => textureIndex != parseInt(value.value)
+                  (_, textureIndex) => textureIndex !== index
                 );
                 animtextureStore.textures = nextTextures;
                 animtextureStore.activeTexture = Math.min(
@@ -375,20 +359,13 @@ export default component$(() => {
                   multiple
                   accept="image/*"
                   class="file:lum-btn hover:file:lum-grad-bg-gray-700 file:mb-1"
-                  onChange$={async (e, el) => {
-                    const texture =
-                      animtextureStore.textures[
-                        animtextureStore.activeTexture
-                      ] ?? animtextureStore.textures[0];
-                    const newFrames: AnimtextureFrame[] = [];
-                    for (const f of Array.from(el.files ?? []))
-                      newFrames.push(...(await loadFramesFromBlob(f)));
-                    if (newFrames.length === 0) return;
-
-                    texture.frames = animtextureStore.accumulate
-                      ? [...texture.frames, ...newFrames]
-                      : newFrames;
-                  }}
+                  onChange$={(e, el) =>
+                    importFrames(
+                      texture,
+                      Array.from(el.files ?? []),
+                      animtextureStore.accumulate
+                    )
+                  }
                 />
               </Label>
             </div>
@@ -404,32 +381,13 @@ export default component$(() => {
                   type="text"
                   class="lum-input mb-2"
                   placeholder="https://cdn.discordapp.com/emojis/904177608537804870.webp?size=128&animated=true"
-                  onChange$={async (event, el) => {
-                    let url = el.value;
-                    if (!url) return;
-
-                    // if the url is a discord emoji, you can replace .webp with .gif
-                    if (
-                      url.includes('cdn.discordapp.com/emojis/') &&
-                      url.includes('.webp')
-                    ) {
-                      url = url.replace('.webp', '.gif').split('?')[0];
-                      el.value = url;
-                    }
-
-                    const newFrames = await loadFramesFromBlob(
-                      await (await fetch(url)).blob()
-                    );
-                    if (newFrames.length === 0) return;
-
-                    const texture =
-                      animtextureStore.textures[
-                        animtextureStore.activeTexture
-                      ] ?? animtextureStore.textures[0];
-                    texture.frames = animtextureStore.accumulate
-                      ? [...texture.frames, ...newFrames]
-                      : newFrames;
-                  }}
+                  onChange$={(event, el) =>
+                    importFrames(
+                      texture,
+                      el.value.trim(),
+                      animtextureStore.accumulate
+                    )
+                  }
                 />
               </Label>
             </div>
@@ -659,14 +617,19 @@ export default component$(() => {
                                 <X size={16} />
                               </button>
                             </label>
-                            <input
+                            <NumberInput
+                              input
                               id={`frame-${i}-delay`}
-                              type="number"
+                              min={1}
                               value={frame.delay}
                               onInput$={(e, el) => {
-                                texture.frames[i].delay = Number(el.value);
+                                texture.frames[i].delay = frameTicks(
+                                  Number(el.value)
+                                );
                               }}
-                              class="lum-input lum-grad-bg-lum-card-bg lum-btn-p-1 mx-1 mb-1"
+                              outerProps={{ class: 'mx-1 mb-1' }}
+                              btnProps={{ class: 'hidden' }}
+                              class="lum-grad-bg-lum-card-bg w-full"
                             />
                           </>
                         )}
@@ -717,21 +680,8 @@ export default component$(() => {
                 min={1}
                 value={texture.frames[0].delay}
                 id="duration"
-                onIncrement$={() => {
-                  texture.frames[0].delay++;
-                  texture.frames.forEach((frame) => {
-                    frame.delay = texture.frames[0].delay;
-                  });
-                }}
-                onDecrement$={() => {
-                  texture.frames[0].delay--;
-                  texture.frames.forEach((frame) => {
-                    frame.delay = texture.frames[0].delay;
-                  });
-                }}
                 onInput$={(e, el) => {
-                  const value = Number(el.value);
-                  if (isNaN(value)) return;
+                  const value = frameTicks(Number(el.value));
                   texture.frames.forEach((frame) => {
                     frame.delay = value;
                   });

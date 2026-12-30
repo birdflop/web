@@ -197,14 +197,14 @@ importers:
         specifier: ^1.20.1
         version: 1.20.1(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(rollup@4.62.4)(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(supports-color@10.2.2)(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1)
       '@luminescent/icons-qwik':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.1.3
+        version: 0.1.3(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))
       '@luminescent/ui':
-        specifier: ^7.2.2
-        version: 7.2.2
+        specifier: ^7.2.3
+        version: 7.2.3
       '@luminescent/ui-qwik':
-        specifier: 7.0.0
-        version: 7.0.0(@luminescent/ui@7.2.2)
+        specifier: 7.1.0
+        version: 7.1.0(@luminescent/ui@7.2.3)(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))
       '@qwik.dev/core':
         specifier: ^2.0.0-rc.6
         version: 2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1)
@@ -1243,18 +1243,21 @@ packages:
   '@kurkle/color@0.3.4':
     resolution: {integrity: sha512-M5UknZPHRu3DEDWoipU6sE8PdkZ6Z/S+v4dD+Ke8IaNlpdSQah50lz1KtcFBa2vsdOnwbbnxJwVM4wty6udA5w==}
 
-  '@luminescent/icons-qwik@0.1.2':
-    resolution: {integrity: sha512-HDKTxsR/vasxzj6qS18rTTdlmZjM6oqNr46TuX1wJMEAdwaQ47nDTq9WyAd5b8DA3qzOJeX8VnVZhHSOKlbCng==}
-    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
-
-  '@luminescent/ui-qwik@7.0.0':
-    resolution: {integrity: sha512-XnsAsC8RLrkziniXv5/yymKVRtDfFAZJ8eae2KNDjocvUfMTROIg1vkSShsUvqBS4Sfajj8gC5gWxoN2Mx87/A==}
+  '@luminescent/icons-qwik@0.1.3':
+    resolution: {integrity: sha512-Ba8jmpHh4JZuuR8nCMAE47q4Bcu+MdkAeVlpSrEFqwriAvugShOUunkwWMFR9dR3nCNn1g71TxOGcDGp7MNneQ==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
-      '@luminescent/ui': 7.2.0
+      '@qwik.dev/core': ^2.0.0-rc.6
 
-  '@luminescent/ui@7.2.2':
-    resolution: {integrity: sha512-QAtQgtz/Of38mBAWt6pr0hK030Y8fjxFCTyktQgA4lmbDawkMFVNUZ/AmI0d2KhNMXUYt2b3XnCkH8cfiTUjfg==}
+  '@luminescent/ui-qwik@7.1.0':
+    resolution: {integrity: sha512-Q+H9++UTrtBJievQxFBjv9TiQFzq2/ZTmNC6Zeae7NMn/WCPb2F/F8SQr+es6RgUUdvkvH2cD9/wPpru3/s+Ag==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@luminescent/ui': 7.2.3
+      '@qwik.dev/core': ^2.0.0-rc.6
+
+  '@luminescent/ui@7.2.3':
+    resolution: {integrity: sha512-MWAWmqZXjsOQeC7vwvnJtFc+WvWzPi33m+8alrM5qaZERbtQwwMFSS7HTUPAn7hvOiKgXzrqJNIQr6plUvP6LQ==}
 
   '@mdx-js/mdx@3.1.1':
     resolution: {integrity: sha512-f6ZO2ifpwAQIpzGWaBQT2TXxPv6z3RBzQKpVftEWN78Vl/YweF1uwussDx8ECAXVtr3Rs89fKyG9YlzUs9DyGQ==}
@@ -5045,13 +5048,16 @@ snapshots:
 
   '@kurkle/color@0.3.4': {}
 
-  '@luminescent/icons-qwik@0.1.2': {}
-
-  '@luminescent/ui-qwik@7.0.0(@luminescent/ui@7.2.2)':
+  '@luminescent/icons-qwik@0.1.3(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))':
     dependencies:
-      '@luminescent/ui': 7.2.2
+      '@qwik.dev/core': 2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1)
 
-  '@luminescent/ui@7.2.2': {}
+  '@luminescent/ui-qwik@7.1.0(@luminescent/ui@7.2.3)(@qwik.dev/core@2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1))':
+    dependencies:
+      '@luminescent/ui': 7.2.3
+      '@qwik.dev/core': 2.0.0-rc.6(@oxc-project/types@0.151.0)(@voidzero-dev/vite-plus-core@1.0.0(@types/node@26.6.3)(esbuild@0.28.1)(jiti@2.7.0)(less@4.8.1(supports-color@10.2.2))(sass@1.102.0)(stylus@0.62.0(supports-color@10.2.2))(tsx@4.23.9)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(rollup@4.62.4)(vitest@5.0.1)
+
+  '@luminescent/ui@7.2.3': {}
 
   '@mdx-js/mdx@3.1.1(supports-color@10.2.2)':
     dependencies:

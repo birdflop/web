@@ -3,11 +3,11 @@ import {
   rgbDefaults,
   Formatting,
   rgbColorDefaults,
-} from './Defaults';
-import { hexToRGB, rgbToHex } from './Colors';
-import { ColorGradient } from './ColorUtils';
-import { RGBColorStop } from './ColorUtils/BaseGradient';
-import { FONT_MAPPINGS } from './Fonts';
+} from './Defaults.js';
+import { hexToRGB, rgbToHex } from './Colors/index.js';
+import { ColorGradient } from './ColorUtils/index.js';
+import { RGBColorStop } from './ColorUtils/BaseGradient.js';
+import { FONT_MAPPINGS } from './Fonts.js';
 
 export function segmentText(text: string, colorLength?: number): string[] {
   let len = colorLength ?? 1;

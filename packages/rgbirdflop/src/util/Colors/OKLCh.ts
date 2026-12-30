@@ -1,11 +1,11 @@
-import type { OKLAB } from './OKLAB';
+import type { OKLAB } from './OKLAB.js';
 import {
   linearToSrgb,
   oklabToLinearSrgb,
   rgbToOklab,
   hexToOklab,
-} from './OKLAB';
-import { rgbToHex } from './Hex';
+} from './OKLAB.js';
+import { rgbToHex } from './Hex.js';
 
 // ============================================================================
 // OKLCh Color Space Utilities

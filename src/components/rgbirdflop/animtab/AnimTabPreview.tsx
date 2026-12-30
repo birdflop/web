@@ -1,9 +1,11 @@
 import { component$, JSXOutput, useContext } from '@qwik.dev/core';
 import {
+  ANIMATION_STYLES,
   animTABDefaults,
   generateAnimTABFrames,
   hexToRGB,
   rgbDefaults,
+  segmentText,
 } from '@birdflop/rgbirdflop';
 import {
   EmptyPreview,
@@ -56,11 +58,10 @@ export default component$<AnimTABPreviewProps>(
     const colors = framesList[currentFrameIndex % framesList.length];
     if (!colors) return <EmptyPreview />;
 
-    const segments = [
-      ...rgbStore.text.matchAll(
-        new RegExp(`.{1,${rgbStore.colorLength}}`, 'g')
-      ),
-    ];
+    const segments =
+      Number(animtabStore.type) === ANIMATION_STYLES.FULL_TEXT_CYCLE
+        ? [rgbStore.text]
+        : segmentText(rgbStore.text, rgbStore.colorLength);
 
     const cursorIndex =
       selection &&
@@ -74,9 +75,7 @@ export default component$<AnimTABPreviewProps>(
     let charIndex = 0;
 
     segments.forEach((segment, segmentIndex) => {
-      const segmentText = segment[0];
       const segmentStart = charIndex;
-      charIndex += segmentText.length;
       const rawColor = colors[segmentIndex];
       const color = rawColor ? `#${rawColor}` : 'inherit';
       const rgbShadow = rawColor
@@ -86,8 +85,10 @@ export default component$<AnimTABPreviewProps>(
 
       const segmentSpans: JSXOutput[] = [];
 
-      Array.from(segmentText).forEach((char, offset) => {
-        const globalIndex = segmentStart + offset;
+      for (const char of segment) {
+        // Textarea selection offsets count UTF-16 code units.
+        const globalIndex = charIndex;
+        charIndex += char.length;
 
         if (globalIndex === cursorIndex && showSelection) {
           segmentSpans.push(<span key="custom-cursor" class="custom-cursor" />);
@@ -112,15 +113,17 @@ export default component$<AnimTABPreviewProps>(
             }}
             class={{
               'char-span': true,
+              'inline!': char === '\n' || char === '\r',
               'bg-blue/40 text-white!': !!isSelected && showSelection,
               ...getFormattingClasses(formatting, rgbStore.colorFormat?.class),
             }}
+            data-text={char}
             data-index={globalIndex}
           >
             {char === ' ' ? '\u00A0' : char}
           </span>
         );
-      });
+      }
 
       rendered.push(
         <span key={`segment-${segmentStart}`} q:slot="input">

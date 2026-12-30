@@ -13,6 +13,7 @@ import {
   getClientCookies,
 } from '../dataUtils';
 import { rgbDefaults } from '@birdflop/rgbirdflop';
+import { getPresets } from '../rgb/presets';
 import type { Cookie } from '@qwik.dev/router';
 
 let mockCookieStore = '';
@@ -131,6 +132,84 @@ describe('dataUtils', () => {
       );
       expect(errors.length).toBeGreaterThan(0);
       expect(cookies.colorLength).toBe(1); // Reset to 1
+    });
+  });
+
+  describe('getPresets', () => {
+    const presets = [{ text: 'Blue & green = 100%' }, { text: 'Gold' }];
+    const cookie = encodeURIComponent(
+      JSON.stringify({ savedPresets: presets })
+    );
+
+    function mockStorage() {
+      const data = new Map<string, string>();
+      const setItem = vi.fn((key: string, value: string) => {
+        data.set(key, value);
+      });
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem,
+      });
+      return { data, setItem };
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('returns the entire cookie list on the first read and migrates it once', () => {
+      const { data, setItem } = mockStorage();
+      document.cookie = 'presets=' + cookie;
+      expect(getPresets()).toEqual(presets);
+      expect(getClientCookies().presets).toBeUndefined();
+      expect(data.get('privatePresets')).toBe(JSON.stringify(presets));
+      expect(getPresets()).toEqual(presets);
+      expect(setItem).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the cookie available for a retry if the write fails', () => {
+      const { setItem } = mockStorage();
+      document.cookie = 'presets=' + cookie;
+      setItem.mockImplementationOnce(() => {
+        throw new Error('Storage full');
+      });
+      expect(getPresets).toThrow('Storage full');
+      expect(getClientCookies().presets).toBe(cookie);
+      expect(getPresets()).toEqual(presets);
+    });
+
+    it('honors a previously saved local list even if it is empty', () => {
+      const { data, setItem } = mockStorage();
+      document.cookie = 'presets=' + cookie;
+      data.set('privatePresets', '[]');
+      expect(getPresets()).toEqual([]);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(getClientCookies().presets).toBe(cookie);
+    });
+
+    it('avoids writing to storage when there is nothing to migrate', () => {
+      const { setItem } = mockStorage();
+      expect(getPresets()).toEqual([]);
+      expect(setItem).not.toHaveBeenCalled();
+    });
+
+    it.each([{}, { savedPresets: {} }, { savedPresets: [null] }])(
+      'keeps an unrecognized cookie %j for recovery',
+      (payload) => {
+        const { setItem } = mockStorage();
+        const value = encodeURIComponent(JSON.stringify(payload));
+        document.cookie = 'presets=' + value;
+        expect(getPresets).toThrow('Invalid saved presets');
+        expect(setItem).not.toHaveBeenCalled();
+        expect(getClientCookies().presets).toBe(value);
+      }
+    );
+
+    it('reports invalid stored data without replacing it', () => {
+      const { data, setItem } = mockStorage();
+      data.set('privatePresets', '[false]');
+      expect(getPresets).toThrow('Invalid saved presets');
+      expect(setItem).not.toHaveBeenCalled();
     });
   });
 

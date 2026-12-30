@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { generateMotdOutput, normalizeMotdText, parseMotdLine } from '../motd';
+import {
+  generateMotdOutput,
+  MC_COLORS,
+  normalizeMotdText,
+  parseMotdLine,
+  shadowColor,
+} from '../motd';
 
 const text = (line: string) =>
   parseMotdLine(line)
@@ -64,5 +70,20 @@ describe('MOTD designer parsing (src/util/motd)', () => {
     expect(generateMotdOutput('&#FF54A1Hi', '', 'section')).toBe(
       '§x§F§F§5§4§A§1Hi'
     );
+  });
+
+  it('derives formatted display names and shared shadow colors from mc-status', () => {
+    expect(MC_COLORS).toHaveLength(16);
+    expect(MC_COLORS[1]).toEqual({
+      code: '1',
+      name: 'Dark Blue',
+      hex: '#0000AA',
+    });
+    expect(MC_COLORS[13]).toEqual({
+      code: 'd',
+      name: 'Light Purple',
+      hex: '#FF55FF',
+    });
+    expect(shadowColor('#FF54A1')).toBe('#401528');
   });
 });

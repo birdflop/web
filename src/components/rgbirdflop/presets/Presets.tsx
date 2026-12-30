@@ -51,6 +51,9 @@ export default component$(({ hidden }: { hidden: boolean }) => {
   const invalidPresetDescription = t(
     'rgb.presets.invalid.description@@Please report this to the Discord server with the preset you tried to import.'
   );
+  const saveFailed = t(
+    'rgb.presets.saveFailed@@Failed to update saved presets.'
+  );
   const savedPresetTitle = t('rgb.presets.saved.title@@Preset Saved!');
   const savedPresetDescription = t(
     'rgb.presets.saved.description@@The preset has been saved successfully.'
@@ -285,11 +288,20 @@ export default component$(({ hidden }: { hidden: boolean }) => {
             <button
               class="lum-btn lum-bg-transparent hover:lum-bg-transparent rounded-lum-1 text-lum-text-secondary cursor-pointer p-1.5 hover:text-red-500"
               onClick$={async () => {
-                savedPresets.value = savedPresets.value.filter(
-                  (p) => p.id !== Preset.id
-                );
-                const result = await unsavePreset(Preset.id);
-                if (result.success) Preset.saves = (Preset.saves || 0) - 1;
+                try {
+                  const result = await unsavePreset(Preset.id);
+                  if (!result.success) throw new Error(result.error);
+                  savedPresets.value = savedPresets.value.filter(
+                    (p) => p.id !== Preset.id
+                  );
+                } catch {
+                  notifications.push(
+                    new Notification()
+                      .setTitle(saveFailed)
+                      .setBgColor('lum-grad-bg-red/50')
+                      .toJSON()
+                  );
+                }
               }}
             >
               <Trash size={16} />
