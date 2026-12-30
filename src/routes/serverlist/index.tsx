@@ -19,10 +19,10 @@ import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
 import {
-  countOnlineServers,
   queryServers,
   serverTagCounts,
   type ServerListParams,
+  type ServerListResult,
 } from '~/util/serverlist/queries';
 import { TAG_INFO } from '~/util/serverlist/tagInfo';
 import {
@@ -104,16 +104,15 @@ export const useServers = routeLoader$(async ({ url }) => {
 
   try {
     const db = getDB();
-    const [result, online, tags] = await Promise.all([
+    const [result, tags] = await Promise.all([
       queryServers(db, params),
-      optional(countOnlineServers(db, params)),
       optional(serverTagCounts(db)),
     ]);
     return {
       ...params,
       rows: result.rows,
       total: result.total,
-      online,
+      online: result.online,
       tags: tags ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
@@ -123,13 +122,14 @@ export const useServers = routeLoader$(async ({ url }) => {
   } catch (err) {
     // Log the details server-side; the loader payload is public.
     console.error('Error loading servers:', err);
+    const statuses: ServerListResult['statuses'] = {};
     return {
       ...params,
       rows: [],
       total: 0,
       online: null,
       tags: [],
-      statuses: {},
+      statuses,
       error: true,
     };
   }
