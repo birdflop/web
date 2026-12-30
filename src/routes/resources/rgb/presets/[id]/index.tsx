@@ -1,7 +1,6 @@
 import {
   component$,
   Fragment,
-  isBrowser,
   useContext,
   useContextProvider,
   useSignal,
@@ -14,7 +13,6 @@ import { getPresets, rgbPreset } from '~/util/rgb/presets';
 import Check from 'lucide-icons-qwik/icons/Check';
 import ChevronLeft from 'lucide-icons-qwik/icons/ChevronLeft';
 import Copy from 'lucide-icons-qwik/icons/Copy';
-import Loader2 from 'lucide-icons-qwik/icons/Loader2';
 import Minus from 'lucide-icons-qwik/icons/Minus';
 import MousePointer2 from 'lucide-icons-qwik/icons/MousePointer2';
 import Palette from 'lucide-icons-qwik/icons/Palette';
@@ -29,12 +27,8 @@ import { rgbStoreContext } from '~/components/rgbirdflop/RGBirdflop';
 import { combinedDefaults, rgbDefaults } from '@birdflop/rgbirdflop';
 import { Dropdown } from '@luminescent/ui-qwik';
 import { Birdflop, Luminescent } from '@luminescent/icons-qwik';
-import {
-  savePreset,
-  unsavePreset,
-  updatePreset,
-  deletePreset,
-} from '~/util/dataUtils';
+import { updatePreset, deletePreset } from '~/util/dataUtils';
+import PresetSaveButton from '~/components/rgbirdflop/presets/PresetSaveButton';
 import { privatePresetsContext, savedPresetsContext } from '..';
 import { getDB, presets, PublicPreset, savedPresets, users } from '~/util/db';
 import { eq } from 'drizzle-orm';
@@ -78,7 +72,6 @@ export default component$(() => {
   const copyFailedTitle = t('rgb.copyFailed@@Failed to copy to clipboard!');
 
   const notifications = useContext(NotificationContext);
-  const isLoading = useSignal(false);
 
   const session = useSession();
   const presetInfo = usePreset().value;
@@ -109,13 +102,7 @@ export default component$(() => {
   );
   useContextProvider(savedPresetsContext, savedPresets);
 
-  const existingPreset =
-    savedPresets.value.find((savedPreset) => {
-      return savedPreset.id === presetInfo.id;
-    })?.preset ||
-    privatePresets.value.find((savedPreset) => {
-      return JSON.stringify(savedPreset) === JSON.stringify(presetInfo.preset);
-    });
+  const saveCount = useSignal(presetInfo.saves);
 
   const searchParams = new URLSearchParams();
   const params = { ...presetInfo.preset };
@@ -263,73 +250,9 @@ export default component$(() => {
             {t('nav.resources.animatedTAB.title@@Animated TAB')}
           </Link>
         </Dropdown>
-        <button
-          class={{
-            'lum-btn text-sm': true,
-            'lum-grad-bg-green hover:bg-green': !privatePresets.value.find(
-              (savedPreset) =>
-                JSON.stringify(savedPreset) ===
-                JSON.stringify(presetInfo.preset)
-            ),
-            'lum-grad-bg-red hover:bg-red': !!privatePresets.value.find(
-              (savedPreset) =>
-                JSON.stringify(savedPreset) ===
-                JSON.stringify(presetInfo.preset)
-            ),
-          }}
-          disabled={isLoading.value}
-          onClick$={async () => {
-            isLoading.value = true;
-
-            if (existingPreset) {
-              privatePresets.value = privatePresets.value.filter(
-                (p) => p !== existingPreset
-              );
-              if (presetInfo.id) {
-                savedPresets.value = savedPresets.value.filter(
-                  (p) => p.id !== presetInfo.id
-                );
-                await unsavePreset(presetInfo.id);
-              }
-            } else {
-              privatePresets.value = [
-                ...privatePresets.value,
-                presetInfo.preset,
-              ];
-              if (presetInfo.id) {
-                savedPresets.value = [...savedPresets.value, presetInfo];
-                await savePreset(presetInfo.id);
-              }
-            }
-
-            if (isBrowser)
-              localStorage.setItem(
-                'privatePresets',
-                JSON.stringify(privatePresets.value)
-              );
-            isLoading.value = false;
-          }}
-        >
-          {!isLoading.value && presetInfo.saves}
-          {isLoading.value && <Loader2 size={12} class="animate-spin" />}
-          {privatePresets.value.find(
-            (savedPreset) =>
-              JSON.stringify(savedPreset) === JSON.stringify(presetInfo.preset)
-          ) ? (
-            <>
-              <Trash size={20} />
-              {t('rgb.presets.remove@@Remove')}
-            </>
-          ) : (
-            <>
-              <Save size={20} />
-              {t('rgb.presets.save@@Save')}
-            </>
-          )}
-        </button>
+        <PresetSaveButton preset={presetInfo} count={saveCount} />
         <button
           class="lum-btn lum-grad-bg-purple hover:bg-purple text-sm"
-          disabled={isLoading.value}
           onClick$={() => {
             const notification = new Notification()
               .setTitle(presetCopiedTitle)
@@ -404,13 +327,13 @@ export default component$(() => {
         </div>
 
         {(isAdmin ||
-          (isOwner && (presetInfo.pending || presetInfo.saves < 1))) && (
+          (isOwner && (presetInfo.pending || saveCount.value < 1))) && (
           <div class="lum-card lum-grad-bg-red/20">
             <h3 class="section-title">Manage Preset</h3>
             {isOwner && (
               <p class="mb-2">
                 You are the owner of this preset.
-                {presetInfo.saves < 1 &&
+                {saveCount.value < 1 &&
                   ' Since this preset has no saves, you can safely delete it if you no longer want it to be available.'}
               </p>
             )}
