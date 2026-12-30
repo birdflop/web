@@ -32,6 +32,7 @@ import PresetSaveButton from '~/components/rgbirdflop/presets/PresetSaveButton';
 import { privatePresetsContext, savedPresetsContext } from '..';
 import { getDB, presets, PublicPreset, savedPresets, users } from '~/util/db';
 import { eq } from 'drizzle-orm';
+import { presetWithAuthor } from '~/util/rgb/presets/authors';
 import { useIsAdmin } from '~/routes/layout-profile';
 import { discordLink, donateLink } from '~/components/Elements/Nav';
 import SiGithub from 'simple-icons-qwik/icons/SiGithub';
@@ -44,10 +45,7 @@ export const usePreset = routeLoader$(async ({ params }) => {
   if (isNaN(Number(params.id))) throw new Error('No preset ID provided');
 
   const presetInfo = await db
-    .select({
-      presets,
-      user: users,
-    })
+    .select(presetWithAuthor)
     .from(presets)
     .leftJoin(users, eq(users.id, presets.userId))
     .leftJoin(savedPresets, eq(savedPresets.presetId, presets.id))

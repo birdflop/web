@@ -7,6 +7,7 @@ import {
   PublicPresetWithUser,
 } from '../../db';
 import { isNotNull, eq } from 'drizzle-orm';
+import { presetWithAuthor } from './authors';
 import {
   hexToOklab,
   interpolateColor,
@@ -132,10 +133,7 @@ export async function checkPresetSimilarity(
 
     // Fetch all presets that have colorVectors with full data
     const existingPresets = await db
-      .select({
-        presets,
-        user: users,
-      })
+      .select(presetWithAuthor)
       .from(presets)
       .where(isNotNull(presets.colorVector))
       .leftJoin(users, eq(users.id, presets.userId))

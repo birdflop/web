@@ -1,6 +1,7 @@
 import { server$ } from '@qwik.dev/router';
 import { getDB, presets, users } from '../db';
 import { isNotNull, eq } from 'drizzle-orm';
+import { presetWithAuthor } from '~/util/rgb/presets/authors';
 
 export const loadAllPresets = server$(async function () {
   try {
@@ -11,10 +12,7 @@ export const loadAllPresets = server$(async function () {
 
     // Fetch all published presets with vectors
     const allPresets = await db
-      .select({
-        presets,
-        user: users,
-      })
+      .select(presetWithAuthor)
       .from(presets)
       .where(isNotNull(presets.colorVector))
       .leftJoin(users, eq(users.id, presets.userId))
