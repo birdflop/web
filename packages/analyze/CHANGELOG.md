@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.1](https://github.com/birdflop/web/compare/analyze-v0.4.0...analyze-v0.4.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **analyze:** handle missing report sections and malformed samples ([884b404](https://github.com/birdflop/web/commit/884b40496aacec317e9f83fe27f836cf97372c72))
+* **analyze:** handle missing report sections and malformed samples ([d62c552](https://github.com/birdflop/web/commit/d62c552e923b47c231b9b4ad84b5b92fbd4975c7))
+* **analyze:** handle partial reports, heap sizes and pasted links ([1580736](https://github.com/birdflop/web/commit/1580736c08f67c882e77791598d13cb7c04ffbe3))
+* **analyze:** preserve reports when version metadata is unavailable ([871d234](https://github.com/birdflop/web/commit/871d234ba1aa9a56cce03efa5e11ab7565fdee4d))
+* **analyze:** preserve reports when version metadata is unavailable ([583e433](https://github.com/birdflop/web/commit/583e4330b3674581b4e999026e4ce258927859fc))
+
+
+### Code Refactoring
+
+* move some elements to luminescent ui ([e4f2e72](https://github.com/birdflop/web/commit/e4f2e727a2ff9750d5be302c448c658de0357072))
+
 ## [0.4.0](https://github.com/birdflop/web/compare/analyze-v0.3.0...analyze-v0.4.0) (2026-07-24)
 
 
