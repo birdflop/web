@@ -84,7 +84,8 @@ export function renderPreviewText(
   const rendered: JSXOutput[] = [];
   const cursor =
     selection && selection.start === selection.end ? selection.start : -1;
-  for (const { char, start, end, style } of characters) {
+  for (const character of characters) {
+    const { char, start, end } = character;
     if (cursor === start) {
       rendered.push(<span key="custom-cursor" class="custom-cursor" />);
     }
@@ -99,7 +100,9 @@ export function renderPreviewText(
     rendered.push(
       <span
         key={`char${start}`}
-        style={style}
+        // Read from the object: Qwik takes the variables of a loop for
+        // constants, and wouldn't update these once they are on the page.
+        style={character.style}
         class={{
           'char-span': true,
           'inline!': newline,
@@ -107,8 +110,8 @@ export function renderPreviewText(
           ...getFormattingClasses(formatting, rgbStore.colorFormat?.class),
         }}
         data-text={text}
-        data-index={start}
-        data-end={end}
+        data-index={character.start}
+        data-end={character.end}
       >
         {newline ? (
           <>

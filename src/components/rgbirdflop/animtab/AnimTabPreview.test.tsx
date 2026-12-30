@@ -1,3 +1,4 @@
+import { component$, useSignal } from '@qwik.dev/core';
 import { createDOM } from '@qwik.dev/core/testing';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import {
@@ -87,4 +88,34 @@ it('matches the exported color groups across emoji and newlines', async () => {
   expect(styles[0]).toEqual(styles[1]);
   expect(styles[2]).toEqual(styles[3]);
   expect(styles[1]).not.toEqual(styles[2]);
+});
+
+const NextFrame = component$(() => {
+  const next = useSignal(false);
+  return (
+    <button onClick$={() => (next.value = true)}>
+      <AnimTabPreview
+        rgbStore={{ ...rgbDefaults, text: next.value ? '🐦B' : 'AB' }}
+        animtabStore={animTABDefaults}
+        currentFrameIndex={next.value ? 1 : 0}
+        framesList={[
+          ['FF0000', '00FF00'],
+          ['0000FF', 'FFFF00'],
+        ]}
+      />
+    </button>
+  );
+});
+
+it('updates the characters already on the page', async () => {
+  const { render, screen, userEvent } = await createDOM();
+  const result = await render(<NextFrame />);
+  cleanup = () => result.cleanup();
+  const first = () => {
+    const char = screen.querySelector('.char-span');
+    return ['style', 'data-end'].map((name) => char?.getAttribute(name));
+  };
+  expect(first()).toEqual([expect.stringContaining('#FF0000'), '1']);
+  await userEvent('button', 'click');
+  expect(first()).toEqual([expect.stringContaining('#0000FF'), '2']);
 });
