@@ -13,7 +13,12 @@ import {
   segmentText,
   isFormattingEqual,
 } from './RGBUtils.js';
-import { animTABDefaults, rgbDefaults, Formatting } from './Defaults.js';
+import {
+  ANIMATION_STYLES,
+  animTABDefaults,
+  rgbDefaults,
+  Formatting,
+} from './Defaults.js';
 
 type SolidFrame = {
   type: 'solid';
@@ -38,20 +43,15 @@ export function generateAnimTABFrames(
   const colors = rgbOptions.colors.map(getRGBColorStop);
   const text = rgbOptions.text ?? 'Birdflop';
 
-  let loopAmount;
   const length = (text.length * animtabStore.length) / rgbOptions.colorLength;
   const animType = Number(animtabStore.type);
-  switch (animType) {
-    case 3:
-      loopAmount = length;
-      break;
-    default:
-      loopAmount = length * 2 - 2;
-      break;
-  }
-
-  const frameCount = loopAmount > 0 ? Math.ceil(loopAmount) : 0;
-  if (frameCount === 0) return { OutputArray: [], frames: [] };
+  const bouncing = animType === ANIMATION_STYLES.BOUNCING;
+  const frameCount = Math.max(1, Math.ceil(bouncing ? length : length * 2 - 2));
+  // Both the preview and the export must fit in JavaScript arrays, including
+  // the return trip of a bouncing animation.
+  const outputCount = bouncing && frameCount > 1 ? frameCount * 2 : frameCount;
+  if (!Number.isFinite(length) || length <= 0 || outputCount > 0xffffffff)
+    return { OutputArray: [], frames: [] };
 
   const gradient = new ColorAnimatedGradient(
     colors,
@@ -62,7 +62,7 @@ export function generateAnimTABFrames(
   const colorFrames: (string | null)[][] = [];
   const textFrames: TextFrame[] = [];
 
-  if (animtabStore.type === 4) {
+  if (animType === ANIMATION_STYLES.FULL_TEXT_CYCLE) {
     for (let n = 0; n < frameCount; n++) {
       let hex = rgbToHex(gradient.next());
       if (rgbOptions.lowercase) hex = hex.toLowerCase();
@@ -103,10 +103,10 @@ export function generateAnimTABFrames(
   let processedOutputArray = OutputArray;
   let processedFrames = colorFrames;
 
-  if (animType === 1) {
+  if (animType === ANIMATION_STYLES.LEFT_TO_RIGHT) {
     processedOutputArray = [...OutputArray].reverse();
     processedFrames = [...colorFrames].reverse();
-  } else if (animType === 3) {
+  } else if (bouncing && frameCount > 1) {
     const OutputArray2 = OutputArray.slice();
     processedOutputArray = [...OutputArray].reverse().concat(OutputArray2);
     const colorFrames2 = colorFrames.slice();
