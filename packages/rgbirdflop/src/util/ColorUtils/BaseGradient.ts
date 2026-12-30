@@ -170,6 +170,42 @@ export class BaseGradient {
     }
   }
 
+  private getAdjustedStep(step: number): number {
+    return Math.round(
+      Math.abs(
+        ((2 * Math.asin(Math.sin(step * (Math.PI / (2 * this.steps))))) /
+          Math.PI) *
+          this.steps
+      )
+    );
+  }
+
+  /**
+   * Gets the color at a specific step in the gradient sequence without advancing internal state.
+   * Values are in 0-255 range
+   */
+  colorAtStep(step: number): number[] {
+    if (this.steps < 1) {
+      // Single color, just return it
+      return this.colors[0]?.rgb;
+    }
+
+    const adjustedStep = this.getAdjustedStep(step);
+
+    if (this.gradients.length < 2) {
+      return this.gradients[0]?.colorAt(adjustedStep);
+    }
+
+    const gradient = this.gradients.find(
+      (g) => g.lowerRange <= adjustedStep && g.upperRange >= adjustedStep
+    );
+    if (!gradient) {
+      return this.colors[0]?.rgb;
+    }
+
+    return gradient.colorAt(adjustedStep);
+  }
+
   /**
    * Gets the next color in the gradient sequence as an RGB array [r, g, b]
    * Values are in 0-255 range
@@ -181,13 +217,7 @@ export class BaseGradient {
     }
 
     // Apply easing function for smooth transitions
-    const adjustedStep = Math.round(
-      Math.abs(
-        ((2 * Math.asin(Math.sin(this.step * (Math.PI / (2 * this.steps))))) /
-          Math.PI) *
-          this.steps
-      )
-    );
+    const adjustedStep = this.getAdjustedStep(this.step);
 
     let color: number[];
     if (this.gradients.length < 2) {

@@ -3,12 +3,12 @@ import {
   interpolateLchab,
   lchabToRgb,
   type LCHab,
-} from '../Colors';
+} from '../Colors/index.js';
 import {
   BaseGradient,
   BaseTwoStopGradient,
   RGBColorStop,
-} from './BaseGradient';
+} from './BaseGradient.js';
 
 /**
  * CIELAB/LCh(ab)-based gradient classes using perceptually uniform color interpolation.

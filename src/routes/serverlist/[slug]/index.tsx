@@ -229,38 +229,6 @@ export default component$(() => {
 
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
 
-          <div class="flex flex-wrap gap-2">
-            {s.website && (
-              <a
-                href={s.website}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                class="serverlist-link-btn"
-              >
-                <Globe size={18} />
-                Website
-              </a>
-            )}
-            {s.discord && (
-              <a
-                href={s.discord}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                class="serverlist-link-btn"
-              >
-                <SiDiscord class="fill-current" size={18} />
-                Discord
-              </a>
-            )}
-            <Link
-              href={`/resources/rgb?s=${s.slug}`}
-              class="serverlist-link-btn"
-            >
-              <Palette size={18} />
-              RGB Gradient
-            </Link>
-          </div>
-
           {canManage && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
@@ -315,6 +283,37 @@ export default component$(() => {
                 <User size={16} />
               </StatRow>
             )}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {s.website && (
+              <a
+                href={s.website}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="serverlist-link-btn"
+              >
+                <Globe size={18} />
+                Website
+              </a>
+            )}
+            {s.discord && (
+              <a
+                href={s.discord}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="serverlist-link-btn"
+              >
+                <SiDiscord class="fill-current" size={18} />
+                Discord
+              </a>
+            )}
+            <Link
+              href={`/resources/rgb?s=${s.slug}`}
+              class="serverlist-link-btn"
+            >
+              <Palette size={18} />
+              RGB Gradient
+            </Link>
           </div>
           {!s.ownerId && <ClaimPanel serverId={s.id} />}
           {data.plugins.length > 0 && (

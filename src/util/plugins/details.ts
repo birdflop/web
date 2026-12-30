@@ -13,12 +13,41 @@ export type PluginDetails = Pick<
 type FetchedDetails = Omit<PluginDetails, 'id' | 'type'>;
 
 const DETAILS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+export const DETAILS_CACHE_MAX_ENTRIES = 512;
+
 const detailsCache = new Map<
   string,
   { timestamp: number; details: FetchedDetails }
 >();
 
 const cacheKey = (type: string, id: string | number) => `${type}:${id}`;
+
+function cacheGet(key: string, now: number): FetchedDetails | undefined {
+  const hit = detailsCache.get(key);
+  if (!hit) return undefined;
+  detailsCache.delete(key);
+  if (now - hit.timestamp >= DETAILS_CACHE_TTL_MS) return undefined;
+  detailsCache.set(key, hit);
+  return hit.details;
+}
+
+function cacheSet(key: string, details: FetchedDetails, now: number): void {
+  detailsCache.delete(key);
+  detailsCache.set(key, { timestamp: now, details });
+  while (detailsCache.size > DETAILS_CACHE_MAX_ENTRIES) {
+    const oldest = detailsCache.keys().next().value;
+    if (oldest === undefined) break;
+    detailsCache.delete(oldest);
+  }
+}
+
+export function clearPluginDetailsCache(): void {
+  detailsCache.clear();
+}
+
+export function pluginDetailsCacheSize(): number {
+  return detailsCache.size;
+}
 
 // These end up as href/src on the public listing page, so anything that
 // isn't plain http(s) (e.g. a stored javascript: URL) is dropped.
@@ -98,32 +127,42 @@ export async function getPluginDetails(
   const list = Object.values(plugins ?? {});
   const now = Date.now();
 
-  const missing = {
-    modrinth: [] as string[],
-    spigot: [] as (string | number)[],
-  };
+  const missingModrinth = new Set<string>();
+  const missingSpigot = new Set<string | number>();
+  const resolved = new Map<string, FetchedDetails>();
+
   for (const plugin of list) {
     if (plugin.type !== 'modrinth' && plugin.type !== 'spigot') continue;
-    const cached = detailsCache.get(cacheKey(plugin.type, plugin.id));
-    if (cached && now - cached.timestamp < DETAILS_CACHE_TTL_MS) continue;
-    if (plugin.type === 'modrinth') missing.modrinth.push(String(plugin.id));
-    else missing.spigot.push(plugin.id);
+    const key = cacheKey(plugin.type, plugin.id);
+    const cached = cacheGet(key, now);
+    if (cached !== undefined) {
+      resolved.set(key, cached);
+      continue;
+    }
+    if (plugin.type === 'modrinth') missingModrinth.add(String(plugin.id));
+    else missingSpigot.add(plugin.id);
   }
 
   const [modrinth, spigot] = await Promise.all([
-    fetchModrinth(missing.modrinth).catch(
+    fetchModrinth([...missingModrinth]).catch(
       () => new Map<string, FetchedDetails>()
     ),
-    fetchSpigot(missing.spigot),
+    fetchSpigot([...missingSpigot]),
   ]);
-  for (const [id, details] of modrinth)
-    detailsCache.set(cacheKey('modrinth', id), { timestamp: now, details });
-  for (const [id, details] of spigot)
-    detailsCache.set(cacheKey('spigot', id), { timestamp: now, details });
+  for (const [id, details] of modrinth) {
+    const key = cacheKey('modrinth', id);
+    cacheSet(key, details, now);
+    resolved.set(key, details);
+  }
+  for (const [id, details] of spigot) {
+    const key = cacheKey('spigot', id);
+    cacheSet(key, details, now);
+    resolved.set(key, details);
+  }
 
   return list.map((plugin) => {
     const fetched = plugin.type
-      ? detailsCache.get(cacheKey(plugin.type, plugin.id))?.details
+      ? resolved.get(cacheKey(plugin.type, plugin.id))
       : undefined;
     const stored = pickDetails(plugin);
     return {
