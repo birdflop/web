@@ -26,6 +26,7 @@ import { rgbDefaults } from '@birdflop/rgbirdflop';
 import { getCookies } from '~/util/dataUtils';
 
 import {
+  containsInsensitive,
   getDB,
   PresetPartial,
   presets,
@@ -34,7 +35,7 @@ import {
   savedPresets,
   users,
 } from '~/util/db';
-import { and, count, desc, eq, like, inArray, or } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, or } from 'drizzle-orm';
 import { presetWithAuthor } from '~/util/rgb/presets/authors';
 import MyPrivatePresets from '~/components/rgbirdflop/presets/MyPrivatePresets';
 import { checkAdmin, useIsAdmin } from '~/routes/layout';
@@ -76,7 +77,7 @@ export const usePresets = routeLoader$(async (event) => {
             eq(presets.pending, false),
             userId ? eq(presets.userId, userId) : undefined
           ),
-      searchTerm ? like(presets.name, `%${searchTerm}%`) : undefined,
+      searchTerm ? containsInsensitive(presets.name, searchTerm) : undefined,
       showSaved
         ? inArray(
             presets.id,

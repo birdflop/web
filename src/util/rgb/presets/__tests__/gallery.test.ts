@@ -54,6 +54,9 @@ beforeAll(() => {
 
   // Mirror D1's asynchronous rows while using the actual migrations and queries.
   const database = proxy((sql, params: unknown[], method) => {
+    // D1's limit; the local database allows more.
+    if (/ like /i.test(sql) && params.some((p) => String(p).length > 50))
+      return Promise.reject(new Error('LIKE or GLOB pattern too complex'));
     const statement = sqlite.prepare(sql).raw();
     const rows =
       method === 'get' ? statement.get(...params) : statement.all(...params);
@@ -140,4 +143,10 @@ it('clamps out-of-range pages and breaks ties by preset ID', async () => {
     count: 0,
     ids: [],
   });
+});
+
+it('searches names in any case, for text of any length', async () => {
+  expect(await gallery('search=b')).toMatchObject({ count: 1, ids: [2] });
+  expect(await gallery('search=%25')).toMatchObject({ count: 0 });
+  expect(await gallery('search=' + 'b'.repeat(60))).toMatchObject({ count: 0 });
 });

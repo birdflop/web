@@ -6,8 +6,8 @@
 // ./status) — a list request never pings a server.
 
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
+  containsInsensitive,
   type AppDatabase,
   serverManagers,
   servers,
@@ -170,11 +170,6 @@ export async function getServerVoteCounts(
     monthlyVotes: Number(row?.monthlyVotes ?? 0),
     totalVotes: Number(row?.totalVotes ?? 0),
   };
-}
-
-// Not LIKE: D1 refuses patterns over 50 bytes, which a pasted address can be.
-function containsInsensitive(column: SQLiteColumn, value: string): SQL {
-  return sql`instr(lower(${column}), lower(${value})) > 0`;
 }
 
 // Stored status counts as online only while it is fresh (mirrors
