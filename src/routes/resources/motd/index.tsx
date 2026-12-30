@@ -416,16 +416,20 @@ export default component$(() => {
               {t('motd.favicon@@Server icon (favicon)')}
             </span>
             <div class="flex items-center gap-3">
-              <div class="lum-btn lum-bg-blue/40 hover:lum-bg-blue cursor-pointer">
+              <label class="lum-btn lum-bg-blue/40 hover:lum-bg-blue focus-within:outline-lum-accent cursor-pointer focus-within:outline-2">
                 <ImageUp size={20} />
                 {t('motd.favicon.upload@@Upload image')}
                 <input
                   type="file"
                   accept="image/*"
-                  class="hidden"
-                  onChange$={(e, el) => handleIcon(el.files?.[0])}
+                  class="sr-only"
+                  onChange$={async (e, el) => {
+                    await handleIcon(el.files?.[0]);
+                    // So picking the same file again still counts as a change.
+                    el.value = '';
+                  }}
                 />
-              </div>
+              </label>
               {store.icon && (
                 <>
                   <a
