@@ -1,39 +1,35 @@
-import { combinedDefaults } from '@birdflop/rgbirdflop';
+import { combinedDefaults, disperseColors } from '@birdflop/rgbirdflop';
 import { migrateBetweenVersions, migratePresetsFromCookies } from './migrate';
 
 export type rgbPreset = Partial<typeof combinedDefaults>;
 
 export function loadPreset(p: string): rgbPreset {
   const preset = JSON.parse(p) as Record<string, unknown>;
-  let newPreset: rgbPreset = {};
+  if (!preset || typeof preset !== 'object' || Array.isArray(preset))
+    throw new Error('Expected a preset object.');
 
-  const colors = preset.colors as string[] | unknown[] | undefined;
-  // Migrate colors from strings to objects
-  if (colors && colors.length && typeof colors[0] == 'string') {
-    preset.colors = (colors as string[]).map((color: string, i: number) => ({
-      hex: color,
-      pos: (100 / (colors.length - 1)) * i,
-    }));
+  // Both older presets and unversioned imports can contain plain hex strings.
+  for (const key of ['colors', 'shadowcolors', 'shadowColors']) {
+    const colors = preset[key];
+    if (
+      Array.isArray(colors) &&
+      colors.every((c: unknown) => typeof c === 'string')
+    ) {
+      preset[key] = disperseColors(
+        colors.map((hex: string) => ({ hex, pos: 0 }))
+      );
+    }
   }
 
-  // if version is current, return the preset
-  if (preset.version === combinedDefaults.version || !preset.version)
+  if (preset.version == null || preset.version == combinedDefaults.version)
     return preset;
 
-  // if version is not current, migrate the preset
-  const migratedPreset = migrateBetweenVersions(preset);
-  if (migratedPreset) newPreset = migratedPreset;
+  const newPreset = migrateBetweenVersions(preset);
+  // The admin migration writes this result back to storage. Never replace an
+  // unrecognized preset with an empty one.
+  if (!newPreset) throw new Error('Unsupported preset version.');
 
-  newPreset.version = combinedDefaults.version;
-
-  // remove any properties that are the same as the defaults
-  (Object.keys(newPreset) as Array<keyof typeof newPreset>).forEach((key) => {
-    if (newPreset[key] === combinedDefaults[key] && key !== 'version') {
-      delete newPreset[key];
-    }
-  });
-
-  return newPreset;
+  return stripPresetDefaults(newPreset);
 }
 
 /**
