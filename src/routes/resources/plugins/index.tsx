@@ -57,8 +57,9 @@ import type {
 } from '~/util/plugins/types';
 import { routeLoader$ } from '@qwik.dev/router';
 import { getDB, servers } from '~/util/db';
-import { Session } from '@auth/qwik';
-import { eq } from 'drizzle-orm';
+import { asc } from 'drizzle-orm';
+import { sessionUserId } from '~/util/serverlist/access';
+import { managedBy } from '~/util/serverlist/queries';
 import { getStoredStatus } from '~/util/serverlist/status';
 
 const debug = false;
@@ -66,6 +67,11 @@ const debug = false;
 // plugins currently being fetched (or that failed to fetch) by the page's
 // fetch task, keyed by server name + plugin; only used in the browser
 const pendingPluginFetches = new Set<string>();
+
+// What each server list server looked like when it was last loaded or saved, by
+// id; only used in the browser. Its other managers may be changing it too, so
+// a server is only saved when it was changed here.
+const savedServers = new Map<number, string>();
 
 type ResolvedPluginType = {
   type: PluginSource;
@@ -111,6 +117,14 @@ function mapPluginsForExport(plugins: { [id: string]: PluginType }): {
   return mapped;
 }
 
+/** The part of a server list server that this page may change. */
+function serverListData(server: ServerType) {
+  return {
+    plugins: mapPluginsForExport(server.plugins),
+    software: server.software,
+  };
+}
+
 const pluginSourcesDescriptions = {
   modrinth: `Newer plugin platform that's gaining popularity. Many plugins are primarily releasing on Modrinth now, so check here first when adding a plugin.`,
   spigot: `Most popular plugin platform. Many plugins are moving to Modrinth, use this if the plugin isn't on Modrinth yet.`,
@@ -138,9 +152,9 @@ const pluginSourcesIcons = {
   misc: Ellipsis,
 };
 
-export const useUserServers = routeLoader$(async ({ sharedMap }) => {
-  const session = sharedMap.get('session') as Session | undefined;
-  if (!session?.user?.id) return { serverListServers: {}, errors: [] };
+export const useUserServers = routeLoader$(async (event) => {
+  const userId = sessionUserId(event);
+  if (!userId) return { serverListServers: {}, errors: [] };
   const db = getDB();
 
   const userServers = await db
@@ -152,28 +166,29 @@ export const useUserServers = routeLoader$(async ({ sharedMap }) => {
       software: servers.software,
     })
     .from(servers)
-    .where(eq(servers.ownerId, session.user.id))
+    .where(managedBy(db, userId))
+    .orderBy(asc(servers.id))
     .all();
 
-  // Tab icons come from the cron-refreshed status table: pinging every owned
+  // Tab icons come from the cron-refreshed status table: pinging every
   // server live here would add up to the ping timeout to each page load.
   const statuses = await getStoredStatus(
     db,
     userServers.map((server) => server.id)
   );
-  const serversWithIcons = userServers.map((server) => ({
-    ...server,
-    icon: statuses[server.id]?.icon ?? null,
-  }));
 
   return {
-    serverListServers: serversWithIcons.reduce((acc: ServersType, server) => {
-      acc[server.name] = {
+    serverListServers: userServers.reduce((acc: ServersType, server) => {
+      // Tabs are keyed by name, and two servers can share one.
+      const name = acc[server.name]
+        ? `${server.name} (${server.slug})`
+        : server.name;
+      acc[name] = {
         software: server.software,
         plugins: server.plugins ?? {},
         id: server.id,
         slug: server.slug,
-        icon: server.icon ?? undefined,
+        icon: statuses[server.id]?.icon ?? undefined,
       };
       return acc;
     }, {}),
@@ -228,6 +243,12 @@ export default component$(() => {
 
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(() => {
+    // nothing has been changed yet at this point
+    for (const server of Object.values(pluginsStore.servers)) {
+      if (server.id)
+        savedServers.set(server.id, JSON.stringify(serverListData(server)));
+    }
+
     // logged-in users may still have data saved from before they logged in,
     // which gets merged into the store and then moved over to the database below
     const pluginsData = localStorage.getItem('plugins');
@@ -370,12 +391,15 @@ export default component$(() => {
 
           // persist id-linked servers to their own serverlist row
           await Promise.all(
-            Object.values(serversWithId).map((server) =>
-              updateServerListData(server.id!, {
-                plugins: server.plugins,
-                software: server.software,
-              })
-            )
+            Object.values(serversWithId).map(async (server) => {
+              const id = server.id!;
+              const data = serverListData(server);
+              const json = JSON.stringify(data);
+              if (savedServers.get(id) === json) return;
+              const result = await updateServerListData(id, data);
+              if (!result.success) throw new Error(result.error);
+              savedServers.set(id, json);
+            })
           );
           return;
         }

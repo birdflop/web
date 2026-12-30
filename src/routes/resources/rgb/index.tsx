@@ -25,6 +25,7 @@ import AllGradientsPreview from '~/components/rgbirdflop/AllGradientsPreview';
 import { eq, or } from 'drizzle-orm';
 import { getDB, servers } from '~/util/db';
 import { loadPreset, type rgbPreset } from '~/util/rgb/presets';
+import { findMovedSlug } from '~/util/serverlist/slugs';
 import { slugify } from '~/util/serverlist/validation';
 import { getRegion } from '~/util/region';
 import { pickServerByMonthlyVotes } from '~/util/serverlist/queries';
@@ -69,13 +70,18 @@ export const useRGBCookies = routeLoader$(async ({ cookie, url }) => {
         // links are generated as `?s=${slug}`; also accept a server name by
         // slugifying it, but only ever match slugs exactly
         const slugCandidate = slugify(cleanParam);
-        const serverRow = await db
-          .select({ name: servers.name, rgbPreset: servers.rgbPreset })
-          .from(servers)
-          .where(
-            or(eq(servers.slug, cleanParam), eq(servers.slug, slugCandidate))
-          )
-          .get();
+        const findBySlug = (...slugs: string[]) =>
+          db
+            .select({ name: servers.name, rgbPreset: servers.rgbPreset })
+            .from(servers)
+            .where(or(...slugs.map((slug) => eq(servers.slug, slug))))
+            .get();
+        let serverRow = await findBySlug(cleanParam, slugCandidate);
+        if (!serverRow) {
+          // the server may have been renamed since the link was shared
+          const slug = await findMovedSlug(db, slugCandidate);
+          if (slug) serverRow = await findBySlug(slug);
+        }
 
         if (serverRow) {
           let serverPreset: rgbPreset | null = null;

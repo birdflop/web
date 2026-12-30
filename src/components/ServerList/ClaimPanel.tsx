@@ -7,9 +7,6 @@ import { useSession, useSignIn } from '~/routes/plugin@auth';
 import { Notification, NotificationContext } from '~/util/Notification';
 import { claimServer, getClaimProof } from '~/util/serverlist/actions';
 
-const codeClass =
-  'lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 cursor-pointer p-1.5 px-2 text-left font-mono text-xs break-all';
-
 export default component$<{ serverId: number }>(({ serverId }) => {
   const session = useSession();
   const signIn = useSignIn();
@@ -92,7 +89,7 @@ export default component$<{ serverId: number }>(({ serverId }) => {
                   compact
                   title="Copy record name"
                   value={proof.value.dnsName}
-                  class={codeClass}
+                  class="serverlist-code"
                 />
               </>
             )}
@@ -100,7 +97,7 @@ export default component$<{ serverId: number }>(({ serverId }) => {
               compact
               title="Copy code"
               value={proof.value.code}
-              class={codeClass}
+              class="serverlist-code"
             />
             <p class="text-lum-text-secondary">
               {proof.value.dnsName

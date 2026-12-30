@@ -10,6 +10,7 @@ import { Dropdown, Label, SelectMenu, Toggle } from '@luminescent/ui-qwik';
 import Search from 'lucide-icons-qwik/icons/Search';
 import Gamepad2 from 'lucide-icons-qwik/icons/Gamepad2';
 import Plus from 'lucide-icons-qwik/icons/Plus';
+import Server from 'lucide-icons-qwik/icons/Server';
 import Tag from 'lucide-icons-qwik/icons/Tag';
 import Activity from 'lucide-icons-qwik/icons/Activity';
 import Frown from 'lucide-icons-qwik/icons/Frown';
@@ -19,9 +20,9 @@ import CheckCircle from 'lucide-icons-qwik/icons/CheckCircle';
 import { generateHead } from '~/root';
 import { getDB } from '~/util/db';
 import {
+  parseServerListParams,
   queryServers,
   serverTagCounts,
-  type ServerListParams,
   type ServerListResult,
 } from '~/util/serverlist/queries';
 import { TAG_INFO } from '~/util/serverlist/tagInfo';
@@ -31,13 +32,6 @@ import {
   SERVER_LANGUAGES,
   SERVER_REGIONS,
   SERVER_TAGS,
-  isServerAccess,
-  isServerLanguage,
-  isServerRegion,
-  isServerSort,
-  isServerTag,
-  type ServerSort,
-  type ServerTag,
 } from '~/util/serverlist/constants';
 import { useSession } from '~/routes/plugin@auth';
 import ListInfo from '~/components/ServerList/ListInfo';
@@ -55,45 +49,7 @@ import {
 } from '~/util/seo';
 
 export const useServers = routeLoader$(async ({ url }) => {
-  const sp = url.searchParams;
-  const pageParam = parseInt(sp.get('page') || '1', 10);
-  const page = Number.isFinite(pageParam) ? Math.max(1, pageParam) : 1;
-  const perPageParam = parseInt(sp.get('perPage') || '20', 10);
-  const perPage = Number.isFinite(perPageParam)
-    ? Math.max(1, Math.min(100, perPageParam))
-    : 20;
-  const editionParam = sp.get('edition');
-  const edition =
-    editionParam === 'java'
-      ? 'java'
-      : editionParam === 'bedrock'
-        ? 'bedrock'
-        : 'all';
-  const sortParam = sp.get('sort');
-  const sort: ServerSort =
-    sortParam && isServerSort(sortParam) ? sortParam : 'votes';
-  const tagParam = sp.get('tag');
-  const tag: ServerTag | null =
-    tagParam && isServerTag(tagParam) ? tagParam : null;
-
-  const region = sp.get('region');
-  const language = sp.get('language');
-  const access = sp.get('access');
-
-  const params: ServerListParams = {
-    page,
-    perPage,
-    search: sp.get('search') || '',
-    edition,
-    tag,
-    sort,
-    onlineOnly: sp.get('online') === 'true',
-    version: (sp.get('version') || '').trim().slice(0, LIMITS.version),
-    region: isServerRegion(region) ? region : null,
-    language: isServerLanguage(language) ? language : null,
-    access: isServerAccess(access) ? access : null,
-    verifiedOnly: sp.get('verified') === 'true',
-  };
+  const params = parseServerListParams(url.searchParams);
 
   // The page still works without these, so a failure only leaves them out.
   const optional = <T,>(query: Promise<T>) =>
@@ -182,8 +138,8 @@ export default component$(() => {
 
   return (
     <section class="page-container">
-      <h1 class="page-title">
-        <span class="flex flex-1 items-center gap-3">
+      <h1 class="page-title flex-wrap">
+        <span class="flex grow items-center gap-3">
           <Gamepad2 size={32} />
           {serverListHeading({
             tag: data.tag,
@@ -192,13 +148,22 @@ export default component$(() => {
           })}
         </span>
         {session.value?.user ? (
-          <Link
-            href="/serverlist/submit"
-            class="lum-btn lum-bg-blue hover:lum-bg-blue/80 font-normal"
-          >
-            <Plus size={20} />
-            Add your server
-          </Link>
+          <>
+            <Link
+              href="/profile/servers"
+              class="lum-btn lum-bg-transparent font-normal"
+            >
+              <Server size={20} />
+              My servers
+            </Link>
+            <Link
+              href="/serverlist/submit"
+              class="lum-btn lum-bg-blue hover:lum-bg-blue/80 font-normal"
+            >
+              <Plus size={20} />
+              Add your server
+            </Link>
+          </>
         ) : (
           <Link href="/serverlist/submit" class="lum-btn font-normal">
             <Plus size={20} />

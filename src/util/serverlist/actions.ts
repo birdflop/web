@@ -4,13 +4,17 @@ import { server$ } from '@qwik.dev/router';
 import { and, desc, eq, gte, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   getDB,
+  serverInvites,
+  serverManagers,
   servers,
   serverVotes,
   serverReports,
   serverspulseLinks,
 } from '~/util/db';
-import { isAdmin } from '~/routes/layout';
+import { checkAdmin } from '~/routes/layout';
 import {
+  changedFields,
+  toFormInput,
   validateServerInput,
   isValidHost,
   isValidMcUsername,
@@ -21,9 +25,13 @@ import {
   type ServerFormInput,
 } from './validation';
 import { verifyTurnstile } from './turnstile';
+import { fail, getServerAccess } from './access';
 import { detectBirdflopHosted } from './birdflop';
 import { claimCode, claimDnsName, hasClaimProof } from './claim';
-import { sendVotifierV2, type VotifierFailure } from './votifier';
+import { nextRetryAt, recordDelivery, sendVote } from './delivery';
+import { atListingLimit, LISTING_LIMIT_ERROR, noVotifier } from './managers';
+import { moveSlugQueries, uniqueSlug } from './slugs';
+import { deleteUpload } from './uploads';
 import {
   claimServersPulseLink,
   isValidServersPulseLinkCode,
@@ -31,14 +39,12 @@ import {
 } from './serverspulse';
 import {
   CLAIM_COOLDOWN_MS,
-  DEFAULT_VOTIFIER_PORT,
-  LIMITS,
   REPORT_COOLDOWN_MS,
-  RESERVED_SLUGS,
   SERVERSPULSE_ACTION_COOLDOWN_MS,
   SERVERSPULSE_CONSUMER_NAME,
   TEST_VOTE_COOLDOWN_MS,
   VOTE_COOLDOWN_MS,
+  VOTIFIER_ERRORS,
 } from './constants';
 import { Session } from '@auth/qwik';
 
@@ -48,47 +54,6 @@ function getClientIp(headers: Headers): string | null {
     headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
     null
   );
-}
-
-async function uniqueSlug(
-  db: ReturnType<typeof getDB>,
-  base: string,
-  excludeId?: number
-): Promise<string> {
-  const root = base || 'server';
-  let candidate = root;
-  let suffix = 1;
-  // Try the base, then base-2, base-3, ... until free. Slugs that shadow a
-  // static /serverlist/ route are skipped straight to a suffixed variant.
-  if (RESERVED_SLUGS.includes(candidate)) {
-    suffix += 1;
-    candidate = `${root}-${suffix}`;
-  }
-
-  while (true) {
-    const existing = await db
-      .select({ id: servers.id })
-      .from(servers)
-      .where(eq(servers.slug, candidate))
-      .get();
-    if (!existing || existing.id === excludeId) return candidate;
-    suffix += 1;
-    candidate = `${root}-${suffix}`;
-  }
-}
-
-const LISTING_LIMIT_ERROR = `You can list at most ${LIMITS.maxServersPerOwner} servers per account.`;
-
-async function atListingLimit(
-  db: ReturnType<typeof getDB>,
-  userId: string
-): Promise<boolean> {
-  const owned = await db
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(servers)
-    .where(eq(servers.ownerId, userId))
-    .get();
-  return Number(owned?.count ?? 0) >= LIMITS.maxServersPerOwner;
 }
 
 export const createServer = server$(async function (input: ServerFormInput) {
@@ -142,32 +107,24 @@ export const createServer = server$(async function (input: ServerFormInput) {
   }
 });
 
+/**
+ * Save what changed on a listing. Fields left out keep their value, so two
+ * people editing at once don't undo each other's work, and a manager's form
+ * never has to carry the Votifier token they aren't shown.
+ */
 export const updateServer = server$(async function (
   id: number,
-  input: ServerFormInput
+  changes: ServerFormInput
 ) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, errors: ['You must be logged in.'] };
+  const access = await getServerAccess(this, id);
+  if ('error' in access)
+    return { success: false as const, errors: [access.error] };
+  const { db, server: existing } = access;
 
-  const admin = await isAdmin();
-
-  // Ownership check.
-  const existing = await db
-    .select()
-    .from(servers)
-    .where(eq(servers.id, id))
-    .get();
-  if (!existing)
-    return { success: false as const, errors: ['Listing not found.'] };
-  if (!admin && existing.ownerId !== session.user.id)
-    return {
-      success: false as const,
-      errors: ['You do not own this listing.'],
-    };
-
-  const validation = validateServerInput(input);
+  const validation = validateServerInput(
+    { ...toFormInput(existing), ...changes },
+    existing.bannerUrl
+  );
   if (!validation.valid || !validation.data)
     return { success: false as const, errors: validation.errors };
 
@@ -183,20 +140,22 @@ export const updateServer = server$(async function (
   const birdflopHosted = await detectBirdflopHosted(db, this.env, data);
 
   try {
-    const updated = await db
+    const update = db
       .update(servers)
       .set({
-        ...data,
+        // Only the columns that change: the checks above take a moment, and
+        // someone else may have saved in the meantime.
+        ...changedFields(data, existing),
         slug,
         updatedAt: new Date(),
         ...(birdflopHosted === null
           ? {}
           : { birdflopHosted, birdflopCheckedAt: new Date() }),
       })
-      .where(eq(servers.id, id))
-      .returning()
-      .get();
-    return { success: true as const, slug: updated.slug, id: updated.id };
+      .where(eq(servers.id, id));
+    if (slug === existing.slug) await update;
+    else
+      await db.batch([update, ...moveSlugQueries(db, id, existing.slug, slug)]);
   } catch (err) {
     console.error('Error updating server:', err);
     return {
@@ -204,36 +163,23 @@ export const updateServer = server$(async function (
       errors: ['Failed to update the listing.'],
     };
   }
+  if (data.bannerUrl !== existing.bannerUrl)
+    await deleteUpload(this, existing.bannerUrl);
+  return { success: true as const, slug, id };
 });
 
 export const deleteServer = server$(async function (id: number) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'You must be logged in.' };
-
-  const admin = await isAdmin();
+  const access = await getServerAccess(this, id, 'owner');
+  if ('error' in access) return fail(access.error);
+  const { db, server } = access;
   try {
-    const deleted = await db
-      .delete(servers)
-      .where(
-        and(
-          eq(servers.id, id),
-          admin ? undefined : eq(servers.ownerId, session.user.id)
-        )
-      )
-      .returning({ id: servers.id });
-    // Nothing matched: the listing doesn't exist or isn't the caller's.
-    if (deleted.length === 0)
-      return {
-        success: false as const,
-        error: 'Listing not found or you do not own it.',
-      };
-    return { success: true as const };
+    await db.delete(servers).where(eq(servers.id, server.id));
   } catch (err) {
     console.error('Error deleting server:', err);
-    return { success: false as const, error: 'Failed to delete the listing.' };
+    return fail('Failed to delete the listing.');
   }
+  await deleteUpload(this, server.bannerUrl);
+  return { success: true as const };
 });
 
 // Per-isolate and best-effort: each claim check makes a DNS query and a ping.
@@ -301,27 +247,24 @@ export const claimServer = server$(async function (serverId: number) {
         "We couldn't find your code in the DNS record or the MOTD. New DNS records can take a few minutes.",
     };
 
-  // Still unowned, and still at the address that was just checked.
-  const claimed = await db
-    .update(servers)
-    .set({
-      ownerId: userId,
-      // A listing can also be unowned because its owner deleted their
-      // account; their vote credentials must not pass to the next owner.
-      votifierHost: null,
-      votifierPort: null,
-      votifierToken: null,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(servers.id, serverId),
-        isNull(servers.ownerId),
-        eq(servers.updatedAt, server.updatedAt)
+  // Whoever runs the server decides who else manages its listing, so anyone
+  // a previous owner let in goes first.
+  const [, , [claimed]] = await db.batch([
+    db.delete(serverManagers).where(eq(serverManagers.serverId, serverId)),
+    db.delete(serverInvites).where(eq(serverInvites.serverId, serverId)),
+    // Still unowned, and still at the address that was just checked.
+    db
+      .update(servers)
+      .set({ ownerId: userId, ...noVotifier, updatedAt: new Date() })
+      .where(
+        and(
+          eq(servers.id, serverId),
+          isNull(servers.ownerId),
+          eq(servers.updatedAt, server.updatedAt)
+        )
       )
-    )
-    .returning({ slug: servers.slug })
-    .get();
+      .returning({ slug: servers.slug }),
+  ]);
   if (!claimed)
     return {
       success: false as const,
@@ -334,7 +277,8 @@ export interface VoteResult {
   success: boolean;
   error?: string;
   delivered?: boolean;
-  deliveryError?: string;
+  /** The server didn't take the reward; it will be retried. */
+  queued?: boolean;
   monthlyVotes?: number;
   /** Unix ms timestamp when the cooldown expires (only set on cooldown errors). */
   nextVoteAt?: number;
@@ -385,11 +329,15 @@ export const voteForServer = server$(async function (
   const now = Date.now();
   const cutoff = now - VOTE_COOLDOWN_MS;
   const lowerName = cleanUsername.toLowerCase();
+  // Queued for a retry from the start: if this request is cut short, say by a
+  // closed tab, the cron still delivers the reward.
+  const attempts = target.votifierHost && target.votifierToken ? 1 : 0;
+  const retryAt = attempts ? nextRetryAt(attempts, now)!.getTime() : null;
   let voteId: number | undefined;
   try {
     const inserted = await db.get<{ id: number }>(sql`
-      INSERT INTO "serverVotes" ("serverId", "username", "ip", "votifierDelivered", "createdAt")
-      SELECT ${serverId}, ${cleanUsername}, ${ip}, 0, ${now}
+      INSERT INTO "serverVotes" ("serverId", "username", "ip", "votifierDelivered", "votifierAttempts", "votifierRetryAt", "createdAt")
+      SELECT ${serverId}, ${cleanUsername}, ${ip}, 0, ${attempts}, ${retryAt}, ${now}
       WHERE NOT EXISTS (
         SELECT 1 FROM "serverVotes"
         WHERE "serverId" = ${serverId}
@@ -431,41 +379,20 @@ export const voteForServer = server$(async function (
   }
 
   // Attempt Votifier delivery (best-effort; the vote counts either way).
-  let delivered = false;
-  let deliveryError: string | undefined;
-  if (target.votifierHost && target.votifierToken) {
-    const result = await sendVotifierV2(
-      {
-        host: target.votifierHost,
-        port: target.votifierPort ?? DEFAULT_VOTIFIER_PORT,
-        token: target.votifierToken,
-      },
-      {
-        username: cleanUsername,
-        serviceName: 'birdflop.com',
-        address: ip ?? '0.0.0.0',
-        timestamp: now,
-      }
-    );
-    delivered = result.delivered;
-    if (!delivered) {
-      // Voters are anonymous, so the raw error (which can echo the target's
-      // address or banner) stays in the logs.
+  const delivery = await sendVote(target, {
+    username: cleanUsername,
+    address: ip,
+    timestamp: now,
+  });
+  if (delivery) {
+    // Voters are anonymous, so the raw error (which can echo the target's
+    // address or banner) stays in the logs.
+    if (!delivery.delivered)
       console.error(
         `Votifier delivery failed for server ${serverId}:`,
-        result.error
+        delivery.error
       );
-      deliveryError = 'The vote could not be delivered to the server.';
-    } else {
-      try {
-        await db
-          .update(serverVotes)
-          .set({ votifierDelivered: true })
-          .where(eq(serverVotes.id, voteId));
-      } catch (err) {
-        console.error('Error marking vote as delivered:', err);
-      }
-    }
+    await recordDelivery(db, voteId, delivery);
   }
 
   const monthStart = Date.UTC(
@@ -486,8 +413,8 @@ export const voteForServer = server$(async function (
 
   return {
     success: true,
-    delivered,
-    deliveryError,
+    delivered: !!delivery && delivery.delivered,
+    queued: !!delivery && !delivery.delivered,
     monthlyVotes: Number(countRow?.count ?? 0),
   };
 });
@@ -575,22 +502,9 @@ export const updateServerListData = server$(async function (
   serverId: number,
   data: OwnerWritableServerData
 ) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'Unauthorized' };
-
-  const admin = await isAdmin.call(this);
-
-  const existing = await db
-    .select({ ownerId: servers.ownerId })
-    .from(servers)
-    .where(eq(servers.id, serverId))
-    .get();
-
-  if (!existing) return { success: false as const, error: 'Server not found' };
-  if (!admin && existing.ownerId !== session.user.id)
-    return { success: false as const, error: 'Unauthorized' };
+  const access = await getServerAccess(this, serverId);
+  if ('error' in access) return fail(access.error);
+  const { db } = access;
 
   // Types don't survive the network boundary, so re-pick and validate at
   // runtime (stored plugins are rendered as links on the public page).
@@ -623,41 +537,42 @@ export const setServerVerified = server$(async function (
   serverId: number,
   verified: boolean
 ) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'Unauthorized' };
-
-  const admin = await isAdmin.call(this);
-  if (!admin) return { success: false as const, error: 'Unauthorized' };
-
-  await db
+  if (!checkAdmin(this)) return fail('Unauthorized');
+  await getDB()
     .update(servers)
     .set({ verified, updatedAt: new Date() })
     .where(eq(servers.id, serverId));
-
   return { success: true as const };
 });
 
-// Owner-facing messages per failure category; the raw Votifier error can
-// carry text from the remote end, so it is only logged.
-const TEST_VOTE_ERRORS: Record<VotifierFailure, string> = {
-  connect:
-    'Could not connect to the Votifier host and port. Check that NuVotifier is running and reachable.',
-  timeout: 'The Votifier server did not respond in time.',
-  protocol:
-    'That host and port did not answer as a NuVotifier (v2) server. Check the port.',
-  rejected:
-    'The Votifier server rejected the test vote. Check that the token is correct.',
-  internal: 'The test vote could not be sent. Please try again.',
-};
+/**
+ * Sponsor a listing for a number of days from now, or without an end date for
+ * null. 0 ends it.
+ */
+export const setServerSponsored = server$(async function (
+  serverId: number,
+  days: number | null
+) {
+  if (!checkAdmin(this)) return fail('Unauthorized');
+  if (days !== null && (!Number.isInteger(days) || days < 0 || days > 366))
+    return fail('Choose up to a year.');
+  const featuredUntil = days
+    ? new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+    : null;
+  await getDB()
+    .update(servers)
+    .set({ featured: days !== 0, featuredUntil, updatedAt: new Date() })
+    .where(eq(servers.id, serverId));
+  return { success: true as const, featuredUntil };
+});
 
 // Per-isolate cooldown; best-effort (Workers isolates don't share memory),
 // enough to keep a client from hammering arbitrary host:port pairs.
 const lastTestVote = new Map<string, number>();
 
 /**
- * Send a test Votifier v2 vote using the provided configuration or saved server details.
+ * Send a test Votifier v2 vote to the given settings. The saved token stands in
+ * for a missing one, since managers can test it but aren't shown it.
  */
 export const testVote = server$(async function (data: {
   serverId?: number;
@@ -667,92 +582,55 @@ export const testVote = server$(async function (data: {
   javaHost?: string;
 }) {
   const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'You must be logged in.' };
+  if (!session?.user?.id) return fail('You must be logged in.');
 
-  let ownerId: string | null | undefined;
-  let dbJavaHost: string | null | undefined;
-
-  if (data?.serverId) {
-    const row = await db
-      .select({
-        ownerId: servers.ownerId,
-        javaHost: servers.javaHost,
-      })
-      .from(servers)
-      .where(eq(servers.id, data.serverId))
-      .get();
-
-    // A serverId that doesn't resolve must not fall through to an
-    // unchecked test against an arbitrary host.
-    if (!row) return { success: false as const, error: 'Server not found.' };
-    ownerId = row.ownerId;
-    dbJavaHost = row.javaHost;
-  }
-
-  const admin = await isAdmin.call(this);
-  if (ownerId && !admin && ownerId !== session.user.id)
-    return { success: false as const, error: 'Unauthorized.' };
+  // A new listing has nothing saved yet. Any other id must check out.
+  const access =
+    data?.serverId === undefined
+      ? null
+      : await getServerAccess(this, data.serverId);
+  if (access && 'error' in access) return fail(access.error);
+  const saved = access?.server;
 
   const host =
     typeof data?.votifierHost === 'string' ? data.votifierHost.trim() : '';
   const token =
-    typeof data?.votifierToken === 'string' ? data.votifierToken.trim() : '';
+    (typeof data?.votifierToken === 'string' && data.votifierToken.trim()) ||
+    saved?.votifierToken;
   if (!host || !token)
-    return {
-      success: false as const,
-      error:
-        'No Votifier host or token provided. Fill in Votifier host and token first.',
-    };
+    return fail(
+      'No Votifier host or token provided. Fill in Votifier host and token first.'
+    );
   // Same rules as the listing form, so this can't be pointed anywhere a
   // saved listing couldn't.
   if (!isValidHost(host))
-    return {
-      success: false as const,
-      error: 'Votifier host is not a valid hostname or IP.',
-    };
-  const parsedPort = parsePort(data?.votifierPort ?? null);
-  if (parsedPort === undefined)
-    return {
-      success: false as const,
-      error: 'Votifier port must be a number between 1 and 65535.',
-    };
-  const port = parsedPort ?? DEFAULT_VOTIFIER_PORT;
+    return fail('Votifier host is not a valid hostname or IP.');
+  const port = parsePort(data?.votifierPort ?? null);
+  if (port === undefined)
+    return fail('Votifier port must be a number between 1 and 65535.');
 
   const now = Date.now();
   const last = lastTestVote.get(session.user.id) ?? 0;
   if (now - last < TEST_VOTE_COOLDOWN_MS)
-    return {
-      success: false as const,
-      error: 'Please wait a few seconds between test votes.',
-    };
+    return fail('Please wait a few seconds between test votes.');
   lastTestVote.set(session.user.id, now);
 
-  const result = await sendVotifierV2(
-    { host, port, token },
+  const result = await sendVote(
+    { votifierHost: host, votifierPort: port, votifierToken: token },
     {
       username: session.user.name ?? session.user.id,
-      // Must match voteForServer: per-service token maps in NuVotifier key
-      // off this string, so a test with a different serviceName would
-      // validate against a different token than real votes.
-      serviceName: 'birdflop.com',
       address:
         (typeof data?.javaHost === 'string' && data.javaHost.trim()) ||
-        dbJavaHost ||
+        saved?.javaHost ||
         host,
       timestamp: now,
     }
   );
-
-  if (result.delivered) return { success: true as const };
+  if (result && result.delivered) return { success: true as const };
   // The raw error can echo whatever the remote end sent back; keep it in
   // the logs and give the owner a generic, actionable message.
-  console.error(`Test vote to ${host}:${port} failed:`, result.error);
-  return {
-    success: false as const,
-    error: TEST_VOTE_ERRORS[result.reason ?? 'internal'],
-  };
+  if (result) console.error(`Test vote to ${host} failed:`, result.error);
+  return fail(VOTIFIER_ERRORS[(result && result.reason) || 'internal']);
 });
 
 // Per-isolate cooldown for ServersPulse link/verify calls; best-effort like
@@ -779,21 +657,9 @@ export const linkServersPulse = server$(async function (
   serverId: number,
   codeInput: string
 ) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'You must be logged in.' };
-
-  const row = await db
-    .select({ ownerId: servers.ownerId })
-    .from(servers)
-    .where(eq(servers.id, serverId))
-    .get();
-  if (!row) return { success: false as const, error: 'Server not found.' };
-
-  const admin = await isAdmin.call(this);
-  if (!admin && row.ownerId !== session.user.id)
-    return { success: false as const, error: 'Unauthorized.' };
+  const access = await getServerAccess(this, serverId);
+  if ('error' in access) return fail(access.error);
+  const { db, userId } = access;
 
   const code = normalizeServersPulseLinkCode(codeInput);
   if (!isValidServersPulseLinkCode(code))
@@ -803,7 +669,7 @@ export const linkServersPulse = server$(async function (
         'That does not look like a ServersPulse link code (splink_…). Generate one in your ServersPulse dashboard under Discovery → Connected sites.',
     };
 
-  if (serversPulseOnCooldown(session.user.id))
+  if (serversPulseOnCooldown(userId))
     return {
       success: false as const,
       error: 'Please wait a few seconds between ServersPulse requests.',
@@ -889,24 +755,11 @@ export const linkServersPulse = server$(async function (
 });
 
 export const unlinkServersPulse = server$(async function (serverId: number) {
-  const session = this.sharedMap.get('session') as Session | undefined;
-  const db = getDB();
-  if (!session?.user?.id || !db)
-    return { success: false as const, error: 'You must be logged in.' };
-
-  const row = await db
-    .select({ ownerId: servers.ownerId })
-    .from(servers)
-    .where(eq(servers.id, serverId))
-    .get();
-  if (!row) return { success: false as const, error: 'Server not found.' };
-
-  const admin = await isAdmin.call(this);
-  if (!admin && row.ownerId !== session.user.id)
-    return { success: false as const, error: 'Unauthorized.' };
+  const access = await getServerAccess(this, serverId);
+  if ('error' in access) return fail(access.error);
 
   try {
-    await db
+    await access.db
       .delete(serverspulseLinks)
       .where(eq(serverspulseLinks.serverId, serverId));
     return { success: true as const };

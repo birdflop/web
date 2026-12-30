@@ -5,10 +5,11 @@
 // table, which the every-minute cron keeps fresh (see refreshStoredStatuses in
 // ./status) — a list request never pings a server.
 
-import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
   type AppDatabase,
+  serverManagers,
   servers,
   serverStatus,
   serverVotes,
@@ -22,7 +23,13 @@ import {
   type ServerStatus,
 } from './status';
 import {
+  isServerAccess,
+  isServerLanguage,
+  isServerRegion,
+  isServerSort,
   isServerTag,
+  isSponsored,
+  LIMITS,
   type ServerAccess,
   type ServerLanguage,
   type ServerRegion,
@@ -76,6 +83,7 @@ export function toPublicServer(server: Server): PublicServer {
   } = server;
   return {
     ...pub,
+    featured: isSponsored(server),
     plugins: publicPlugins(plugins, pub.pluginsPublic, hiddenPlugins),
   };
 }
@@ -97,6 +105,36 @@ export interface ServerListParams {
   language?: ServerLanguage | null;
   access?: ServerAccess | null;
   verifiedOnly?: boolean;
+}
+
+/** The list's filters, sort and page from a URL. Bad values are ignored. */
+export function parseServerListParams(sp: URLSearchParams): ServerListParams {
+  const int = (name: string, fallback: number) => {
+    const value = parseInt(sp.get(name) ?? '', 10);
+    return Number.isFinite(value) ? Math.max(1, value) : fallback;
+  };
+  const pick = <T extends string>(
+    name: string,
+    is: (value: unknown) => value is T
+  ) => {
+    const value = sp.get(name);
+    return is(value) ? value : null;
+  };
+  const edition = sp.get('edition');
+  return {
+    page: int('page', 1),
+    perPage: Math.min(100, int('perPage', 20)),
+    search: sp.get('search') || '',
+    edition: edition === 'java' || edition === 'bedrock' ? edition : 'all',
+    tag: pick('tag', isServerTag),
+    sort: pick('sort', isServerSort) ?? 'votes',
+    onlineOnly: sp.get('online') === 'true',
+    version: (sp.get('version') || '').trim().slice(0, LIMITS.version),
+    region: pick('region', isServerRegion),
+    language: pick('language', isServerLanguage),
+    access: pick('access', isServerAccess),
+    verifiedOnly: sp.get('verified') === 'true',
+  };
 }
 
 export interface ServerListResult {
@@ -134,19 +172,35 @@ export async function getServerVoteCounts(
   };
 }
 
-/** Escape LIKE wildcards so user input matches literally (ESCAPE '\\'). */
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, '\\$&');
-}
-
+// Not LIKE: D1 refuses patterns over 50 bytes, which a pasted address can be.
 function containsInsensitive(column: SQLiteColumn, value: string): SQL {
-  return sql`${column} LIKE ${`%${escapeLike(value)}%`} ESCAPE '\\'`;
+  return sql`instr(lower(${column}), lower(${value})) > 0`;
 }
 
 // Stored status counts as online only while it is fresh (mirrors
 // storedRowToStatus), so a starved cron can't keep dead servers "online".
 function onlineCondition(now: number): SQL {
   return sql`(${serverStatus.online} = 1 AND ${serverStatus.checkedAt} >= ${now - STORED_STATUS_MAX_AGE_MS})`;
+}
+
+// The SQL side of isSponsored.
+function sponsoredCondition(now: number): SQL {
+  return sql`(${servers.featured} = 1 AND (${servers.featuredUntil} IS NULL OR ${servers.featuredUntil} > ${now}))`;
+}
+
+/** Name, tagline, description, gamemodes and addresses. */
+function searchCondition(search: string): SQL | undefined {
+  const text = search.trim();
+  // Pasted addresses often carry a port, which is stored separately.
+  const host = text.replace(/:\d+$/, '');
+  return or(
+    containsInsensitive(servers.name, text),
+    containsInsensitive(servers.shortDescription, text),
+    containsInsensitive(servers.description, text),
+    containsInsensitive(servers.tags, text),
+    containsInsensitive(servers.javaHost, host),
+    containsInsensitive(servers.bedrockHost, host)
+  );
 }
 
 /** Ids of the listings that support a version (see ./versions). */
@@ -173,8 +227,7 @@ async function buildWhere(
   now: number
 ): Promise<{ where: SQL | undefined; empty: boolean }> {
   const conditions: (SQL | undefined)[] = [];
-  if (params.search)
-    conditions.push(containsInsensitive(servers.name, params.search));
+  if (params.search) conditions.push(searchCondition(params.search));
   if (params.edition === 'java')
     conditions.push(inArray(servers.edition, ['java', 'both']));
   else if (params.edition === 'bedrock')
@@ -218,10 +271,20 @@ function offlineLast(now: number): SQL {
   return sql`CASE WHEN ${serverStatus.checkedAt} IS NULL OR ${onlineCondition(now)} THEN 0 ELSE 1 END`;
 }
 
-function orderClause(sort: ServerSort, now: number): SQL[] {
-  // Offline listings sink below everything, sponsored/featured ones included;
-  // featured is then pinned on top within each group.
-  const pinned = [offlineLast(now), desc(servers.featured)];
+function orderClause(sort: ServerSort, now: number, search = ''): SQL[] {
+  const pinned = [
+    // Someone who typed a server's name wants that server, ahead of any that
+    // only mention it.
+    ...(search
+      ? [
+          sql`CASE WHEN ${containsInsensitive(servers.name, search.trim())} THEN 0 ELSE 1 END`,
+        ]
+      : []),
+    // Offline listings sink below everything, sponsored/featured ones included;
+    // featured is then pinned on top within each group.
+    offlineLast(now),
+    desc(sponsoredCondition(now)),
+  ];
   switch (sort) {
     case 'newest':
       return [...pinned, desc(servers.createdAt)];
@@ -241,17 +304,19 @@ function orderClause(sort: ServerSort, now: number): SQL[] {
   }
 }
 
+interface RankedServers {
+  rows: PublicServerWithVotes[];
+  statuses: Record<number, ServerStatus | null>;
+}
+
 async function selectRanked(
   db: AppDatabase,
   where: SQL | undefined,
-  sort: ServerSort,
+  order: SQL[],
   now: number,
   limit: number,
   offset: number
-): Promise<{
-  rows: PublicServerWithVotes[];
-  statuses: Record<number, ServerStatus | null>;
-}> {
+): Promise<RankedServers> {
   const monthStart = startOfMonthMs();
   const result = await db
     .select({
@@ -270,7 +335,7 @@ async function selectRanked(
     .leftJoin(serverVotes, eq(serverVotes.serverId, servers.id))
     .where(where)
     .groupBy(servers.id)
-    .orderBy(...orderClause(sort, now))
+    .orderBy(...order)
     .limit(limit)
     .offset(offset);
 
@@ -285,6 +350,59 @@ async function selectRanked(
     };
   });
   return { rows, statuses };
+}
+
+/** One listing with its votes and last polled status, or null. */
+export async function getListedServer(
+  db: AppDatabase,
+  where: SQL
+): Promise<{
+  server: PublicServerWithVotes;
+  status: ServerStatus | null;
+} | null> {
+  const { rows, statuses } = await selectRanked(
+    db,
+    where,
+    [],
+    Date.now(),
+    1,
+    0
+  );
+  const server = rows[0];
+  return server ? { server, status: statuses[server.id] ?? null } : null;
+}
+
+/** Matches the listings someone owns or manages. */
+export function managedBy(db: AppDatabase, userId: string): SQL | undefined {
+  return or(
+    eq(servers.ownerId, userId),
+    inArray(
+      servers.id,
+      db
+        .select({ id: serverManagers.serverId })
+        .from(serverManagers)
+        .where(eq(serverManagers.userId, userId))
+    )
+  );
+}
+
+/**
+ * Every listing someone owns or manages, their own first. As the public sees
+ * them, so without hidden plugins: never save these rows back.
+ */
+export async function getUserServers(
+  db: AppDatabase,
+  userId: string
+): Promise<RankedServers> {
+  return selectRanked(
+    db,
+    managedBy(db, userId),
+    [desc(sql`${servers.ownerId} IS ${userId}`), asc(servers.name)],
+    Date.now(),
+    // Bounded by how many listings one person can own and be invited to.
+    1000,
+    0
+  );
 }
 
 /**
@@ -318,16 +436,7 @@ export async function pickServerByMonthlyVotes(db: AppDatabase): Promise<{
   const picked =
     counts.find((c) => (roll -= Number(c.votes)) < 0) ?? counts.at(-1)!;
 
-  const { rows, statuses } = await selectRanked(
-    db,
-    eq(servers.id, picked.serverId),
-    'votes',
-    now,
-    1,
-    0
-  );
-  const server = rows[0];
-  return server ? { server, status: statuses[server.id] ?? null } : null;
+  return getListedServer(db, eq(servers.id, picked.serverId));
 }
 
 export interface TagCount {
@@ -395,7 +504,7 @@ export async function queryServers(
   const { rows, statuses } = await selectRanked(
     db,
     where,
-    params.sort,
+    orderClause(params.sort, now, params.search),
     now,
     params.perPage,
     (page - 1) * params.perPage

@@ -11,6 +11,7 @@ import { Form, Link, useLocation } from '@qwik.dev/router';
 import AppWindow from 'lucide-icons-qwik/icons/AppWindow';
 import CircleUserRound from 'lucide-icons-qwik/icons/CircleUserRound';
 import LogOut from 'lucide-icons-qwik/icons/LogOut';
+import Server from 'lucide-icons-qwik/icons/Server';
 import Settings from 'lucide-icons-qwik/icons/Settings';
 import Copy from 'lucide-icons-qwik/icons/Copy';
 import { Birdflop } from '@luminescent/icons-qwik';
@@ -93,8 +94,8 @@ export default component$(() => {
 
   return (
     <Layout>
-      <section class="border-lum-border/10 mx-auto flex max-w-6xl justify-center border-b px-6 pt-20 pb-6">
-        <div class="flex-1">
+      <section class="border-lum-border/10 mx-auto flex max-w-6xl flex-wrap justify-center gap-y-2 border-b px-6 pt-20 pb-6">
+        <div class="grow">
           <h1 class="mb-2 flex items-center gap-4 text-3xl font-extrabold">
             {session.value.user.image && (
               <Avatar
@@ -125,7 +126,11 @@ export default component$(() => {
             </button>
           </p>
         </div>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-x-4">
+          <Link href="/profile/servers" class="lum-btn lum-bg-transparent">
+            <Server />
+            My servers
+          </Link>
           <Link href="/settings" class="lum-btn lum-bg-transparent">
             <Settings />
             {t('nav.settings.title@@Settings')}

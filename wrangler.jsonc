@@ -24,14 +24,23 @@
       "remote": true,
     },
   ],
+  // Banner images uploaded for server listings (src/util/serverlist/uploads.ts).
+  // Deploying creates the bucket if it doesn't exist yet.
+  "r2_buckets": [
+    {
+      "binding": "UPLOADS",
+      "bucket_name": "birdflop-uploads",
+    },
+  ],
   "routes": [
     { "pattern": "birdflop.com", "custom_domain": true },
     { "pattern": "www.birdflop.com", "custom_domain": true },
   ],
-  // Every minute: refresh cached ServersPulse telemetry for linked listings
-  // and the stalest batch of serverStatus rows (scheduled handler in
-  // src/entry.cloudflare-pages.tsx). List pages only read D1; they never call
-  // the ServersPulse API or ping servers.
+  // Every minute: retry undelivered vote rewards, and refresh cached
+  // ServersPulse telemetry for linked listings and the stalest batch of
+  // serverStatus rows (scheduled handler in src/entry.cloudflare-pages.tsx).
+  // List pages only read D1; they never call the ServersPulse API or ping
+  // servers.
   "triggers": {
     "crons": ["* * * * *"],
   },

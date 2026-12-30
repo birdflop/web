@@ -237,6 +237,12 @@ export default component$<ServerCardProps>(
                 )}
               </div>
 
+              {server.featured && (
+                <span class="server-card-sponsored">
+                  <Star size={12} class="fill-yellow-400" />
+                  Sponsored
+                </span>
+              )}
               {server.tags && server.tags.length > 0 && (
                 <div class="server-card-tags font-mc">
                   <p>{editionLabel}</p>
@@ -286,13 +292,6 @@ export default component$<ServerCardProps>(
             />
           </div>
         </div>
-
-        {server.featured && (
-          <span class="server-card-sponsored">
-            <Star size={12} class="fill-yellow-400" />
-            Sponsored
-          </span>
-        )}
       </div>
     );
   }

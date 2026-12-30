@@ -1,16 +1,21 @@
 import { component$ } from '@qwik.dev/core';
-import { routeLoader$, Link } from '@qwik.dev/router';
+import { routeLoader$, Link, useLocation } from '@qwik.dev/router';
 import { eq } from 'drizzle-orm';
 import Pencil from 'lucide-icons-qwik/icons/Pencil';
 import ArrowLeft from 'lucide-icons-qwik/icons/ArrowLeft';
 import ShieldAlert from 'lucide-icons-qwik/icons/ShieldAlert';
 import { generateHead } from '~/root';
 import { getDB, servers, serverspulseLinks } from '~/util/db';
-import { checkAdmin } from '~/routes/layout';
+import DeliveryStatus from '~/components/ServerList/DeliveryStatus';
+import ManagersPanel from '~/components/ServerList/ManagersPanel';
 import ServerForm from '~/components/ServerList/ServerForm';
 import ServersPulseLinkPanel from '~/components/ServerList/ServersPulseLinkPanel';
-import { Session } from '@auth/qwik';
 import { getPluginDetails } from '~/util/plugins/details';
+import { getServerRole } from '~/util/serverlist/access';
+import { isOwnerRole } from '~/util/serverlist/constants';
+import { getDeliverySummary } from '~/util/serverlist/delivery';
+import { getServerTeam } from '~/util/serverlist/managers';
+import { movedOrMissing } from '~/util/serverlist/slugs';
 
 export const useEditServer = routeLoader$(async (event) => {
   const db = getDB();
@@ -19,65 +24,74 @@ export const useEditServer = routeLoader$(async (event) => {
     .from(servers)
     .where(eq(servers.slug, event.params.slug))
     .get();
-  if (!server) throw event.error(404, 'Server not found');
+  if (!server) throw await movedOrMissing(event, db, 'edit/');
 
-  const session = event.sharedMap.get('session') as Session | undefined;
-  const canManage =
-    checkAdmin(event) ||
-    (!!session?.user?.id && session.user.id === server.ownerId);
+  // Only someone who manages the listing receives the row: loader payloads are
+  // readable regardless of what the page renders.
+  const role = await getServerRole(db, event, server);
+  if (!role) return null;
 
-  // Explicit safe columns only — the row also carries the secret linkToken,
-  // which must never enter a loader payload (hard rule: never send it to a
-  // browser).
-  const spLink = canManage
-    ? await db
-        .select({
-          slug: serverspulseLinks.slug,
-          linkStatus: serverspulseLinks.linkStatus,
-        })
-        .from(serverspulseLinks)
-        .where(eq(serverspulseLinks.serverId, server.id))
-        .get()
-    : undefined;
-
-  // All plugins, hidden ones included, so the owner can toggle each one.
-  const plugins = canManage ? await getPluginDetails(server.plugins) : [];
-
-  // Only owners/admins receive the row — it carries the Votifier token, and
-  // loader payloads are readable regardless of what the page renders.
+  const [spLink, plugins, delivery, team] = await Promise.all([
+    // Explicit safe columns only — the row also carries the secret linkToken,
+    // which must never enter a loader payload (hard rule: never send it to a
+    // browser).
+    db
+      .select({
+        slug: serverspulseLinks.slug,
+        status: serverspulseLinks.linkStatus,
+      })
+      .from(serverspulseLinks)
+      .where(eq(serverspulseLinks.serverId, server.id))
+      .get(),
+    // All plugins, hidden ones included, so the owner can toggle each one.
+    getPluginDetails(server.plugins),
+    getDeliverySummary(db, server.id),
+    isOwnerRole(role) ? getServerTeam(db, server.id) : null,
+  ]);
   return {
-    server: canManage ? server : null,
-    serverspulse:
-      canManage && spLink
-        ? {
-            slug: spLink.slug,
-            status: spLink.linkStatus,
-          }
-        : null,
+    // Anyone with the token can send fake votes, so managers only learn
+    // whether there is one.
+    server: {
+      ...server,
+      votifierToken: isOwnerRole(role) ? server.votifierToken : null,
+      hasVotifierToken: !!server.votifierToken,
+    },
+    serverspulse: spLink ?? null,
     plugins,
-    slug: event.params.slug,
-    canManage,
+    delivery,
+    team,
   };
 });
 
 export default component$(() => {
-  const { server, serverspulse, plugins, slug, canManage } =
-    useEditServer().value;
+  const data = useEditServer().value;
+  const { slug } = useLocation().params;
 
   return (
     <section class="page-container">
       <h1 class="page-title">
         <Pencil size={32} />
-        Edit {server ? server.name : 'server'}
+        Edit {data?.server.name ?? 'server'}
       </h1>
       <Link href={`/serverlist/${slug}`} class="serverlist-back-link mb-4">
         <ArrowLeft size={16} />
         Back to listing
       </Link>
 
-      {canManage && server ? (
-        <ServerForm mode="edit" initial={server} plugins={plugins}>
-          <ServersPulseLinkPanel serverId={server.id} initial={serverspulse} />
+      {data ? (
+        <ServerForm mode="edit" initial={data.server} plugins={data.plugins}>
+          <DeliveryStatus q:slot="votifier" delivery={data.delivery} />
+          <ServersPulseLinkPanel
+            serverId={data.server.id}
+            initial={data.serverspulse}
+          />
+          {data.team && (
+            <ManagersPanel
+              serverId={data.server.id}
+              slug={data.server.slug}
+              initial={data.team}
+            />
+          )}
         </ServerForm>
       ) : (
         <p class="lum-card lum-bg-red/20 flex items-center gap-2">

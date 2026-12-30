@@ -1,5 +1,6 @@
 // Input validation + normalization for server listings.
 
+import type { Server } from '../db';
 import { loadPreset, type rgbPreset } from '../rgb/presets';
 import type { PluginSource, PluginType } from '../plugins/ServerPlugin';
 import type { PluginsType, ServerType } from '../plugins/types';
@@ -42,6 +43,51 @@ export interface ServerFormInput {
   votifierToken?: string;
   pluginsPublic?: boolean;
   hiddenPlugins?: string[];
+}
+
+/** A saved listing as the form holds it, or a blank form for a new one. */
+export function toFormInput(server?: Server) {
+  return {
+    name: server?.name ?? '',
+    edition: (server?.edition ?? 'java') as string,
+    minVersion: server?.minVersion ?? '',
+    maxVersion: server?.maxVersion ?? '',
+    rgbPreset: server?.rgbPreset
+      ? JSON.stringify(server.rgbPreset, null, 2)
+      : '',
+    javaHost: server?.javaHost ?? '',
+    javaPort: (server?.javaPort ?? '') as string | number,
+    bedrockHost: server?.bedrockHost ?? '',
+    bedrockPort: (server?.bedrockPort ?? '') as string | number,
+    website: server?.website ?? '',
+    discord: server?.discord ?? '',
+    bannerUrl: server?.bannerUrl ?? '',
+    shortDescription: server?.shortDescription ?? '',
+    description: server?.description ?? '',
+    tags: (server?.tags ?? []) as string[],
+    region: (server?.region ?? '') as string,
+    languages: (server?.languages ?? []) as string[],
+    cracked: server?.cracked ?? false,
+    whitelisted: server?.whitelisted ?? false,
+    votifierHost: server?.votifierHost ?? '',
+    votifierPort: (server?.votifierPort ?? '') as string | number,
+    votifierToken: server?.votifierToken ?? '',
+    pluginsPublic: server?.pluginsPublic ?? true,
+    hiddenPlugins: server?.hiddenPlugins ?? [],
+  } satisfies ServerFormInput;
+}
+export type ServerFormValues = ReturnType<typeof toFormInput>;
+
+/** The fields of `next` that differ from the same ones in `before`. */
+export function changedFields<T extends object>(
+  next: T,
+  before: Record<keyof T, unknown>
+): Partial<T> {
+  const changed = Object.entries(next).filter(
+    ([field, value]) =>
+      JSON.stringify(value) !== JSON.stringify(before[field as keyof T])
+  );
+  return Object.fromEntries(changed) as Partial<T>;
 }
 
 export interface NormalizedServer {
@@ -286,7 +332,11 @@ export function sanitizeServerPlugins(
   return { plugins };
 }
 
-export function validateServerInput(input: ServerFormInput): ValidationResult {
+export function validateServerInput(
+  input: ServerFormInput,
+  // An uploaded banner is not a URL, and can only be kept, never entered.
+  savedBanner?: string | null
+): ValidationResult {
   const errors: string[] = [];
 
   const name = input.name?.trim() ?? '';
@@ -357,7 +407,11 @@ export function validateServerInput(input: ServerFormInput): ValidationResult {
     errors.push('Discord link must be a valid http(s) URL.');
 
   const bannerUrl = trimOrNull(input.bannerUrl);
-  if (bannerUrl && (!isValidUrl(bannerUrl) || bannerUrl.length > LIMITS.url))
+  if (
+    bannerUrl &&
+    bannerUrl !== savedBanner &&
+    (!isValidUrl(bannerUrl) || bannerUrl.length > LIMITS.url)
+  )
     errors.push('Banner must be a valid http(s) image URL.');
 
   const rawTags = Array.isArray(input.tags) ? input.tags : [];

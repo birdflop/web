@@ -14,6 +14,11 @@
   @apply lum-btn lum-btn-p-1 text-xs sm:text-sm;
 }
 
+/* Click-to-copy text: claim codes, invite links */
+@utility serverlist-code {
+  @apply lum-bg-lum-input-bg/40 hover:lum-bg-lum-input-bg/60 rounded-lum-1 cursor-pointer p-1.5 px-2 text-left font-mono text-xs break-all;
+}
+
 /* Detail page */
 
 @utility serverlist-link-btn {
@@ -222,7 +227,7 @@
 }
 
 @utility server-card-sponsored {
-  @apply bg-lum-card-bg/80 rounded-lum-2 absolute top-2 right-2 z-10 flex items-center gap-1 px-1.5 py-0.5 text-xs font-semibold text-yellow-400 backdrop-blur-sm;
+  @apply flex items-center gap-1 text-xs font-semibold text-yellow-400;
 }
 
 /* Plain text under the list: gamemode links and how the list works. */

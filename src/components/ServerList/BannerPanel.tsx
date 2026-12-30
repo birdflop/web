@@ -1,4 +1,4 @@
-// Shown to a listing's owner: a live banner to put on their own site.
+// Shown to whoever manages a listing: a live banner to put on their own site.
 import { component$, useSignal } from '@qwik.dev/core';
 import { SelectMenu } from '@luminescent/ui-qwik';
 import Share2 from 'lucide-icons-qwik/icons/Share2';
@@ -37,8 +37,8 @@ export default component$<{ serverId: number; name: string }>(
         </div>
         <p class="text-lum-text-secondary text-sm">
           Put this banner on your website or GitHub. It updates with your player
-          count and rank, and links to your vote page. Only you can see this
-          panel.
+          count and rank, and links to your vote page. Only people who manage
+          this listing can see this panel.
         </p>
         <img
           src={bannerPath(serverId, theme.value)}

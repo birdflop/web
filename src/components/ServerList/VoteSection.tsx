@@ -154,7 +154,9 @@ export default component$<VoteSectionProps>(
               .setDescription(
                 result.delivered
                   ? 'Your vote was counted and sent to the server for rewards.'
-                  : 'Your vote was counted.'
+                  : result.queued
+                    ? "Your vote was counted. The server didn't take your reward yet, so we'll keep trying for a day."
+                    : 'Your vote was counted.'
               )
               .setBgColor('lum-grad-bg-green/50')
               .toJSON()

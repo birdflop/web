@@ -10,7 +10,6 @@ import {
   statusCacheSize,
   storedRowToStatus,
 } from '../status';
-import { escapeLike } from '../queries';
 import type { StoredServerStatus } from '~/util/db';
 
 const pingJava = vi.hoisted(() => vi.fn());
@@ -197,11 +196,5 @@ describe('mapWithConcurrency', () => {
     );
     expect(peak).toBeLessThanOrEqual(6);
     expect(out).toEqual(Array.from({ length: 20 }, (_, i) => i * 2));
-  });
-});
-
-describe('escapeLike', () => {
-  it('escapes LIKE wildcards and the escape char', () => {
-    expect(escapeLike('100%_off\\')).toBe('100\\%\\_off\\\\');
   });
 });

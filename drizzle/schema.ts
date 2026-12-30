@@ -21,6 +21,7 @@ import type {
   ServersPulseLinkStatus,
   ServersPulseListing,
 } from '../src/util/serverlist/serverspulse';
+import type { VotifierFailure } from '../src/util/serverlist/votifier';
 
 // -------------------- User --------------------
 export const users = sqliteTable('user', {
@@ -203,6 +204,8 @@ export const servers = sqliteTable(
     bedrockPort: integer('bedrockPort'),
     website: text('website'),
     discord: text('discord'),
+    // An http(s) URL, or the path of an uploaded image, which only the upload
+    // action may write (src/util/serverlist/uploads.ts).
     bannerUrl: text('bannerUrl'),
     tags: text('tags', { mode: 'json' })
       .$type<ServerTag[]>()
@@ -222,7 +225,9 @@ export const servers = sqliteTable(
     votifierHost: text('votifierHost'),
     votifierPort: integer('votifierPort'),
     votifierToken: text('votifierToken'),
-    // Sponsored / featured placement (admin-granted in v1).
+    // Sponsored / featured placement (admin-granted). Read both through
+    // isSponsored: past featuredUntil the flag no longer counts, and without
+    // an end date it lasts until an admin turns it off.
     featured: integer('featured', { mode: 'boolean' }).default(false).notNull(),
     featuredUntil: integer('featuredUntil', { mode: 'timestamp_ms' }),
     // Verified Birdflop host placement (admin-granted).
@@ -274,6 +279,57 @@ export interface ServerWithVotes extends Server {
   totalVotes: number;
   owner?: User | null;
 }
+
+// -------------------- Server managers --------------------
+// People the owner lets edit a listing. What they may do is decided in
+// src/util/serverlist/access.ts.
+export const serverManagers = sqliteTable(
+  'serverManagers',
+  {
+    serverId: integer('serverId')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    userId: text('userId')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.serverId, t.userId] }),
+    index('serverManagers_user_idx').on(t.userId),
+  ]
+);
+
+// One-time links that make whoever accepts one a manager. Only a hash of the
+// token is kept, so a link can't be read back out of the database.
+export const serverInvites = sqliteTable(
+  'serverInvites',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    serverId: integer('serverId')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    tokenHash: text('tokenHash').notNull().unique(),
+    createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: integer('expiresAt', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('serverInvites_server_idx').on(t.serverId)]
+);
+
+// -------------------- Previous listing URLs --------------------
+// A listing's slug follows its name. The ones it gave up stay reserved for it
+// and redirect to it (src/util/serverlist/slugs.ts).
+export const serverSlugs = sqliteTable(
+  'serverSlugs',
+  {
+    slug: text('slug').primaryKey(),
+    serverId: integer('serverId')
+      .notNull()
+      .references(() => servers.id, { onDelete: 'cascade' }),
+    createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('serverSlugs_server_idx').on(t.serverId)]
+);
 
 // -------------------- Server status (polled) --------------------
 // Last known ping result per listing, refreshed in small batches by the
@@ -350,10 +406,18 @@ export const serverVotes = sqliteTable(
       .references(() => servers.id, { onDelete: 'cascade' }),
     // Minecraft username supplied at vote time (voting requires no login).
     username: text('username').notNull(),
+    // Only needed for the vote cooldown; the cron clears it after that
+    // (clearOldIps in src/util/serverlist/retention.ts).
     ip: text('ip'),
     votifierDelivered: integer('votifierDelivered', { mode: 'boolean' })
       .default(false)
       .notNull(),
+    // Undelivered votes are retried by the cron (src/util/serverlist/delivery.ts).
+    // Null once a vote is delivered, given up on, or has nowhere to go.
+    votifierRetryAt: integer('votifierRetryAt', { mode: 'timestamp_ms' }),
+    votifierAttempts: integer('votifierAttempts').default(0).notNull(),
+    // Why the last attempt failed, for the owner.
+    votifierFailure: text('votifierFailure').$type<VotifierFailure>(),
     createdAt: integer('createdAt', { mode: 'timestamp_ms' })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -361,6 +425,13 @@ export const serverVotes = sqliteTable(
   (t) => [
     index('serverVotes_server_created_idx').on(t.serverId, t.createdAt),
     index('serverVotes_username_idx').on(t.username),
+    // Partial, so the cron reads only the rows it has work for.
+    index('serverVotes_retry_idx')
+      .on(t.votifierRetryAt)
+      .where(sql`"votifierRetryAt" IS NOT NULL`),
+    index('serverVotes_ip_idx')
+      .on(t.createdAt)
+      .where(sql`"ip" IS NOT NULL`),
   ]
 );
 

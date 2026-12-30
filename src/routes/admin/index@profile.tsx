@@ -1,4 +1,5 @@
 import DiscordRecoveries from '~/components/DiscordRecoveries';
+import ServerReports from '~/components/ServerReports';
 import { component$, useSignal, $, useContextProvider } from '@qwik.dev/core';
 import { RequestHandler } from '@qwik.dev/router';
 import { vectorDistance } from '@birdflop/rgbirdflop';
@@ -351,6 +352,7 @@ export default component$(() => {
         Admin Panel
       </h1>
       <p class="page-intro">Manage backend tasks and data for Birdflop.</p>
+      <ServerReports />
       <DiscordRecoveries />
       <div class="grid gap-1 sm:grid-cols-2">
         <div class="lum-card">

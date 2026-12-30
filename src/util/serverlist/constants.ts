@@ -2,6 +2,8 @@
 // Kept dependency-free so it can be imported from both the Drizzle schema
 // (drizzle/schema.ts) and from route/component code.
 
+import type { VotifierFailure } from './votifier';
+
 // Curated gamemode tags. Admins can extend this list over time.
 // Order here is the order shown in filter/select UIs.
 export const SERVER_TAGS = [
@@ -118,6 +120,26 @@ export function isServerAccess(value: unknown): value is ServerAccess {
   return typeof value === 'string' && Object.hasOwn(SERVER_ACCESS, value);
 }
 
+// What someone may do with a listing. Managers edit it. Deleting it, handing
+// it over, choosing managers and reading the saved Votifier token are up to
+// its owner and to site admins. Enforced in ./access.
+export type ServerRole = 'owner' | 'admin' | 'manager';
+
+export function isOwnerRole(role: ServerRole | null | undefined): boolean {
+  return role === 'owner' || role === 'admin';
+}
+
+/** Whether a listing's sponsorship is on right now. */
+export function isSponsored(
+  server: { featured: boolean; featuredUntil: Date | null },
+  now = Date.now()
+): boolean {
+  return (
+    server.featured &&
+    (!server.featuredUntil || server.featuredUntil.getTime() > now)
+  );
+}
+
 // Sort options for the public listing.
 // "votes" = current-month votes (the default ranking).
 export const SERVER_SORTS = [
@@ -148,6 +170,22 @@ export const REPORT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 // Minimum gap (ms) between owner-initiated Votifier test votes.
 export const TEST_VOTE_COOLDOWN_MS = 10 * 1000;
+
+// Owner-facing messages per failure category; the raw Votifier error can
+// carry text from the remote end, so it is only logged.
+export const VOTIFIER_ERRORS: Record<VotifierFailure, string> = {
+  connect:
+    'Could not connect to the Votifier host and port. Check that NuVotifier is running and reachable.',
+  timeout: 'The Votifier server did not respond in time.',
+  protocol:
+    'That host and port did not answer as a NuVotifier (v2) server. Check the port.',
+  rejected:
+    'The Votifier server rejected the vote. Check that the token is correct.',
+  internal: 'The vote could not be sent. Please try again.',
+};
+
+// How long (ms) an invite to manage a listing can be accepted.
+export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Minimum gap (ms) between one account's attempts to claim a listing.
 export const CLAIM_COOLDOWN_MS = 5 * 1000;
@@ -188,8 +226,25 @@ export const LIMITS = {
   pluginName: 100,
   // Serialized size cap for a listing's RGBirdflop title preset.
   rgbPresetBytes: 4000,
+  // Uploaded banner image.
+  bannerBytes: 2 * 1024 * 1024,
+  // People per listing, and unused invite links at a time.
+  maxManagers: 10,
+  maxInvites: 5,
+  // Previous slugs kept per listing. Each one is reserved, so without a bound
+  // renaming over and over would use up names.
+  maxOldSlugs: 10,
 } as const;
+
+/** Image formats a banner can be uploaded in, by the extension it gets. */
+export const UPLOAD_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+} as const;
+export type UploadExtension = keyof typeof UPLOAD_TYPES;
 
 // Slugs that collide with static routes under /serverlist/ and so can never
 // be handed out to a listing.
-export const RESERVED_SLUGS: readonly string[] = ['submit', 'id'];
+export const RESERVED_SLUGS: readonly string[] = ['submit', 'id', 'invite'];

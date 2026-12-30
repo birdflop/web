@@ -32,18 +32,11 @@ export interface BannerData {
   rank: number | null;
 }
 
-export async function getBannerData(
+/** A listing's votes this month and its place by them; null without any. */
+export async function getMonthlyRank(
   db: AppDatabase,
   serverId: number
-): Promise<BannerData | null> {
-  const row = await db
-    .select({ server: servers, status: serverStatus })
-    .from(servers)
-    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
-    .where(eq(servers.id, serverId))
-    .get();
-  if (!row) return null;
-
+): Promise<Pick<BannerData, 'monthlyVotes' | 'rank'>> {
   const votes = await db.get<{ votes: number; ahead: number }>(sql`
     WITH monthly AS (
       SELECT ${serverVotes.serverId} AS id, COUNT(*) AS votes
@@ -57,6 +50,23 @@ export async function getBannerData(
       (SELECT COUNT(*) FROM monthly WHERE monthly.votes > mine.votes) AS ahead
     FROM mine`);
   const monthlyVotes = Number(votes?.votes ?? 0);
+  return {
+    monthlyVotes,
+    rank: monthlyVotes > 0 ? Number(votes?.ahead ?? 0) + 1 : null,
+  };
+}
+
+export async function getBannerData(
+  db: AppDatabase,
+  serverId: number
+): Promise<BannerData | null> {
+  const row = await db
+    .select({ server: servers, status: serverStatus })
+    .from(servers)
+    .leftJoin(serverStatus, eq(serverStatus.serverId, servers.id))
+    .where(eq(servers.id, serverId))
+    .get();
+  if (!row) return null;
   const status = storedRowToStatus(row.status);
 
   return {
@@ -66,8 +76,7 @@ export async function getBannerData(
     online: status ? status.online : null,
     players: status?.players.online ?? 0,
     maxPlayers: status?.players.max ?? 0,
-    monthlyVotes,
-    rank: monthlyVotes > 0 ? Number(votes?.ahead ?? 0) + 1 : null,
+    ...(await getMonthlyRank(db, serverId)),
   };
 }
 

@@ -17,8 +17,10 @@ import {
 import { lte } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../drizzle/schema';
+import { retryVoteDeliveries } from './util/serverlist/delivery';
 import { pollServersPulseLinks } from './util/serverlist/serverspulse';
 import { pruneServerHistory } from './util/serverlist/history';
+import { clearOldIps, pruneInvites } from './util/serverlist/retention';
 import { refreshStoredStatuses } from './util/serverlist/status';
 import render from './entry.ssr';
 
@@ -29,6 +31,7 @@ declare global {
 const fetch = createQwikRouter({ render });
 
 // Cron (every minute, wrangler.jsonc `triggers.crons`):
+// - retry vote rewards that couldn't be delivered,
 // - refresh the cached ServersPulse payloads, and
 // - ping a small batch of the stalest server-list listings into the
 //   `serverStatus` table (list pages filter/sort on it instead of pinging).
@@ -40,6 +43,14 @@ const scheduled = async (
   _ctx: ExecutionContext
 ) => {
   const db = drizzle(env.DB, { schema });
+  // On its own, before the others: they use up the connection limit below.
+  // It is usually over at once, since only failed votes are queued.
+  try {
+    await retryVoteDeliveries(db);
+  } catch (err) {
+    console.error('Vote delivery retries failed:', err);
+  }
+
   const [pulse, status] = await Promise.allSettled([
     pollServersPulseLinks(db),
     // ServersPulse holds one connection; keep the total within Workers'
@@ -53,13 +64,15 @@ const scheduled = async (
   if (status.status === 'rejected')
     console.error('Server status refresh failed:', status.reason);
 
-  // Hourly cleanup: expired Discord ID pairs (sign-in checks expiry
-  // independently) and server history past its retention.
+  // Hourly cleanup: expired Discord ID pairs and invites (accepting one checks
+  // expiry independently), and history and IP addresses past their retention.
   if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
     await db
       .delete(schema.discordRecoveries)
       .where(lte(schema.discordRecoveries.expires, controller.scheduledTime));
+    await pruneInvites(db, controller.scheduledTime);
     await pruneServerHistory(db, controller.scheduledTime);
+    await clearOldIps(db, controller.scheduledTime);
   }
 };
 

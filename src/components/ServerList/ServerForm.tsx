@@ -1,6 +1,8 @@
 import {
   $,
   component$,
+  type NoSerialize,
+  noSerialize,
   Slot,
   useContext,
   useSignal,
@@ -18,9 +20,11 @@ import Gamepad2 from 'lucide-icons-qwik/icons/Gamepad2';
 import Globe from 'lucide-icons-qwik/icons/Globe';
 import Hash from 'lucide-icons-qwik/icons/Hash';
 import Image from 'lucide-icons-qwik/icons/Image';
+import ImageUp from 'lucide-icons-qwik/icons/ImageUp';
 import Languages from 'lucide-icons-qwik/icons/Languages';
 import MapPin from 'lucide-icons-qwik/icons/MapPin';
 import Tag from 'lucide-icons-qwik/icons/Tag';
+import Trash2 from 'lucide-icons-qwik/icons/Trash2';
 import Users from 'lucide-icons-qwik/icons/Users';
 import Radio from 'lucide-icons-qwik/icons/Radio';
 import Key from 'lucide-icons-qwik/icons/Key';
@@ -54,20 +58,30 @@ import {
   SERVER_EDITIONS,
   DEFAULT_BEDROCK_PORT,
   DEFAULT_VOTIFIER_PORT,
+  UPLOAD_TYPES,
 } from '~/util/serverlist/constants';
-import type { ServerFormInput } from '~/util/serverlist/validation';
+import { uploadServerBanner } from '~/util/serverlist/uploads';
+import {
+  changedFields,
+  toFormInput,
+  type ServerFormValues,
+} from '~/util/serverlist/validation';
 import type { PluginDetails } from '~/util/plugins/details';
 import BBCodeEditor from './BBCodeEditor';
 import SiDiscord from 'simple-icons-qwik/icons/SiDiscord';
 
 interface ServerFormProps {
   mode: 'create' | 'edit';
-  initial?: Server;
+  // Managers have the Votifier token left out, with only the fact that there
+  // is one.
+  initial?: Server & { hasVotifierToken: boolean };
   // Edit mode: the listing's plugins, looked up for display in the plugins
   // card. Anything passed as children renders as extra grid cards above the
-  // save button.
+  // save button, or inside the Votifier card for the `votifier` slot.
   plugins?: PluginDetails[];
 }
+
+const BANNER_ACCEPT = Object.values(UPLOAD_TYPES).join(',');
 
 export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
   const nav = useNavigate();
@@ -82,10 +96,14 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
 
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(() => {
+    // Outside the try: until these have loaded, reading them throws a promise
+    // that Qwik has to catch to run this again.
+    const user = session.value?.user;
+    const currentPreset = initial?.rgbPreset;
     try {
       const rawOptions: Array<{ name: string; preset: rgbPreset }> = [];
 
-      const saved = session.value?.user?.savedPresets ?? [];
+      const saved = user?.savedPresets ?? [];
       for (const p of saved) {
         if (p.preset) {
           const name = p.name || 'Saved Preset';
@@ -96,7 +114,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
         }
       }
 
-      const privatePresets = session.value?.user?.privatePresets ?? [];
+      const privatePresets = user?.privatePresets ?? [];
       for (const p of privatePresets) {
         rawOptions.push({ name: p.text || 'Private Preset', preset: p });
       }
@@ -117,8 +135,8 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
         }
       }
 
-      if (initial?.rgbPreset) {
-        const initStr = JSON.stringify(initial.rgbPreset);
+      if (currentPreset) {
+        const initStr = JSON.stringify(currentPreset);
         const matchIdx = uniqueOptions.findIndex(
           (o) => JSON.stringify(o.preset) === initStr
         );
@@ -127,7 +145,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
         } else {
           uniqueOptions.unshift({
             name: 'Current Server Preset',
-            preset: initial.rgbPreset,
+            preset: currentPreset,
           });
           selectedPresetIndex.value = '0';
         }
@@ -139,55 +157,58 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
     }
   });
 
-  const form = useStore<
-    ServerFormInput & {
-      tags: string[];
-      languages: string[];
-      hiddenPlugins: string[];
-    }
-  >({
-    name: initial?.name ?? '',
-    edition: initial?.edition ?? 'java',
-    minVersion: initial?.minVersion ?? '',
-    maxVersion: initial?.maxVersion ?? '',
-    rgbPreset: initial?.rgbPreset
-      ? JSON.stringify(initial.rgbPreset, null, 2)
-      : '',
-    javaHost: initial?.javaHost ?? '',
-    javaPort: initial?.javaPort ?? '',
-    bedrockHost: initial?.bedrockHost ?? '',
-    bedrockPort: initial?.bedrockPort ?? '',
-    website: initial?.website ?? '',
-    discord: initial?.discord ?? '',
-    bannerUrl: initial?.bannerUrl ?? '',
-    shortDescription: initial?.shortDescription ?? '',
-    description: initial?.description ?? '',
-    tags: initial?.tags ?? [],
-    region: initial?.region ?? '',
-    languages: initial?.languages ?? [],
-    cracked: initial?.cracked ?? false,
-    whitelisted: initial?.whitelisted ?? false,
-    votifierHost: initial?.votifierHost ?? '',
-    votifierPort: initial?.votifierPort ?? '',
-    votifierToken: initial?.votifierToken ?? '',
-    pluginsPublic: initial?.pluginsPublic ?? true,
-    hiddenPlugins: initial?.hiddenPlugins ?? [],
+  const form = useStore<ServerFormValues>(toFormInput(initial));
+  // What the form was filled in from, to only save what changed. `initial`
+  // won't do: it can be loaded again with someone else's changes in it.
+  const saved = useSignal(toFormInput(initial));
+
+  // A picked banner is only uploaded on save, like the rest of the form.
+  const bannerFile = useSignal<NoSerialize<File>>();
+  // The saved banner, the picked file, or a URL once it is typed out: showing
+  // it any sooner would request every half of it on the way.
+  const bannerPreview = useSignal(form.bannerUrl);
+  const showBanner = $((src: string) => {
+    URL.revokeObjectURL(bannerPreview.value);
+    bannerPreview.value = src;
   });
+
+  const pickBanner = $((file: File | undefined) => {
+    if (!file) return;
+    const problem = !BANNER_ACCEPT.split(',').includes(file.type)
+      ? 'Banners must be PNG, JPEG, GIF or WebP images.'
+      : file.size > LIMITS.bannerBytes
+        ? `Banners can be up to ${LIMITS.bannerBytes / 1024 / 1024} MB.`
+        : null;
+    if (problem) {
+      notifications.push(
+        new Notification()
+          .setTitle('Could not use that image')
+          .setDescription(problem)
+          .setBgColor('lum-grad-bg-red/50')
+          .toJSON()
+      );
+      return;
+    }
+    bannerFile.value = noSerialize(file);
+    return showBanner(URL.createObjectURL(file));
+  });
+
+  // Managers aren't shown the saved token, but can test with it.
+  const tokenHidden = !!initial?.hasVotifierToken && !initial.votifierToken;
+  const canTestVote =
+    !!form.votifierHost.trim() && (!!form.votifierToken.trim() || tokenHidden);
 
   const showJava = form.edition === 'java' || form.edition === 'both';
   const showBedrock = form.edition === 'bedrock' || form.edition === 'both';
 
   const handleTestVote = $(async () => {
-    const host = form.votifierHost?.trim();
-    const token = form.votifierToken?.trim();
-    if (!host || !token) return;
     testingVotifier.value = true;
     const result = await testVote({
       serverId: initial?.id,
-      votifierHost: host,
+      votifierHost: form.votifierHost,
       votifierPort: form.votifierPort,
-      votifierToken: token,
-      javaHost: form.javaHost?.trim(),
+      votifierToken: form.votifierToken,
+      javaHost: form.javaHost,
     });
     testingVotifier.value = false;
 
@@ -235,17 +256,31 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
       const result =
         mode === 'create'
           ? await createServer({ ...form })
-          : await updateServer(initial!.id, { ...form });
+          : await updateServer(initial!.id, changedFields(form, saved.value));
 
       if (result.success) {
-        notifications.push(
-          new Notification()
-            .setTitle(
-              mode === 'create' ? 'Server submitted!' : 'Server updated!'
+        const file = bannerFile.value;
+        const upload = file
+          ? await uploadServerBanner(
+              result.id,
+              new Uint8Array(await file.arrayBuffer())
             )
-            .setDescription('Your listing is live.')
-            .setBgColor('lum-grad-bg-green/50')
-            .toJSON()
+          : null;
+        notifications.push(
+          upload && !upload.success
+            ? new Notification()
+                .setTitle('Saved without the new banner')
+                .setDescription(`${upload.error} Edit your listing to retry.`)
+                .setBgColor('lum-grad-bg-red/50')
+                .setPersist(true)
+                .toJSON()
+            : new Notification()
+                .setTitle(
+                  mode === 'create' ? 'Server submitted!' : 'Server updated!'
+                )
+                .setDescription('Your listing is live.')
+                .setBgColor('lum-grad-bg-green/50')
+                .toJSON()
         );
         await nav(`/serverlist/${result.slug}`);
       } else {
@@ -264,7 +299,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
   });
 
   return (
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {/* Basics */}
       <div class="lum-card gap-3">
         <h2 class="serverlist-panel-heading">
@@ -319,15 +354,73 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
           <Image size={20} />
           Presentation
         </h2>
-        <Label for="banner-url" label="Banner image URL">
+        <Label for="banner-url" label="Banner">
           <Image size={16} q:slot="before-label" />
-          <input
-            id="banner-url"
-            class="lum-input"
-            value={form.bannerUrl}
-            onInput$={(e, el) => (form.bannerUrl = el.value)}
-            placeholder="https://i.imgur.com/yourbanner.png"
-          />
+          <span class="text-lum-text-secondary text-sm" q:slot="after-label">
+            (468 × 60)
+          </span>
+          {bannerPreview.value && (
+            // The same box as on the listing's card, so it is cut the same.
+            <div class="server-card-banner order-none! m-0!">
+              <img
+                src={bannerPreview.value}
+                alt="Banner preview"
+                width={468}
+                height={60}
+                class="server-card-banner-image"
+              />
+            </div>
+          )}
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="lum-btn lum-bg-blue/40 hover:lum-bg-blue focus-within:outline-lum-accent cursor-pointer focus-within:outline-2">
+              <ImageUp size={20} />
+              Upload image
+              <input
+                type="file"
+                accept={BANNER_ACCEPT}
+                class="sr-only"
+                onChange$={async (e, el) => {
+                  await pickBanner(el.files?.[0]);
+                  // So picking the same file again still counts as a change.
+                  el.value = '';
+                }}
+              />
+            </label>
+            <input
+              id="banner-url"
+              class="lum-input min-w-48 flex-1"
+              // An upload is a path on this site, which means nothing here.
+              value={
+                bannerFile.value || form.bannerUrl.startsWith('/')
+                  ? ''
+                  : form.bannerUrl
+              }
+              onInput$={(e, el) => {
+                form.bannerUrl = el.value.trim();
+                bannerFile.value = undefined;
+              }}
+              onChange$={(e, el) => showBanner(el.value.trim())}
+              placeholder="Or paste an image URL"
+            />
+            {bannerPreview.value && (
+              <button
+                type="button"
+                class="lum-btn lum-bg-red/40 hover:lum-bg-red"
+                title="Remove banner"
+                onClick$={() => {
+                  form.bannerUrl = '';
+                  bannerFile.value = undefined;
+                  return showBanner('');
+                }}
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
+          </div>
+          <span class="text-lum-text-secondary text-xs">
+            PNG, JPEG, GIF or WebP, up to {LIMITS.bannerBytes / 1024 / 1024} MB.
+            GIFs can be animated.
+          </span>
         </Label>
         <div class="flex flex-wrap gap-2">
           <Label for="website" label="Website" class="min-w-48 flex-1">
@@ -597,7 +690,11 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
             class="lum-input font-mono text-sm"
             value={form.votifierToken}
             onInput$={(e, el) => (form.votifierToken = el.value)}
-            placeholder="The token from your NuVotifier config"
+            placeholder={
+              tokenHidden
+                ? 'Saved. Enter a new one to replace it.'
+                : 'The token from your NuVotifier config'
+            }
           />
         </Label>
 
@@ -615,23 +712,19 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
               type="button"
               id="test-vote-btn"
               class="lum-btn lum-bg-lum-input-bg/60 hover:lum-bg-lum-input-bg lum-btn-p-1 flex items-center gap-2 text-sm disabled:opacity-50"
-              disabled={
-                testingVotifier.value ||
-                !form.votifierHost?.trim() ||
-                !form.votifierToken?.trim()
-              }
+              disabled={testingVotifier.value || !canTestVote}
               onClick$={handleTestVote}
             >
               <SendHorizonal size={14} />
               {testingVotifier.value ? 'Sending…' : 'Send test vote'}
             </button>
-            {(!form.votifierHost?.trim() || !form.votifierToken?.trim()) && (
+            {!canTestVote && (
               <span class="text-lum-text-secondary flex items-center gap-1 text-xs">
                 <CircleX size={13} class="text-red-400" />
                 Fill in Votifier host and token above first
               </span>
             )}
-            {!!form.votifierHost?.trim() && !!form.votifierToken?.trim() && (
+            {canTestVote && (
               <span class="text-lum-text-secondary flex items-center gap-1 text-xs">
                 <CheckCircle size={13} class="text-green-400" />
                 Votifier configured — ready to test
@@ -639,11 +732,13 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
             )}
           </div>
         </div>
+
+        <Slot name="votifier" />
       </div>
 
       {/* RGBirdflop Preset */}
       <div class="lum-card gap-3">
-        <h2 class="serverlist-panel-heading">
+        <h2 class="serverlist-panel-heading flex-wrap">
           <Palette size={20} />
           RGBirdflop Preset
           <span class="text-lum-text-secondary text-sm font-normal">
@@ -677,50 +772,21 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
             <SelectMenu
               id="preset-select"
               class="lum-bg-lum-input-bg/40 w-full"
-              values={availablePresets.value.map((opt, i) => ({
-                name: opt.name,
-                value: i.toString(),
-                custom: true,
-              }))}
+              customDropdownButton
+              values={[
+                { name: 'None', value: '' },
+                ...availablePresets.value.map((opt, i) => ({
+                  name: opt.name,
+                  value: i.toString(),
+                })),
+              ]}
               onChange$={(e, el) => {
                 selectedPresetIndex.value = el.value;
-                if (el.value === '' || el.value === '-1') {
-                  form.rgbPreset = '';
-                } else {
-                  const idx = parseInt(el.value, 10);
-                  const chosen = availablePresets.value[idx];
-                  if (chosen) {
-                    form.rgbPreset = JSON.stringify(chosen.preset);
-                  }
-                }
+                const chosen = availablePresets.value[parseInt(el.value, 10)];
+                form.rgbPreset = chosen ? JSON.stringify(chosen.preset) : '';
               }}
-              value={
-                selectedPresetIndex.value !== ''
-                  ? selectedPresetIndex.value
-                  : undefined
-              }
+              value={selectedPresetIndex.value}
             >
-              {availablePresets.value.map((opt, i) => (
-                <span
-                  key={i}
-                  q:slot={i.toString()}
-                  class={{
-                    'font-mc tracking-tight break-all': true,
-                    'font-mc-bold': opt.preset.baseFormatting?.bold,
-                    'font-mc-italic': opt.preset.baseFormatting?.italic,
-                    'font-mc-bold-italic':
-                      opt.preset.baseFormatting?.bold &&
-                      opt.preset.baseFormatting?.italic,
-                    [`${opt.preset.colorFormat?.class}`]:
-                      opt.preset.colorFormat?.class,
-                  }}
-                >
-                  <RgbPreview
-                    rgbStore={{ ...rgbDefaults, ...opt.preset }}
-                    shadowLength={2}
-                  />
-                </span>
-              ))}
               <span
                 q:slot="dropdown"
                 class={{
@@ -758,7 +824,7 @@ export default component$<ServerFormProps>(({ mode, initial, plugins }) => {
                     shadowLength={2}
                   />
                 ) : (
-                  '-- None --'
+                  'None'
                 )}
               </span>
             </SelectMenu>

@@ -58,12 +58,14 @@ import {
   toPublicServer,
 } from '~/util/serverlist/queries';
 import { useIsAdmin } from '~/routes/layout';
+import { getServerRole } from '~/util/serverlist/access';
+import { bannerSrc } from '~/util/serverlist/api';
+import { movedOrMissing } from '~/util/serverlist/slugs';
 import ServerCard from '~/components/ServerList/ServerCard';
 import VoteSection from '~/components/ServerList/VoteSection';
 import BannerPanel from '~/components/ServerList/BannerPanel';
 import ClaimPanel from '~/components/ServerList/ClaimPanel';
 import ServerControls from '~/components/ServerList/ServerControls';
-import { useSession } from '~/routes/plugin@auth';
 import PluginCard from '~/components/plugins/PluginCard';
 import { getPluginDetails } from '~/util/plugins/details';
 
@@ -76,7 +78,7 @@ export const useServer = routeLoader$(async (event) => {
     .leftJoin(users, eq(users.id, servers.ownerId))
     .get();
 
-  if (!server) throw event.error(404, 'Server not found');
+  if (!server) throw await movedOrMissing(event, db);
 
   // Lazily re-verify the auto-detected Birdflop badge (at most once/day) so
   // it follows servers that migrate on or off Birdflop without a cron.
@@ -86,22 +88,26 @@ export const useServer = routeLoader$(async (event) => {
     serverRow = { ...serverRow, birdflopHosted: hosted };
   }
 
-  const [votes, status, serverspulse, plugins, history] = await Promise.all([
-    getServerVoteCounts(db, serverRow.id),
-    // One live ping, falling back to the cron-polled status if it fails.
-    getLiveOrStoredStatus(db, serverRow),
-    // Cached ServersPulse payload written by the background poller — a pure
-    // D1 read (never fetches upstream), null when not connected.
-    getPublicServersPulseStats(db, serverRow.id),
-    // Public view: only public, non-hidden plugins (see toPublicServer).
-    getPluginDetails(toPublicServer(serverRow).plugins),
-    getServerHistory(db, serverRow.id),
-  ]);
+  const [role, votes, status, serverspulse, plugins, history] =
+    await Promise.all([
+      getServerRole(db, event, serverRow),
+      getServerVoteCounts(db, serverRow.id),
+      // One live ping, falling back to the cron-polled status if it fails.
+      getLiveOrStoredStatus(db, serverRow),
+      // Cached ServersPulse payload written by the background poller — a pure
+      // D1 read (never fetches upstream), null when not connected.
+      getPublicServersPulseStats(db, serverRow.id),
+      // Public view: only public, non-hidden plugins (see toPublicServer).
+      getPluginDetails(toPublicServer(serverRow).plugins),
+      getServerHistory(db, serverRow.id),
+    ]);
 
   // Strip Votifier secrets and the owner's account details before the row
   // enters the loader payload — it is visible to every visitor.
   return {
     server: toPublicServer(serverRow),
+    // What the person viewing the page may do with it.
+    role,
     owner: toPublicOwner(server.owner),
     status,
     serverspulse,
@@ -147,11 +153,7 @@ const ConnectRow = component$<{
 export default component$(() => {
   const data = useServer().value;
   const s = data.server;
-  const session = useSession();
   const isAdminSig = useIsAdmin();
-  const canManage =
-    isAdminSig.value ||
-    (!!session.value?.user?.id && session.value.user.id === s.ownerId);
   const javaAddr = formatJavaAddress(s);
   const bedrockAddr = formatBedrockAddress(s);
 
@@ -166,9 +168,11 @@ export default component$(() => {
         <ServerControls
           serverId={s.id}
           slug={s.slug}
-          canManage={canManage}
+          role={data.role}
           isAdmin={isAdminSig.value}
           verified={s.verified}
+          featured={s.featured}
+          featuredUntil={s.featuredUntil}
         />
       </div>
 
@@ -229,7 +233,7 @@ export default component$(() => {
 
           {data.serverspulse && <ServersPulsePanel stats={data.serverspulse} />}
 
-          {canManage && <BannerPanel serverId={s.id} name={s.name} />}
+          {data.role && <BannerPanel serverId={s.id} name={s.name} />}
         </div>
 
         <div class="flex flex-col gap-4">
@@ -372,7 +376,7 @@ export const head: DocumentHead = ({ resolveValue }) => {
     name: s.name,
     url,
     description: stripBBCode(s.description).slice(0, 500) || description,
-    ...(s.bannerUrl ? { image: s.bannerUrl } : {}),
+    ...(s.bannerUrl ? { image: bannerSrc(s.bannerUrl) } : {}),
     game: {
       '@type': 'VideoGame',
       name: 'Minecraft',
