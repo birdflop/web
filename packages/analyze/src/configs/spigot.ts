@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../types.js';
+import { matchesBoolean } from './values.js';
 export default function getConfig() {
   return {
     'entity-activation-range.animals': [
@@ -8,9 +9,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['animals']
+                  ]?.['animals']
                 ) >= 32
               );
             },
@@ -28,9 +29,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['monsters']
+                  ]?.['monsters']
                 ) >= 32
               );
             },
@@ -48,9 +49,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['misc']
+                  ]?.['misc']
                 ) >= 16
               );
             },
@@ -68,9 +69,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['water']
+                  ]?.['water']
                 ) >= 16
               );
             },
@@ -88,9 +89,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['villagers']
+                  ]?.['villagers']
                 ) >= 32
               );
             },
@@ -106,10 +107,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.spigot['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.spigot['world-settings']?.['default']?.[
                   'entity-activation-range'
-                ]['tick-inactive-villagers'] == 'true'
+                ]?.['tick-inactive-villagers'],
+                true
               );
             },
             vars: ['spigot'],
@@ -126,9 +128,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['villagers-max-per-tick']
+                  ]?.['wake-up-inactive']?.['villagers-max-per-tick']
                 ) >= 1
               );
             },
@@ -138,9 +140,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['villagers-for']
+                  ]?.['wake-up-inactive']?.['villagers-for']
                 ) >= 100
               );
             },
@@ -158,9 +160,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['flying-monsters-max-per-tick']
+                  ]?.['wake-up-inactive']?.['flying-monsters-max-per-tick']
                 ) >= 1
               );
             },
@@ -170,9 +172,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['flying-monsters-for']
+                  ]?.['wake-up-inactive']?.['flying-monsters-for']
                 ) >= 100
               );
             },
@@ -190,9 +192,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['villagers-max-per-tick']
+                  ]?.['wake-up-inactive']?.['villagers-max-per-tick']
                 ) >= 4
               );
             },
@@ -210,9 +212,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['animals-max-per-tick']
+                  ]?.['wake-up-inactive']?.['animals-max-per-tick']
                 ) >= 1
               );
             },
@@ -222,9 +224,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['animals-for']
+                  ]?.['wake-up-inactive']?.['animals-for']
                 ) >= 100
               );
             },
@@ -242,9 +244,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['monsters-max-per-tick']
+                  ]?.['wake-up-inactive']?.['monsters-max-per-tick']
                 ) >= 8
               );
             },
@@ -262,9 +264,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['flying-monsters-max-per-tick']
+                  ]?.['wake-up-inactive']?.['flying-monsters-max-per-tick']
                 ) >= 8
               );
             },
@@ -282,9 +284,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['animals-max-per-tick']
+                  ]?.['wake-up-inactive']?.['animals-max-per-tick']
                 ) >= 4
               );
             },
@@ -302,9 +304,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['monsters-max-per-tick']
+                  ]?.['wake-up-inactive']?.['monsters-max-per-tick']
                 ) >= 1
               );
             },
@@ -314,9 +316,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'entity-activation-range'
-                  ]['wake-up-inactive']['monsters-for']
+                  ]?.['wake-up-inactive']?.['monsters-for']
                 ) >= 100
               );
             },
@@ -334,7 +336,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'arrow-despawn-rate'
                   ]
                 ) >= 1200
@@ -354,9 +356,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseFloat(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'merge-radius'
-                  ]['item']
+                  ]?.['item']
                 ) <= 2.5
               );
             },
@@ -374,9 +376,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseFloat(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'merge-radius'
-                  ]['exp']
+                  ]?.['exp']
                 ) <= 3.0
               );
             },
@@ -394,7 +396,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.spigot['world-settings']['default'][
+                  dict_of_vars.spigot['world-settings']?.['default']?.[
                     'max-entity-collisions'
                   ]
                 ) >= 8

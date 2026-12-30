@@ -7,8 +7,9 @@ export default function getConfig() {
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                parseInt(dict_of_vars.bukkit['chunk-gc']['period-in-ticks']) >=
-                600
+                parseInt(
+                  dict_of_vars.bukkit['chunk-gc']?.['period-in-ticks']
+                ) >= 600
               );
             },
             vars: ['bukkit'],
@@ -24,8 +25,9 @@ export default function getConfig() {
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                parseInt(dict_of_vars.bukkit['ticks-per']['monster-spawns']) ==
-                1
+                parseInt(
+                  dict_of_vars.bukkit['ticks-per']?.['monster-spawns']
+                ) == 1
               );
             },
             vars: ['bukkit'],
@@ -41,7 +43,8 @@ export default function getConfig() {
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                parseInt(dict_of_vars.bukkit['spawn-limits']['monsters']) >= 70
+                parseInt(dict_of_vars.bukkit['spawn-limits']?.['monsters']) >=
+                70
               );
             },
             vars: ['bukkit'],
@@ -58,7 +61,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.bukkit['spawn-limits']['water-ambient']
+                  dict_of_vars.bukkit['spawn-limits']?.['water-ambient']
                 ) >= 20
               );
             },
@@ -75,7 +78,7 @@ export default function getConfig() {
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                parseInt(dict_of_vars.bukkit['spawn-limits']['ambient']) >= 15
+                parseInt(dict_of_vars.bukkit['spawn-limits']?.['ambient']) >= 15
               );
             },
             vars: ['bukkit'],
@@ -91,7 +94,7 @@ export default function getConfig() {
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                parseInt(dict_of_vars.bukkit['spawn-limits']['animals']) >= 10
+                parseInt(dict_of_vars.bukkit['spawn-limits']?.['animals']) >= 10
               );
             },
             vars: ['bukkit'],
@@ -108,7 +111,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.bukkit['spawn-limits']['water-animals']
+                  dict_of_vars.bukkit['spawn-limits']?.['water-animals']
                 ) >= 15
               );
             },

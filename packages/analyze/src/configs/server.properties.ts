@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../types.js';
+import { matchesBoolean } from './values.js';
 export default function getConfig() {
   return {
     'online-mode': [
@@ -6,24 +7,35 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return !dict_of_vars.server_properties['online-mode'];
+              return matchesBoolean(
+                dict_of_vars.server_properties['online-mode'],
+                false
+              );
             },
             vars: ['server_properties'],
           },
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return dict_of_vars.spigot.settings.bungeecord == 'false';
+              return matchesBoolean(
+                dict_of_vars.spigot.settings?.bungeecord,
+                false
+              );
             },
             vars: ['spigot'],
           },
           {
             bool: (dict_of_vars: DictOfVars) => {
               return (
-                dict_of_vars.paper.settings['velocity-support'][
-                  'online-mode'
-                ] == 'false' ||
-                dict_of_vars.paper.settings['velocity-support'].enabled ==
-                  'false'
+                matchesBoolean(
+                  dict_of_vars.paper.settings?.['velocity-support']?.[
+                    'online-mode'
+                  ],
+                  false
+                ) ||
+                matchesBoolean(
+                  dict_of_vars.paper.settings?.['velocity-support']?.enabled,
+                  false
+                )
               );
             },
             vars: ['paper'],
@@ -50,7 +62,10 @@ export default function getConfig() {
           },
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return dict_of_vars.spigot['settings']['bungeecord'] == 'false';
+              return matchesBoolean(
+                dict_of_vars.spigot['settings']?.['bungeecord'],
+                false
+              );
             },
             vars: ['spigot'],
           },
