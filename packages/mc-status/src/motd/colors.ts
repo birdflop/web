@@ -40,7 +40,7 @@ export function normalizeHexColor(input: string): string | null {
   if (!input) return null;
   const trimmed = input.trim().toLowerCase();
 
-  if (trimmed in NAMED_COLORS) {
+  if (Object.hasOwn(NAMED_COLORS, trimmed)) {
     return NAMED_COLORS[trimmed];
   }
 

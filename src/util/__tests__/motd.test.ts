@@ -9,6 +9,10 @@ import {
   parseMotdLine,
   shadowColor,
 } from '../motd';
+import {
+  MC_COLORS as PALETTE,
+  normalizeHexColor,
+} from '@birdflop/mc-status/motd';
 
 const text = (line: string) =>
   parseMotdLine(line)
@@ -16,6 +20,15 @@ const text = (line: string) =>
     .join('');
 
 describe('MOTD designer parsing (src/util/motd)', () => {
+  it('accepts the named palette and its short aliases only', () => {
+    for (const { name, hex } of PALETTE) {
+      expect(normalizeHexColor(name)).toBe(hex);
+      expect(normalizeHexColor(name.replace('_', '').toUpperCase())).toBe(hex);
+    }
+    expect(normalizeHexColor('reset')).toBe('#FFFFFF');
+    expect(normalizeHexColor('constructor')).toBeNull();
+  });
+
   it('applies legacy colors after a hex color', () => {
     const runs = parseMotdLine('&#FF54A1Pink &aGreen');
     expect(runs.map((r) => r.style.color)).toEqual(['#FF54A1', '#55FF55']);

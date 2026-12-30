@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../types.js';
+import { matchesBoolean } from './values.js';
 export default function getConfig() {
   return {
     'settings.use-alternate-keepalive': [
@@ -6,9 +7,9 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.purpur['settings']['use-alternate-keepalive'] ==
-                'false'
+              return matchesBoolean(
+                dict_of_vars.purpur['settings']?.['use-alternate-keepalive'],
+                false
               );
             },
             vars: ['purpur'],
@@ -31,9 +32,9 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.purpur['settings']['use-alternate-keepalive'] ==
-                'true'
+              return matchesBoolean(
+                dict_of_vars.purpur['settings']?.['use-alternate-keepalive'],
+                true
               );
             },
             vars: ['purpur'],
@@ -58,10 +59,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.purpur['settings'][
+              return matchesBoolean(
+                dict_of_vars.purpur['settings']?.[
                   'dont-send-useless-entity-packets'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['purpur'],
@@ -78,9 +80,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.purpur['world-settings']['default']['mobs'][
-                    'villager'
-                  ]['brain-ticks']
+                  dict_of_vars.purpur['world-settings']?.['default']?.[
+                    'mobs'
+                  ]?.['villager']?.['brain-ticks']
                 ) == 1
               );
             },
@@ -98,9 +100,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.purpur['world-settings']['default']['mobs'][
-                    'villager'
-                  ]['spawn-iron-golem']['radius']
+                  dict_of_vars.purpur['world-settings']?.['default']?.[
+                    'mobs'
+                  ]?.['villager']?.['spawn-iron-golem']?.['radius']
                 ) == 0
               );
             },
@@ -116,10 +118,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.purpur['world-settings']['default']['mobs'][
+              return matchesBoolean(
+                dict_of_vars.purpur['world-settings']?.['default']?.['mobs']?.[
                   'zombie'
-                ]['aggressive-towards-villager-when-lagging'] == 'true'
+                ]?.['aggressive-towards-villager-when-lagging'],
+                true
               );
             },
             vars: ['purpur'],
@@ -134,10 +137,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.purpur['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.purpur['world-settings']?.['default']?.[
                   'gameplay-mechanics'
-                ]['player']['teleport-if-outside-border'] == 'false'
+                ]?.['player']?.['teleport-if-outside-border'],
+                false
               );
             },
             vars: ['purpur'],

@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../../types.js';
+import { matchesBoolean } from '../values.js';
 export default function getConfig() {
   return {
     'max-auto-save-chunks-per-tick': [
@@ -8,7 +9,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'max-auto-save-chunks-per-tick'
                   ]
                 ) >= 24
@@ -26,10 +27,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'optimize-explosions'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -46,7 +48,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'mob-spawner-tick-rate'
                   ]
                 ) == 1
@@ -64,10 +66,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'game-mechanics'
-                ]['disable-chest-cat-detection'] == 'false'
+                ]?.['disable-chest-cat-detection'],
+                false
               );
             },
             vars: ['paper'],
@@ -84,7 +87,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'container-update-tick-rate'
                   ]
                 ) == 1
@@ -104,7 +107,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'grass-spread-tick-rate'
                   ]
                 ) == 1
@@ -124,9 +127,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'despawn-ranges'
-                  ]['soft']
+                  ]?.['soft']
                 ) >= 32
               );
             },
@@ -144,9 +147,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'despawn-ranges'
-                  ]['hard']
+                  ]?.['hard']
                 ) >= 128
               );
             },
@@ -162,10 +165,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default']['hopper'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.['hopper']?.[
                   'disable-move-event'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -182,7 +186,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'non-player-arrow-despawn-rate'
                   ]
                 ) == -1
@@ -202,7 +206,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'creative-arrow-despawn-rate'
                   ]
                 ) == -1
@@ -220,10 +224,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'prevent-moving-into-unloaded-chunks'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -238,10 +243,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'use-faster-eigencraft-redstone'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -256,10 +262,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'fix-climbing-bypassing-cramming-rule'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -274,10 +281,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'armor-stands-do-collision-entity-lookups'
-                ] == 'true'
+                ],
+                true
               );
             },
             vars: ['paper'],
@@ -292,10 +300,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'armor-stands-tick'
-                ] == 'true'
+                ],
+                true
               );
             },
             vars: ['paper'],
@@ -340,10 +349,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'per-player-mob-spawns'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -358,10 +368,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'alt-item-despawn-rate'
-                ]['enabled'] == 'false'
+                ]?.['enabled'],
+                false
               );
             },
             vars: ['paper'],
@@ -378,9 +389,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'entity-per-chunk-save-limit'
-                  ]['experience_orb']
+                  ]?.['experience_orb']
                 ) == -1
               );
             },
@@ -398,9 +409,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'entity-per-chunk-save-limit'
-                  ]['snowball']
+                  ]?.['snowball']
                 ) == -1
               );
             },
@@ -418,9 +429,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'entity-per-chunk-save-limit'
-                  ]['ender_pearl']
+                  ]?.['ender_pearl']
                 ) == -1
               );
             },
@@ -438,9 +449,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-settings']['default'][
+                  dict_of_vars.paper['world-settings']?.['default']?.[
                     'entity-per-chunk-save-limit'
-                  ]['arrow']
+                  ]?.['arrow']
                 ) == -1
               );
             },

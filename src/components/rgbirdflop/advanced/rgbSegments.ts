@@ -1,4 +1,5 @@
 import {
+  segmentText,
   sortColors,
   rgbColorDefaultsWithColorMode,
 } from '@birdflop/rgbirdflop';
@@ -16,17 +17,6 @@ function cloneStyle(s: SegmentType): SegmentType {
     ...s,
     colors: [...s.colors],
   };
-}
-
-/** Split text into chunks of `colorLength` codepoints (surrogate-safe). */
-export function chunkText(text: string, colorLength?: number): string[] {
-  let len = colorLength ?? 1;
-  if (!len || len < 1) len = 1;
-  const out: string[] = [];
-  const arr = Array.from(text);
-  for (let i = 0; i < arr.length; i += len)
-    out.push(arr.slice(i, i + len).join(''));
-  return out;
 }
 
 /**
@@ -62,20 +52,33 @@ function flatten(segments: SegmentType[]): FlatChar[] {
   return out;
 }
 
-/** Coalesce consecutive equal-key chars back into segments. Idempotent normalization. */
-function regroup(chars: FlatChar[]): SegmentType[] {
+/** An edit can join characters across a style boundary. Keep the leading
+ * character's style and never insert a color code inside the new grapheme. */
+function regroup(
+  chars: FlatChar[],
+  change?: { start: number; end: number; mutate: (style: SegmentType) => void }
+): SegmentType[] {
   if (chars.length === 0) return [];
   const segs: SegmentType[] = [];
   let curKey: string | null = null;
   let cur: SegmentType | null = null;
-  for (const { ch, style } of chars) {
-    const k = styleKey(style);
+  let offset = 0;
+  let previous: SegmentType | undefined;
+  for (const ch of segmentText(chars.map((c) => c.ch).join(''))) {
+    let style = chars[offset].style;
+    if (change && offset < change.end && offset + ch.length > change.start) {
+      style = cloneStyle(style);
+      change.mutate(style);
+    }
+    offset += ch.length;
+    const k: string | null = previous === style ? curKey : styleKey(style);
     if (cur === null || k !== curKey) {
       cur = { ...cloneStyle(style), text: '' };
       segs.push(cur);
       curKey = k;
     }
     cur.text += ch;
+    previous = style;
   }
   return segs;
 }
@@ -139,7 +142,7 @@ export function applyTextDiff(
   return regroup(next);
 }
 
-/** Apply a style mutation to every char in [start, end). Clones on write. */
+/** Apply a style to graphemes touched by the textarea range [start, end). */
 export function applyStyleToRange(
   segments: SegmentType[],
   start: number,
@@ -151,12 +154,7 @@ export function applyStyleToRange(
   const lo = Math.max(0, start);
   const hi = Math.min(chars.length, end);
   if (lo >= hi) return segments;
-  for (let i = lo; i < hi; i++) {
-    const ns = cloneStyle(chars[i].style);
-    mutate(ns);
-    chars[i] = { ch: chars[i].ch, style: ns };
-  }
-  return regroup(chars);
+  return regroup(chars, { start: lo, end: hi, mutate });
 }
 
 /** The char range [start, end) occupied by segment `index`. */

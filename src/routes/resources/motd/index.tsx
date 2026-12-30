@@ -36,6 +36,10 @@ import darkBackgrounds, {
   lightBackgrounds,
 } from '~/components/Elements/Background';
 import { obfuscateText } from '~/util/rgb/obfuscator';
+import {
+  focusColorPicker,
+  opensColorPicker,
+} from '~/components/rgbirdflop/colorPickerFocus';
 import { getFormattingClasses } from '~/components/rgbirdflop/preview';
 
 const createImage = (src: string) =>
@@ -197,16 +201,17 @@ export default component$(() => {
   const customColor = useSignal('#54daf4');
   const opened = useSignal(false);
 
+  const colorField = useSignal<HTMLInputElement>();
+  const colorContainer = useSignal<HTMLDivElement>();
+  const popupId = 'motd-custom-color-popup';
   useOnDocument(
-    'click',
-    $((e) => {
+    'pointerdown',
+    $((event) => {
       if (
-        e.target instanceof HTMLElement &&
-        !e.target.closest('#motd-custom-color-popup') &&
-        !e.target.closest('#motd-custom-color-container')
-      ) {
+        event.target instanceof Node &&
+        !colorContainer.value?.contains(event.target)
+      )
         opened.value = false;
-      }
     })
   );
   const Backgrounds = [...darkBackgrounds, ...lightBackgrounds];
@@ -259,7 +264,7 @@ export default component$(() => {
             <p class="text-lum-text-secondary text-sm">
               {t('motd.colors@@Colors')}
             </p>
-            <div class="flex flex-wrap gap-1">
+            <div class="relative flex flex-wrap gap-1">
               {MC_COLORS.map((c) => (
                 <button
                   key={c.code}
@@ -271,11 +276,28 @@ export default component$(() => {
                 />
               ))}
               <div
-                class="relative flex items-center gap-1"
+                class="flex items-center gap-1"
                 id="motd-custom-color-container"
+                ref={colorContainer}
+                onKeyDown$={(event) => {
+                  if (event.key !== 'Escape' || !opened.value) return;
+                  opened.value = false;
+                  colorField.value?.focus({ preventScroll: true });
+                }}
+                onFocusOut$={(event, container) => {
+                  if (
+                    event.relatedTarget instanceof Node &&
+                    !container.contains(event.relatedTarget)
+                  )
+                    opened.value = false;
+                }}
               >
                 <input
-                  key="motd-custom-color-input"
+                  ref={colorField}
+                  aria-label={`${t('rgb.colors.color@@Color')} (hex)`}
+                  aria-controls={popupId}
+                  aria-expanded={opened.value}
+                  aria-keyshortcuts="ArrowDown"
                   id="motd-custom-color-input"
                   class={{
                     'text-gray-400 hover:text-gray-400':
@@ -295,29 +317,20 @@ export default component$(() => {
                       return;
                     }
                     customColor.value = hex;
-
-                    // set the color picker's value and trigger input to update color picker
-                    if (!opened.value) return;
-                    const picker = document.getElementById(
-                      'motd-custom-color-picker'
-                    )!;
-                    picker.dataset.value = el.value;
-                    picker.dispatchEvent(new Event('input'));
                   }}
-                  onFocus$={() => {
+                  onFocus$={(event) => {
+                    if (
+                      event.relatedTarget instanceof Node &&
+                      colorContainer.value?.contains(event.relatedTarget)
+                    )
+                      return;
                     opened.value = true;
-
-                    const picker = document.getElementById(
-                      'motd-custom-color-picker'
-                    )!;
-                    const popup = document.getElementById(
-                      'motd-custom-color-popup'
-                    );
-                    if (!picker || !popup) return;
-
-                    // set the color picker's value and trigger input to update color picker
-                    picker.dataset.value = customColor.value;
-                    picker.dispatchEvent(new Event('input'));
+                  }}
+                  onClick$={() => (opened.value = true)}
+                  onKeyDown$={(event, input) => {
+                    if (!opensColorPicker(event)) return;
+                    opened.value = true;
+                    focusColorPicker(input, popupId);
                   }}
                 />
                 <button
@@ -331,13 +344,15 @@ export default component$(() => {
                 </button>
 
                 <div
-                  id="motd-custom-color-popup"
+                  id={popupId}
+                  role="group"
+                  aria-label={t('motd.colors@@Colors')}
                   stoppropagation:mousedown
                   stoppropagation:click
                   class={{
                     flex: opened.value,
                     hidden: !opened.value,
-                    'absolute top-10 left-0 z-10 flex-col gap-2 motion-safe:transition-all': true,
+                    'absolute top-full right-0 z-10 mt-2 w-full max-w-80 flex-col gap-2 sm:w-max sm:max-w-none': true,
                     'animate-in fade-in slide-in-from-top-2': true,
                   }}
                   style={{
@@ -346,6 +361,7 @@ export default component$(() => {
                 >
                   <ColorPicker
                     id="motd-custom-color-picker"
+                    class="max-sm:flex! max-sm:flex-col! max-sm:items-center!"
                     value={customColor.value}
                     onInput$={(newColor) => {
                       customColor.value = newColor;

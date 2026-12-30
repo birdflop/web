@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../../types.js';
+import { matchesBoolean } from '../values.js';
 export default function getConfig() {
   return {
     ClearLag: {
@@ -119,10 +120,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'phantoms-only-attack-insomniacs'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -136,10 +138,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-settings']['default'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-settings']?.['default']?.[
                   'phantoms-only-attack-insomniacs'
-                ] == 'true'
+                ],
+                true
               );
             },
             vars: ['paper'],

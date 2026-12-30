@@ -23,7 +23,7 @@ const timings = {
 };
 
 // Isolate version checks from unrelated plugin configuration rules.
-vi.mock('../src/functions/evalField.js', () => ({ default: vi.fn() }));
+vi.mock('../src/functions/evalField.js', () => ({ default: () => [] }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -60,7 +60,7 @@ describe.each([
     expect(fields.some((field) => field.name === '❌ Outdated')).toBe(false);
     expect(fetch).toHaveBeenLastCalledWith(
       'https://api.purpurmc.org/v2/purpur',
-      { signal: expect.any(AbortSignal) }
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 

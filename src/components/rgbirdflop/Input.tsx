@@ -22,6 +22,7 @@ import { rgbStoreContext } from '~/components/rgbirdflop/RGBirdflop';
 import { getClassObject, SelectMenu } from '@luminescent/ui-qwik';
 import Formatting from '~/components/rgbirdflop/Formatting';
 import { generateOutput } from '@birdflop/rgbirdflop';
+import { caretOffsetAtPoint, isLineBreak } from './previewText';
 import {
   applyTextDiff,
   combinedText,
@@ -104,70 +105,18 @@ const InputField = component$(
           end,
         };
       }
-      console.log('Selection updated:', selection.value);
     });
 
     const getIndexFromXY = $(
       (clientX: number, clientY: number, container: HTMLElement) => {
         const spans = container.querySelectorAll<HTMLElement>('.char-span');
-        if (spans.length === 0) return 0;
-
-        const textLength =
-          container.querySelector('textarea')?.value.length ?? spans.length;
-        let maxBottom = -Infinity;
-        let minTop = Infinity;
-        let minDistY = Infinity;
-        const spansWithDist = [];
-
-        for (let i = 0; i < spans.length; i++) {
-          const el = spans[i];
-          const rect = el.getBoundingClientRect();
-          maxBottom = Math.max(maxBottom, rect.bottom);
-          minTop = Math.min(minTop, rect.top);
-          const distY = Math.max(0, rect.top - clientY, clientY - rect.bottom);
-          minDistY = Math.min(minDistY, distY);
-          const isNewline =
-            el.getAttribute('data-text') === '\n' ||
-            el.getAttribute('data-text') === '\r';
-          const index = Number(el.dataset.index ?? i);
-          const end =
-            i + 1 === spans.length
-              ? textLength
-              : Number(spans[i + 1].dataset.index ?? i + 1);
-          spansWithDist.push({ index, end, rect, distY, isNewline });
-        }
-
-        if (clientY > maxBottom + 10) {
-          return textLength;
-        }
-        if (clientY < minTop - 10) {
-          return 0;
-        }
-
-        const closestLineSpans = spansWithDist.filter(
-          (item) => item.distY <= minDistY + 5
-        );
-
-        if (closestLineSpans.length === 0) return textLength;
-
-        closestLineSpans.sort((a, b) => a.rect.left - b.rect.left);
-
-        for (let i = 0; i < closestLineSpans.length; i++) {
-          const item = closestLineSpans[i];
-          if (item.isNewline) {
-            if (clientX < item.rect.right) {
-              return item.index;
-            }
-          } else {
-            const charMiddle = item.rect.left + item.rect.width / 2;
-            if (clientX < charMiddle) {
-              return item.index;
-            }
-          }
-        }
-
-        const lastItem = closestLineSpans[closestLineSpans.length - 1];
-        return lastItem.isNewline ? lastItem.index : lastItem.end;
+        const targets = Array.from(spans, (el) => ({
+          start: Number(el.dataset.index),
+          end: Number(el.dataset.end),
+          newline: isLineBreak(el.dataset.text ?? ''),
+          rect: el.getBoundingClientRect(),
+        }));
+        return caretOffsetAtPoint(targets, clientX, clientY);
       }
     );
 

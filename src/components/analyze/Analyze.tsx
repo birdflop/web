@@ -1,14 +1,27 @@
 import { Label } from '@luminescent/ui-qwik';
-import { Slot, component$, useSignal } from '@qwik.dev/core';
-import { Link } from '@qwik.dev/router';
+import { Slot, component$, useComputed$, useSignal } from '@qwik.dev/core';
+import { Link, useNavigate } from '@qwik.dev/router';
+import { parseReportLink } from '@birdflop/analyze';
+import { reportPath } from '~/util/analysisLinks';
 import Clipboard from 'lucide-icons-qwik/icons/Clipboard';
 import Zap from 'lucide-icons-qwik/icons/Zap';
 import { inlineTranslate } from 'qwik-speak';
 
 export default component$(() => {
   const t = inlineTranslate();
-  const redirect = useSignal('');
-  const error = useSignal('');
+  const navigate = useNavigate();
+  const link = useSignal('');
+  const report = useComputed$(() => parseReportLink(link.value));
+  const redirect = useComputed$(() => {
+    const parsed = report.value;
+    return parsed && parsed !== 'spigot' ? reportPath(parsed) : '';
+  });
+  const error = useComputed$(() => {
+    if (!link.value.trim() || redirect.value) return '';
+    return report.value === 'spigot'
+      ? 'Spigot timings have limited information. Please use a Spark profile or Paper Timings report.'
+      : 'Enter a Spark profile or Paper Timings link.';
+  });
 
   return (
     <section class="page-container">
@@ -49,65 +62,42 @@ export default component$(() => {
           class="lum-input mt-1 w-full"
           id="link"
           placeholder="https://spark.lucko.me/..."
-          onInput$={(e, el) => {
-            const link = el.value;
-            redirect.value = '';
-            let code;
-            if (
-              link.startsWith('https://www.spigotmc.org/go/timings?url=') ||
-              link.startsWith('https://spigotmc.org/go/timings?url=')
-            ) {
-              error.value =
-                "❌ Spigot timings have limited information. Switch to Purpur (or Paper) for better timings analysis. All your plugins will be compatible, and if you don't like it, you can easily switch back.";
-            } else if (link.startsWith('https://spark.lucko.me')) {
-              code = link.replace('https://spark.lucko.me/', '');
-            } else if (link.startsWith('https://timin')) {
-              code = link
-                .replace('/d=', '/?id=')
-                .replace('timin.gs', 'timings.aikar.co')
-                .split('#')[0]
-                .split('\n')[0]
-                .split('/?id=')[1];
-            } else {
-              error.value = '❌ This is an invalid link.';
+          bind:value={link}
+          aria-invalid={!!error.value}
+          aria-describedby="analysis-link-status"
+          onKeyDown$={async (event) => {
+            if (event.key === 'Enter' && !event.isComposing && redirect.value) {
+              await navigate(redirect.value);
             }
-            if (code) redirect.value = `/resources/analyze/${code}`;
           }}
         />
       </Label>
 
       <p
-        class={{
-          'mt-3 text-red-400': true,
-          hidden: !error.value,
-        }}
+        id="analysis-link-status"
+        role="status"
+        class="mt-3 text-red-400 empty:hidden"
       >
         {error.value}
       </p>
-      <div
-        class={{
-          'mt-3 flex': true,
-          hidden: !redirect.value,
-        }}
-      >
-        <Link
-          href={redirect.value}
-          class="lum-btn lum-bg-blue hover:lum-bg-blue"
-        >
-          Submit
-        </Link>
-      </div>
+      {redirect.value && (
+        <div class="mt-3 flex">
+          <Link
+            href={redirect.value}
+            prefetch={false}
+            class="lum-btn lum-bg-blue hover:lum-bg-blue"
+          >
+            Submit
+          </Link>
+        </div>
+      )}
 
       <p class="my-12">
         {t(
           'analyze.linkDescription@@You can also copy the timings or profile id into a link'
         )}
         <br />
-        <span class="text-lum-text-secondary">
-          https://birdflop.com/resources/analyze/[id]
-        </span>
-        <br />
-        <span class="text-lum-text-secondary">
+        <span class="text-lum-text-secondary wrap-anywhere">
           https://birdflop.com/resources/analyze/[id]
         </span>
         <br />

@@ -60,6 +60,7 @@ export default component$(() => {
       nohamburger
       colorClass="lum-grad-bg-nav-bg sm:border-b-lum-border/10 sm:shadow-lg"
       mobileNavProps={{
+        class: 'max-[370px]:[&>a]:px-0! max-[370px]:[&>div>button]:px-0!',
         style: {
           '--lum-border-radius': '1.5rem',
         },
@@ -67,7 +68,7 @@ export default component$(() => {
     >
       <Link q:slot="start" href="/" class="nav-btn p-2">
         <Birdflop size={24} fillGradient={['#54daf4', '#545eb6']} />
-        <span class="-ml-1 font-semibold">Birdflop</span>
+        <span class="-ml-1 font-semibold max-[370px]:sr-only">Birdflop</span>
         <div
           class={{
             'transition-all': true,
@@ -77,22 +78,29 @@ export default component$(() => {
           <Loader2 size={16} class="animate-spin" />
         </div>
       </Link>
-      <Link q:slot="end" href="/docs" class="nav-btn hidden sm:flex">
+      <Link
+        q:slot="end"
+        href="/docs"
+        title={t('nav.docs@@Docs')}
+        class="nav-btn hidden max-md:p-2 sm:flex"
+      >
         <Book size={20} />
-        {t('nav.docs@@Docs')}
+        <span class="max-md:sr-only">{t('nav.docs@@Docs')}</span>
       </Link>
       <Dropdown
         id="nav-hosting"
+        title={t('nav.hosting.title@@Hosting')}
+        outerProps={{ class: 'hidden sm:block' }}
         q:slot="end"
         hover
         panelProps={{
           class: 'nav-panel',
         }}
-        class="lum-bg-transparent hover:lum-bg-nav-bg hidden sm:flex"
+        class="lum-bg-transparent hover:lum-bg-nav-bg max-lg:p-2"
       >
         <Fragment q:slot="dropdown">
           <Birdflop size={20} />
-          {t('nav.hosting.title@@Hosting')}
+          <span class="max-lg:sr-only">{t('nav.hosting.title@@Hosting')}</span>
         </Fragment>
         <a class="nav-menu-link" href="https://panel.birdflop.com/">
           <AppWindow size={20} />
@@ -113,16 +121,20 @@ export default component$(() => {
       </Dropdown>
       <Dropdown
         id="nav-resources"
+        title={t('nav.resources.title@@Resources')}
+        outerProps={{ class: 'hidden sm:block' }}
         q:slot="end"
         hover
         panelProps={{
           class: 'nav-panel',
         }}
-        class="lum-bg-transparent hover:lum-bg-nav-bg hidden sm:flex"
+        class="lum-bg-transparent hover:lum-bg-nav-bg max-lg:p-2"
       >
         <Fragment q:slot="dropdown">
           <Box size={20} />
-          {t('nav.resources.title@@Resources')}
+          <span class="max-lg:sr-only">
+            {t('nav.resources.title@@Resources')}
+          </span>
         </Fragment>
         <Link href="/resources/rgb" class="nav-menu-link">
           <Palette size={20} />
@@ -153,9 +165,16 @@ export default component$(() => {
           {t('nav.resources.more@@More Resources')}
         </Link>
       </Dropdown>
-      <Link q:slot="end" href="/serverlist" class="nav-btn">
+      <Link
+        q:slot="end"
+        href="/serverlist"
+        title={t('nav.resources.serverList.title@@Server List')}
+        class="nav-btn max-xl:p-2"
+      >
         <Gamepad2 size={20} />
-        {t('nav.resources.serverList.title@@Server List')}
+        <span class="max-xl:sr-only">
+          {t('nav.resources.serverList.title@@Server List')}
+        </span>
       </Link>
       <SelectMenu
         align="right"
@@ -205,6 +224,7 @@ export default component$(() => {
         q:slot="end"
         class="lum-bg-transparent hover:lum-bg-nav-bg gap-1 p-2"
         id="profile"
+        title={session.value?.user?.name || t('nav.profile.login@@Login')}
         panelProps={{
           class: 'nav-panel',
         }}
@@ -217,8 +237,15 @@ export default component$(() => {
               size={20}
             />
           )}
-          {session.value?.user?.name}
-          {!session.value?.user && t('nav.profile.login@@Login')}
+          {!session.value?.user?.image &&
+            (session.value?.user ? (
+              <User size={20} class="xl:hidden" />
+            ) : (
+              <LogIn size={20} class="xl:hidden" />
+            ))}
+          <span class="max-w-32 truncate max-xl:sr-only">
+            {session.value?.user?.name || t('nav.profile.login@@Login')}
+          </span>
         </Fragment>
         <Link
           href="https://panel.birdflop.com/"
@@ -276,10 +303,10 @@ export default component$(() => {
       </Link>
       <Dropdown
         q:slot="mobile"
-        id="nav-hosting"
+        id="nav-mobile-hosting"
         noChevron
         top
-        align="center"
+        align="left"
         panelProps={{
           class: 'nav-panel rounded-lum-1',
         }}
@@ -324,7 +351,7 @@ export default component$(() => {
       </Link>
       <Dropdown
         q:slot="mobile"
-        id="nav-hosting"
+        id="nav-mobile-resources"
         noChevron
         top
         align="right"

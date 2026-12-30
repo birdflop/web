@@ -1,4 +1,5 @@
 import type { DictOfVars } from '../../types.js';
+import { matchesBoolean } from '../values.js';
 export default function getConfig() {
   return {
     'chunks.max-auto-save-chunks-per-tick': [
@@ -8,7 +9,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['chunks'][
+                  dict_of_vars.paper['world-defaults.yml']?.['chunks']?.[
                     'max-auto-save-chunks-per-tick'
                   ]
                 ) >= 24
@@ -27,10 +28,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['environment'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['environment']?.[
                   'optimize-explosions'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -47,7 +49,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['tick-rates'][
+                  dict_of_vars.paper['world-defaults.yml']?.['tick-rates']?.[
                     'mob-spawner'
                   ]
                 ) == 1
@@ -66,10 +68,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'behavior'
-                ]['disable-chest-cat-detection'] == 'false'
+                ]?.['disable-chest-cat-detection'],
+                false
               );
             },
             vars: ['paper'],
@@ -86,7 +89,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['tick-rates'][
+                  dict_of_vars.paper['world-defaults.yml']?.['tick-rates']?.[
                     'container-update'
                   ]
                 ) == 1
@@ -107,7 +110,7 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['tick-rates'][
+                  dict_of_vars.paper['world-defaults.yml']?.['tick-rates']?.[
                     'grass-spread'
                   ]
                 ) == 1
@@ -128,9 +131,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['ambient']['soft']
+                  ]?.['despawn-ranges']?.['ambient']?.['soft']
                 ) >= 32
               );
             },
@@ -149,9 +152,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['ambient']['hard']
+                  ]?.['despawn-ranges']?.['ambient']?.['hard']
                 ) >= 128
               );
             },
@@ -170,9 +173,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['axolotls']['soft']
+                  ]?.['despawn-ranges']?.['axolotls']?.['soft']
                 ) >= 32
               );
             },
@@ -191,9 +194,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['axolotls']['hard']
+                  ]?.['despawn-ranges']?.['axolotls']?.['hard']
                 ) >= 128
               );
             },
@@ -212,9 +215,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['creature']['soft']
+                  ]?.['despawn-ranges']?.['creature']?.['soft']
                 ) >= 32
               );
             },
@@ -233,9 +236,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['creature']['hard']
+                  ]?.['despawn-ranges']?.['creature']?.['hard']
                 ) >= 128
               );
             },
@@ -254,9 +257,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['misc']['soft']
+                  ]?.['despawn-ranges']?.['misc']?.['soft']
                 ) >= 32
               );
             },
@@ -275,9 +278,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['misc']['hard']
+                  ]?.['despawn-ranges']?.['misc']?.['hard']
                 ) >= 128
               );
             },
@@ -296,9 +299,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['monster']['soft']
+                  ]?.['despawn-ranges']?.['monster']?.['soft']
                 ) >= 32
               );
             },
@@ -317,9 +320,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['monster']['hard']
+                  ]?.['despawn-ranges']?.['monster']?.['hard']
                 ) >= 128
               );
             },
@@ -338,9 +341,11 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['underground_water_creature']['soft']
+                  ]?.['despawn-ranges']?.['underground_water_creature']?.[
+                    'soft'
+                  ]
                 ) >= 32
               );
             },
@@ -359,9 +364,11 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['underground_water_creature']['hard']
+                  ]?.['despawn-ranges']?.['underground_water_creature']?.[
+                    'hard'
+                  ]
                 ) >= 128
               );
             },
@@ -380,9 +387,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['water_ambient']['soft']
+                  ]?.['despawn-ranges']?.['water_ambient']?.['soft']
                 ) >= 32
               );
             },
@@ -401,9 +408,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['water_ambient']['hard']
+                  ]?.['despawn-ranges']?.['water_ambient']?.['hard']
                 ) >= 128
               );
             },
@@ -422,9 +429,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['water_creature']['soft']
+                  ]?.['despawn-ranges']?.['water_creature']?.['soft']
                 ) >= 32
               );
             },
@@ -443,9 +450,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['despawn-ranges']['water_creature']['hard']
+                  ]?.['despawn-ranges']?.['water_creature']?.['hard']
                 ) >= 128
               );
             },
@@ -462,10 +469,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['hopper'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['hopper']?.[
                   'disable-move-event'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -482,9 +490,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['non-player-arrow-despawn-rate']
+                  ]?.['non-player-arrow-despawn-rate']
                 ) == -1
               );
             },
@@ -503,9 +511,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['entities'][
+                  dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                     'spawning'
-                  ]['creative-arrow-despawn-rate']
+                  ]?.['creative-arrow-despawn-rate']
                 ) == -1
               );
             },
@@ -522,10 +530,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['chunks'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['chunks']?.[
                   'prevent-moving-into-unloaded-chunks'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -540,10 +549,13 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['misc'][
+              const implementation =
+                dict_of_vars.paper['world-defaults.yml']?.['misc']?.[
                   'redstone-implementation'
-                ] != 'ALTERNATE_CURRENT'
+                ];
+              return (
+                typeof implementation === 'string' &&
+                implementation !== 'ALTERNATE_CURRENT'
               );
             },
             vars: ['paper'],
@@ -559,10 +571,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['collisions'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['collisions']?.[
                   'fix-climbing-bypassing-cramming-rule'
-                ] == 'false'
+                ],
+                false
               );
             },
             vars: ['paper'],
@@ -577,10 +590,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'armor-stands'
-                ]['do-collision-entity-lookups'] == 'true'
+                ]?.['do-collision-entity-lookups'],
+                true
               );
             },
             vars: ['paper'],
@@ -595,10 +609,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'armor-stands'
-                ]['tick'] == 'true'
+                ]?.['tick'],
+                true
               );
             },
             vars: ['paper'],
@@ -643,10 +658,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'spawning'
-                ]['per-player-mob-spawns'] == 'false'
+                ]?.['per-player-mob-spawns'],
+                false
               );
             },
             vars: ['paper'],
@@ -661,10 +677,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'spawning'
-                ]['alt-item-despawn-rate']['enabled'] == 'false'
+                ]?.['alt-item-despawn-rate']?.['enabled'],
+                false
               );
             },
             vars: ['paper'],
@@ -679,10 +696,11 @@ export default function getConfig() {
         expressions: [
           {
             bool: (dict_of_vars: DictOfVars) => {
-              return (
-                dict_of_vars.paper['world-defaults.yml']['entities'][
+              return matchesBoolean(
+                dict_of_vars.paper['world-defaults.yml']?.['entities']?.[
                   'spawning'
-                ]['alt-item-despawn-rate']['enabled'] == 'false'
+                ]?.['alt-item-despawn-rate']?.['enabled'],
+                false
               );
             },
             vars: ['paper'],
@@ -700,9 +718,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['chunks'][
+                  dict_of_vars.paper['world-defaults.yml']?.['chunks']?.[
                     'entity-per-chunk-save-limit'
-                  ]['snowball']
+                  ]?.['snowball']
                 ) == -1
               );
             },
@@ -721,9 +739,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['chunks'][
+                  dict_of_vars.paper['world-defaults.yml']?.['chunks']?.[
                     'entity-per-chunk-save-limit'
-                  ]['ender_pearl']
+                  ]?.['ender_pearl']
                 ) == -1
               );
             },
@@ -742,9 +760,9 @@ export default function getConfig() {
             bool: (dict_of_vars: DictOfVars) => {
               return (
                 parseInt(
-                  dict_of_vars.paper['world-defaults.yml']['chunks'][
+                  dict_of_vars.paper['world-defaults.yml']?.['chunks']?.[
                     'entity-per-chunk-save-limit'
-                  ]['arrow']
+                  ]?.['arrow']
                 ) == -1
               );
             },

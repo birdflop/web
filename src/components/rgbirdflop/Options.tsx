@@ -1,6 +1,7 @@
 import { component$, Slot, useContext } from '@qwik.dev/core';
 import { inlineTranslate } from 'qwik-speak';
 import { rgbStoreContext } from '~/components/rgbirdflop/RGBirdflop';
+import { maxColorLength } from './previewText';
 import { Label, NumberInput, Toggle } from '@luminescent/ui-qwik';
 import SeparatorVertical from 'lucide-icons-qwik/icons/SeparatorVertical';
 import Space from 'lucide-icons-qwik/icons/Space';
@@ -43,7 +44,7 @@ export default component$<{ hidden?: boolean }>(({ hidden = false }) => {
             disabled
             id="colorLength"
             min={1}
-            max={rgbStore.text.length / rgbStore.colors.length}
+            max={maxColorLength(rgbStore.text, rgbStore.colors.length)}
             value={rgbStore.colorLength}
             class="w-full opacity-100!"
             onInput$={(e, el) => (rgbStore.colorLength = Number(el.value))}

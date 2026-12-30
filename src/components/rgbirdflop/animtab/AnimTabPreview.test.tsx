@@ -77,7 +77,12 @@ it('matches the exported color groups across emoji and newlines', async () => {
     ANIMATION_STYLES.LEFT_TO_RIGHT,
     2
   );
-  expect(chars.map((char) => char.textContent)).toEqual(['🐦', 'a', '\n', 'b']);
+  expect(chars.map((char) => char.getAttribute('data-text'))).toEqual([
+    '🐦',
+    'a',
+    '\n',
+    'b',
+  ]);
   const styles = chars.map((char) => char.getAttribute('style'));
   expect(styles[0]).toEqual(styles[1]);
   expect(styles[2]).toEqual(styles[3]);

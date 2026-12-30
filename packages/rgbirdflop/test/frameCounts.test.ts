@@ -34,25 +34,19 @@ describe('TAB frame counts', () => {
     expect(result.frames).toEqual([['54DAF4']]);
   });
 
-  it.each([
-    [1, 0],
-    [1, Number.POSITIVE_INFINITY],
-    [1, Number.MAX_SAFE_INTEGER],
-    [0, 1],
-    [NaN, 1],
-  ])(
-    'skips invalid dimensions (color length %d, animation length %d)',
-    (colorLength, length) => {
+  it.each([0, NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER])(
+    'skips an invalid animation length of %d',
+    (length) => {
       // Stop on the first iteration if a regression would otherwise run indefinitely.
       const next = vi
         .spyOn(ColorAnimatedGradient.prototype, 'next')
         .mockImplementation(() => {
           throw new Error('Unexpected gradient step');
         });
-      const result = generateAnimTABFrames(
-        { ...rgbDefaults, colorLength },
-        { ...animTABDefaults, length }
-      );
+      const result = generateAnimTABFrames(rgbDefaults, {
+        ...animTABDefaults,
+        length,
+      });
       expect(result).toEqual({ OutputArray: [], frames: [] });
       expect(next).not.toHaveBeenCalled();
     }

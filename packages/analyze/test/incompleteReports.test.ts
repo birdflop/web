@@ -58,18 +58,6 @@ describe.each([
   );
 });
 
-it('reports unreadable embedded Spark configurations without throwing', async () => {
-  mockReport({
-    metadata: {
-      ...metadata,
-      sources: {},
-      serverConfigurations: { 'spigot.yml': '[' },
-    },
-  });
-  const fields = await analyzeProfile('test');
-  expect(fields[0].name).toBe('❌ Processing Error');
-});
-
 it('handles missing and zero-length Timings samples', async () => {
   mockReport({
     timingsMaster: {

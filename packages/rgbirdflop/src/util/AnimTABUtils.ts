@@ -1,11 +1,13 @@
 import { ColorAnimatedGradient } from './ColorUtils/index.js';
 import { rgbToHex } from './Colors/index.js';
 import {
-  applyMiniMessageFormatting,
+  applySelectiveFormattingToText,
   buildFormatCodes,
   formatNewlines,
   getFormattingAtOffset,
   getRGBColorStop,
+  gradientTextStops,
+  isDispersed,
   sortColors,
   applyFont,
   renderTemplateSegment,
@@ -17,22 +19,9 @@ import {
   ANIMATION_STYLES,
   animTABDefaults,
   rgbDefaults,
+  ColorStop,
   Formatting,
 } from './Defaults.js';
-
-type SolidFrame = {
-  type: 'solid';
-  text: string;
-  colors: string[];
-};
-
-type SegmentsFrame = {
-  type: 'segments';
-  segments: string[];
-  colors: (string | null)[];
-};
-
-type TextFrame = SolidFrame | SegmentsFrame;
 
 export function generateAnimTABFrames(
   rgbOptions: typeof rgbDefaults,
@@ -40,12 +29,12 @@ export function generateAnimTABFrames(
 ) {
   if (rgbOptions.colors.length < 2) return { OutputArray: [], frames: [] };
 
-  const colors = rgbOptions.colors.map(getRGBColorStop);
   const text = rgbOptions.text ?? 'Birdflop';
-
-  const length = (text.length * animtabStore.length) / rgbOptions.colorLength;
-  const animType = Number(animtabStore.type);
-  const bouncing = animType === ANIMATION_STYLES.BOUNCING;
+  const segments = segmentText(text, rgbOptions.colorLength);
+  const length = segments.length * animtabStore.length;
+  const type = Number(animtabStore.type);
+  const solid = type === ANIMATION_STYLES.FULL_TEXT_CYCLE;
+  const bouncing = type === ANIMATION_STYLES.BOUNCING;
   const frameCount = Math.max(1, Math.ceil(bouncing ? length : length * 2 - 2));
   // Both the preview and the export must fit in JavaScript arrays, including
   // the return trip of a bouncing animation.
@@ -53,67 +42,61 @@ export function generateAnimTABFrames(
   if (!Number.isFinite(length) || length <= 0 || outputCount > 0xffffffff)
     return { OutputArray: [], frames: [] };
 
+  const stops = sortColors(rgbOptions.colors);
   const gradient = new ColorAnimatedGradient(
-    colors,
+    stops.map(getRGBColorStop),
     length,
     0,
     rgbOptions.gradientType
   );
-  const colorFrames: (string | null)[][] = [];
-  const textFrames: TextFrame[] = [];
 
-  if (animType === ANIMATION_STYLES.FULL_TEXT_CYCLE) {
-    for (let n = 0; n < frameCount; n++) {
-      let hex = rgbToHex(gradient.next());
-      if (rgbOptions.lowercase) hex = hex.toLowerCase();
-      colorFrames.push([hex]);
-      textFrames.push({ type: 'solid', text, colors: [hex] });
-    }
+  // Every frame starts one step further along the same run of colors.
+  const groups = solid ? [text] : segments;
+  const trimmed = groups.map(
+    (segment) => !solid && rgbOptions.trimSpaces && !segment.trim()
+  );
+  const colored = trimmed.filter((isTrimmed) => !isTrimmed).length;
+  const steps = colored ? frameCount + colored - 1 : 0;
+  const hexes: string[] = [];
+  for (let step = 0; step < steps; step++) {
+    const hex = rgbToHex(gradient.next());
+    hexes.push(rgbOptions.lowercase ? hex.toLowerCase() : hex);
+  }
+  const frames: (string | null)[][] = [];
+  for (let n = 0; n < frameCount; n++) {
+    let step = n;
+    frames.push(trimmed.map((isTrimmed) => (isTrimmed ? null : hexes[step++])));
+  }
+
+  let lines: string[];
+  if (rgbOptions.colorFormat.color !== 'MiniMessage') {
+    lines = formatTemplateFrames(groups, frames, rgbOptions);
+  } else if (solid) {
+    const inner = applySelectiveFormattingToText(text, 0, rgbOptions);
+    lines = frames.map(([hex]) => `<color:#${hex}>${inner}</color>`);
   } else {
-    const segments = segmentText(text, rgbOptions.colorLength);
-    const isTrimmedSpace: boolean[] = [];
-    let nonSpaceCount = 0;
-    for (let i = 0; i < segments.length; i++) {
-      const trimmed = rgbOptions.trimSpaces && /^\s+$/.test(segments[i]);
-      isTrimmedSpace.push(trimmed);
-      if (!trimmed) nonSpaceCount++;
-    }
-
-    const totalSteps = nonSpaceCount > 0 ? frameCount + nonSpaceCount - 1 : 0;
-    const stepHexes: string[] = [];
-    for (let step = 0; step < totalSteps; step++) {
-      let hex = rgbToHex(gradient.next());
-      if (rgbOptions.lowercase) hex = hex.toLowerCase();
-      stepHexes.push(hex);
-    }
-
-    for (let n = 0; n < frameCount; n++) {
-      const segmentColors: (string | null)[] = [];
-      let stepOffset = n;
-      for (let i = 0; i < segments.length; i++) {
-        segmentColors.push(isTrimmedSpace[i] ? null : stepHexes[stepOffset++]);
-      }
-      colorFrames.push(segmentColors);
-      textFrames.push({ type: 'segments', segments, colors: segmentColors });
-    }
+    lines = formatMiniMessageFrames(
+      text,
+      stops,
+      gradient,
+      length,
+      frameCount,
+      rgbOptions
+    );
   }
+  const OutputArray = lines.map((line) => applyWrappers(line, rgbOptions));
 
-  const OutputArray = formatFrames(textFrames, rgbOptions, gradient, length);
-
-  let processedOutputArray = OutputArray;
-  let processedFrames = colorFrames;
-
-  if (animType === ANIMATION_STYLES.LEFT_TO_RIGHT) {
-    processedOutputArray = [...OutputArray].reverse();
-    processedFrames = [...colorFrames].reverse();
-  } else if (bouncing && frameCount > 1) {
-    const OutputArray2 = OutputArray.slice();
-    processedOutputArray = [...OutputArray].reverse().concat(OutputArray2);
-    const colorFrames2 = colorFrames.slice();
-    processedFrames = [...colorFrames].reverse().concat(colorFrames2);
+  if (bouncing && frameCount > 1) {
+    return {
+      OutputArray: [...OutputArray].reverse().concat(OutputArray),
+      frames: [...frames].reverse().concat(frames),
+    };
   }
-
-  return { OutputArray: processedOutputArray, frames: processedFrames };
+  if (type === ANIMATION_STYLES.LEFT_TO_RIGHT) {
+    OutputArray.reverse();
+    frames.reverse();
+  }
+  return { OutputArray, frames };
 }
 
 function createGradientHexSampler(gradient: ColorAnimatedGradient) {
@@ -129,88 +112,60 @@ function createGradientHexSampler(gradient: ColorAnimatedGradient) {
   };
 }
 
-function formatFrames(
-  textFrames: TextFrame[],
-  rgbOptions: typeof rgbDefaults,
+/** MiniMessage draws the gradient itself, so only the colors at its stops
+ * change between frames. Keep the original text and textarea offsets for all
+ * formatting, even for multi-code-point emoji. */
+function formatMiniMessageFrames(
+  text: string,
+  stops: ColorStop[],
   gradient: ColorAnimatedGradient,
-  length: number
+  length: number,
+  frameCount: number,
+  rgbOptions: typeof rgbDefaults
 ) {
-  const OutputArray: string[] = [];
-  const text = rgbOptions.text ?? 'Birdflop';
-  const firstFrame = textFrames[0];
-
-  if (!firstFrame) return OutputArray;
-
-  if (rgbOptions.colorFormat.color === 'MiniMessage') {
-    if (firstFrame.type === 'solid') {
-      const formatting = getFormattingAtOffset(0, rgbOptions);
-      const formattedText = applyMiniMessageFormatting(
-        text,
-        formatting,
-        rgbOptions
-      );
-      for (let n = 0; n < textFrames.length; n++) {
-        const hex = textFrames[n].colors[0];
-        const output = `<color:#${hex}>${formattedText}</color>`;
-        OutputArray.push(applyWrappers(output, rgbOptions));
-      }
-      return OutputArray;
-    }
-
-    const sampleHex = createGradientHexSampler(gradient);
-    const hasCustomPositions = rgbOptions.colors.some(
-      (color, i) => color.pos != (100 / (rgbOptions.colors.length - 1)) * i
-    );
-
-    if (hasCustomPositions) {
-      const customPlan = prepareMiniMessageCustomPlan(text, rgbOptions);
-      for (let n = 0; n < textFrames.length; n++) {
-        const output = formatMiniMessageCustomPositions(
-          customPlan,
-          sampleHex,
-          length,
-          n
-        );
-        OutputArray.push(applyWrappers(output, rgbOptions));
-      }
-      return OutputArray;
-    }
-
-    const colorCount = rgbOptions.colors.length;
-    const stepStride = length / colorCount;
-    const formatting = getFormattingAtOffset(0, rgbOptions);
-    const formattedText = applyMiniMessageFormatting(
-      text,
-      formatting,
+  const sampleHex = createGradientHexSampler(gradient);
+  // Unevenly spaced colors need a gradient of their own between each pair.
+  const ranges = isDispersed(stops) ? [] : gradientTextStops(text, stops);
+  const parts = ranges.slice(1).map((stop, i) => {
+    const start = ranges[i].offset;
+    return applySelectiveFormattingToText(
+      text.slice(start, stop.offset),
+      start,
       rgbOptions
     );
+  });
+  const whole = ranges.length
+    ? ''
+    : applySelectiveFormattingToText(text, 0, rgbOptions);
+  const stopCount = ranges.length || stops.length;
+  const stride = length / stopCount;
 
-    for (let n = 0; n < textFrames.length; n++) {
-      const animatedColors: string[] = [];
-      for (let i = 0; i < colorCount; i++) {
-        const offset = (n + i * stepStride) % length;
-        animatedColors.push('#' + sampleHex(offset));
-      }
-      if (animatedColors.length < 2) {
-        animatedColors.push('#' + animatedColors[0]);
-      }
-      const output = `<gradient:${animatedColors.join(':')}>${formattedText}</gradient>`;
-      OutputArray.push(applyWrappers(output, rgbOptions));
+  const lines: string[] = [];
+  for (let n = 0; n < frameCount; n++) {
+    const hexes: string[] = [];
+    for (let i = 0; i < stopCount; i++)
+      hexes.push('#' + sampleHex((n + i * stride) % length));
+
+    if (!ranges.length) {
+      lines.push(`<gradient:${hexes.join(':')}>${whole}</gradient>`);
+      continue;
     }
-    return OutputArray;
-  }
-
-  if (firstFrame.type === 'solid') {
-    const formatting = getFormattingAtOffset(0, rgbOptions);
-    for (let n = 0; n < textFrames.length; n++) {
-      const hex = textFrames[n].colors[0] ?? '';
-      const output = renderTemplateSegment(hex, text, formatting, rgbOptions);
-      OutputArray.push(applyWrappers(output, rgbOptions));
+    let line = '';
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i])
+        line += `<gradient:${hexes[i]}:${hexes[i + 1]}>${parts[i]}</gradient>`;
     }
-    return OutputArray;
+    lines.push(line);
   }
+  return lines;
+}
 
-  const segments = firstFrame.segments;
+function formatTemplateFrames(
+  segments: string[],
+  frames: (string | null)[][],
+  rgbOptions: typeof rgbDefaults
+) {
+  // Everything but the color is the same in each frame, so prepare it once.
   const segmentFormattings: Formatting[] = [];
   const sameFormattingAsPrev: boolean[] = [];
   const nullSegmentTexts: string[] = [];
@@ -280,8 +235,8 @@ function formatFrames(
     return parts;
   };
 
-  for (let n = 0; n < textFrames.length; n++) {
-    const frameColors = textFrames[n].colors;
+  const lines: string[] = [];
+  for (const frameColors of frames) {
     let output = '';
     let previousHex: string | null = null;
 
@@ -317,84 +272,10 @@ function formatFrames(
       previousHex = hex;
     }
 
-    OutputArray.push(applyWrappers(output, rgbOptions));
+    lines.push(output);
   }
 
-  return OutputArray;
-}
-
-type MiniMessageCustomSlice = {
-  currentIndex: number;
-  nextIndex: number;
-  innerText: string;
-};
-
-type MiniMessageCustomPlan = {
-  stopCount: number;
-  slices: MiniMessageCustomSlice[];
-};
-
-function prepareMiniMessageCustomPlan(
-  text: string,
-  rgbOptions: typeof rgbDefaults
-): MiniMessageCustomPlan {
-  const colors = sortColors(rgbOptions.colors);
-
-  if (colors[0].pos !== 0) colors.unshift({ hex: colors[0].hex, pos: 0 });
-  if (colors[colors.length - 1].pos !== 100)
-    colors.push({ hex: colors[colors.length - 1].hex, pos: 100 });
-
-  const slices: MiniMessageCustomSlice[] = [];
-  const numSteps = text.length;
-
-  for (let i = 0; i < colors.length - 1; i++) {
-    let currentIndex = i;
-    let nextIndex = i + 1;
-
-    if (colors[currentIndex].pos > colors[nextIndex].pos) {
-      currentIndex = i + 1;
-      nextIndex = i;
-    }
-
-    const lowerRange = Math.round((colors[currentIndex].pos / 100) * numSteps);
-    const upperRange = Math.round((colors[nextIndex].pos / 100) * numSteps);
-
-    if (lowerRange === upperRange) continue;
-
-    const formatting = getFormattingAtOffset(lowerRange, rgbOptions);
-    const innerText = applyMiniMessageFormatting(
-      text.substring(lowerRange, upperRange),
-      formatting,
-      rgbOptions
-    );
-    slices.push({ currentIndex, nextIndex, innerText });
-  }
-
-  return { stopCount: colors.length, slices };
-}
-
-function formatMiniMessageCustomPositions(
-  plan: MiniMessageCustomPlan,
-  sampleHex: (offset: number) => string,
-  length: number,
-  frameIndex: number
-) {
-  const { stopCount, slices } = plan;
-  const stepStride = length / stopCount;
-  const animatedHexes: string[] = [];
-
-  for (let i = 0; i < stopCount; i++) {
-    const offset = (frameIndex + i * stepStride) % length;
-    animatedHexes.push(sampleHex(offset));
-  }
-
-  let output = '';
-  for (let i = 0; i < slices.length; i++) {
-    const { currentIndex, nextIndex, innerText } = slices[i];
-    output += `<gradient:#${animatedHexes[currentIndex]}:#${animatedHexes[nextIndex]}>${innerText}</gradient>`;
-  }
-
-  return output;
+  return lines;
 }
 
 export function AnimationOutput(
