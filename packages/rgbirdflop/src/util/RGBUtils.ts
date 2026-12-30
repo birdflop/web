@@ -9,14 +9,45 @@ import { ColorGradient } from './ColorUtils';
 import { RGBColorStop } from './ColorUtils/BaseGradient';
 import { FONT_MAPPINGS } from './Fonts';
 
-export function segmentText(text: string, colorLength?: number): string[] {
-  let len = colorLength ?? 1;
-  if (!len || len < 1) len = 1;
+const graphemes =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+
+export function colorGroupSize(colorLength: number) {
+  return Number.isFinite(colorLength)
+    ? Math.max(1, Math.floor(colorLength))
+    : 1;
+}
+
+/** Group visible characters without splitting surrogate pairs or joined emoji. */
+export function segmentText(text: string, colorLength = 1): string[] {
+  const len = colorGroupSize(colorLength);
+  const arr = graphemes
+    ? Array.from(graphemes.segment(text), (part) => part.segment)
+    : Array.from(text);
+  if (len === 1) return arr;
   const out: string[] = [];
-  const arr = Array.from(text);
   for (let i = 0; i < arr.length; i += len)
     out.push(arr.slice(i, i + len).join(''));
   return out;
+}
+
+/** Convert percentage stops to safe substring offsets for MiniMessage tags. */
+export function gradientTextStops(text: string, colors: ColorStop[]) {
+  const stops = sortColors(colors);
+  const first = stops[0];
+  const last = stops.at(-1);
+  if (first && first.pos !== 0) stops.unshift({ ...first, pos: 0 });
+  if (last && last.pos !== 100) stops.push({ ...last, pos: 100 });
+  const offsets = [0];
+  for (const char of segmentText(text))
+    offsets.push(offsets[offsets.length - 1] + char.length);
+  const count = offsets.length - 1;
+  return stops.map((stop) => {
+    const index = Math.round((stop.pos / 100) * count);
+    return { ...stop, offset: offsets[Math.max(0, Math.min(count, index))] };
+  });
 }
 
 export function formatNewlines(text: string, newline?: string): string {
@@ -238,12 +269,12 @@ function buildShadowSegments(
   });
 }
 
-function applySelectiveFormattingToText(
+export function applySelectiveFormattingToText(
   text: string,
   offset: number,
   rgbOptions: typeof rgbDefaults
 ): string {
-  const chars = Array.from(text);
+  const chars = segmentText(text);
   let currentFmt: Formatting | undefined;
   let buffer = '';
   let out = '';
@@ -439,8 +470,8 @@ function renderSingleColorOutput(
   }
 
   if (rgbOptions.colorFormat.color === 'JSON') {
-    const shadowGradient = buildShadowGradient(rgbOptions);
     const segments = segmentText(rgbOptions.text, rgbOptions.colorLength);
+    const shadowGradient = buildShadowGradient(rgbOptions, segments.length);
     const extra = buildJsonExtraList(
       segments,
       () => singleHex,
@@ -496,27 +527,13 @@ function renderMiniMessageGradient(
   const renderUnevenGradient = (text: string) => {
     if (isDispersed(colors)) return null;
 
-    const copy = [...colors];
-    if (copy[0].pos !== 0) copy.unshift({ ...copy[0], pos: 0 });
-    if (copy[copy.length - 1].pos !== 100)
-      copy.push({ ...copy[copy.length - 1], pos: 100 });
-
+    const stops = gradientTextStops(text, colors);
     let out = '';
-    for (let i = 0; i < copy.length - 1; i++) {
-      let currentColor = copy[i];
-      let nextColor = copy[i + 1];
-      if (currentColor.pos > nextColor.pos) {
-        const swap = currentColor;
-        currentColor = nextColor;
-        nextColor = swap;
-      }
-
-      const numSteps = text.length;
-      const lowerRange = Math.round((copy[i].pos / 100) * numSteps);
-      const upperRange = Math.round((copy[i + 1].pos / 100) * numSteps);
-      if (lowerRange === upperRange) continue;
-
-      const innerText = buildShadowRange(lowerRange, upperRange);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const currentColor = stops[i];
+      const nextColor = stops[i + 1];
+      if (currentColor.offset === nextColor.offset) continue;
+      const innerText = buildShadowRange(currentColor.offset, nextColor.offset);
       out += `<gradient:${currentColor.hex}:${nextColor.hex}>${innerText}</gradient>`;
     }
     return out;
@@ -548,15 +565,12 @@ export function getFormattingAtOffset(
 }
 
 function buildShadowGradient(
-  rgbOptions: typeof rgbDefaults
+  rgbOptions: typeof rgbDefaults,
+  steps: number
 ): ColorGradient | undefined {
-  if (!rgbOptions.shadowColors) return undefined;
-  const shadowColors = rgbOptions.shadowColors.map(getRGBColorStop);
-  return new ColorGradient(
-    shadowColors,
-    rgbOptions.text.length / (rgbOptions.colorLength ?? 1),
-    rgbOptions.gradientType
-  );
+  if (!rgbOptions.shadowColors?.length) return undefined;
+  const shadowColors = sortColors(rgbOptions.shadowColors).map(getRGBColorStop);
+  return new ColorGradient(shadowColors, steps, rgbOptions.gradientType);
 }
 
 function buildJsonExtraList(
@@ -600,14 +614,13 @@ function renderJsonGradient(
   const newColors = colors.map(getRGBColorStop);
   if (newColors.length < 1) return 'Error: Not enough colors.';
 
+  const segments = segmentText(rgbOptions.text, rgbOptions.colorLength);
   const gradient = new ColorGradient(
     newColors,
-    rgbOptions.text.length / (rgbOptions.colorLength ?? 1),
+    segments.length,
     rgbOptions.gradientType
   );
-  const shadowGradient = buildShadowGradient(rgbOptions);
-
-  const segments = segmentText(rgbOptions.text, rgbOptions.colorLength);
+  const shadowGradient = buildShadowGradient(rgbOptions, segments.length);
   const extra = buildJsonExtraList(
     segments,
     () => '#' + rgbToHex(gradient.next()),
@@ -625,12 +638,12 @@ function renderTemplateGradient(
   const newColors = colors.map(getRGBColorStop);
   if (newColors.length === 0) return 'Error: Not enough colors.';
 
+  const segments = segmentText(rgbOptions.text, rgbOptions.colorLength);
   const gradient = new ColorGradient(
     newColors,
-    rgbOptions.text.length / (rgbOptions.colorLength ?? 1),
+    segments.length,
     rgbOptions.gradientType
   );
-  const segments = segmentText(rgbOptions.text, rgbOptions.colorLength);
   let charIndex = 0;
 
   let out = '';

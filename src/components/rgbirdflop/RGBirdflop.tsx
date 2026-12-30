@@ -33,6 +33,7 @@ import FeaturedServerAd, {
   type FeaturedServer,
 } from '~/components/ServerList/FeaturedServerAd';
 import { obfuscateText } from '~/util/rgb/obfuscator';
+import { isLineBreak, maxColorLength } from './previewText';
 
 import Input from '~/components/rgbirdflop/Input';
 import ColorMap from '~/components/rgbirdflop/ColorMap';
@@ -95,15 +96,9 @@ export default component$(
       // Disperse colors if enabled
       if (rgbStore.disperse) rgbStore.colors = disperseColors(rgbStore.colors);
 
-      // update characters per color if over max
-      if (
-        rgbStore.colorLength >
-        rgbStore.text.length / rgbStore.colors.length
-      ) {
-        rgbStore.colorLength = Math.max(
-          1,
-          Math.floor(rgbStore.text.length / rgbStore.colors.length)
-        );
+      if (rgbStore.colorLength > 1) {
+        const limit = maxColorLength(rgbStore.text, rgbStore.colors.length);
+        if (rgbStore.colorLength > limit) rgbStore.colorLength = limit;
       }
 
       // track all rgbStore properties
@@ -112,7 +107,7 @@ export default component$(
 
     // Obfuscate effect
     // oxlint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(({ track }) => {
+    useVisibleTask$(({ track, cleanup }) => {
       if (!isBrowser) return;
 
       track(() => rgbStore.baseFormatting.obfuscate);
@@ -125,8 +120,9 @@ export default component$(
         );
       const restore = (el: HTMLElement) => {
         const dt = el.getAttribute('data-text') ?? '';
-        if (dt === '\n' || dt === '\r') return;
-        if (el.textContent !== dt) el.textContent = dt;
+        if (isLineBreak(dt)) return;
+        const original = dt === ' ' ? '\u00a0' : dt;
+        if (el.textContent !== original) el.textContent = original;
       };
 
       const hasObfuscate =
@@ -138,19 +134,21 @@ export default component$(
         return;
       }
 
+      let frame: number;
       const tick = () => {
         spans().forEach((el) => {
           const dt = el.getAttribute('data-text') ?? '';
-          if (dt === '\n' || dt === '\r') return;
+          if (isLineBreak(dt)) return;
           if (el.classList.contains('obfuscate')) {
             el.textContent = obfuscateText(dt);
           } else {
             restore(el);
           }
         });
-        requestAnimationFrame(tick);
+        frame = requestAnimationFrame(tick);
       };
       tick();
+      cleanup(() => cancelAnimationFrame(frame));
     });
 
     // Flopbird guide

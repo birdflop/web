@@ -1,16 +1,12 @@
-import { component$, JSXOutput, useContext } from '@qwik.dev/core';
+import { component$, useContext } from '@qwik.dev/core';
 import {
   animTABDefaults,
   generateAnimTABFrames,
   hexToRGB,
   rgbDefaults,
 } from '@birdflop/rgbirdflop';
-import {
-  EmptyPreview,
-  getEffectiveFormatting,
-  getFormattingClasses,
-  toCSS,
-} from '../preview';
+import { EmptyPreview, renderPreviewText, toCSS } from '../preview';
+import { previewCharacters } from '../previewText';
 import { rgbStoreContext } from '../RGBirdflop';
 import { animtabStoreContext } from '~/routes/resources/animtab';
 import { RgbPreviewProps } from '../RgbPreview';
@@ -56,83 +52,30 @@ export default component$<AnimTABPreviewProps>(
     const colors = framesList[currentFrameIndex % framesList.length];
     if (!colors) return <EmptyPreview />;
 
-    const segments = [
-      ...rgbStore.text.matchAll(
-        new RegExp(`.{1,${rgbStore.colorLength}}`, 'g')
-      ),
-    ];
-
-    const cursorIndex =
-      selection &&
-      selection.value &&
-      selection.value.start === selection.value.end
-        ? selection.value.start
-        : -1;
-
-    const rendered: JSXOutput[] = [];
-    const textLength = rgbStore.text.length;
-    let charIndex = 0;
-
-    segments.forEach((segment, segmentIndex) => {
-      const segmentText = segment[0];
-      const segmentStart = charIndex;
-      charIndex += segmentText.length;
-      const rawColor = colors[segmentIndex];
-      const color = rawColor ? `#${rawColor}` : 'inherit';
-      const rgbShadow = rawColor
-        ? hexToRGB(rawColor).map((c) => Math.round(c * 0.25))
-        : null;
-      const rgbShadowCSS = rgbShadow ? toCSS(rgbShadow) : null;
-
-      const segmentSpans: JSXOutput[] = [];
-
-      Array.from(segmentText).forEach((char, offset) => {
-        const globalIndex = segmentStart + offset;
-
-        if (globalIndex === cursorIndex && showSelection) {
-          segmentSpans.push(<span key="custom-cursor" class="custom-cursor" />);
-        }
-
-        const formatting = getEffectiveFormatting(rgbStore, globalIndex);
-        const isSelected =
-          selection &&
-          selection.value &&
-          selection.value.start !== selection.value.end &&
-          globalIndex >= selection.value.start &&
-          globalIndex < selection.value.end;
-
-        segmentSpans.push(
-          <span
-            key={`char${globalIndex}`}
-            style={{
-              color,
-              ...(rgbShadowCSS && {
-                textShadow: `${shadowLength}px ${shadowLength}px 0 ${rgbShadowCSS}`,
-              }),
-            }}
-            class={{
-              'char-span': true,
-              'bg-blue/40 text-white!': !!isSelected && showSelection,
-              ...getFormattingClasses(formatting, rgbStore.colorFormat?.class),
-            }}
-            data-index={globalIndex}
-          >
-            {char === ' ' ? '\u00A0' : char}
-          </span>
-        );
-      });
-
-      rendered.push(
-        <span key={`segment-${segmentStart}`} q:slot="input">
-          {segmentSpans}
-        </span>
-      );
+    const { characters } = previewCharacters(
+      rgbStore.text,
+      rgbStore.colorLength
+    );
+    const styles = colors.map((hex) => {
+      if (!hex) return { color: 'inherit' };
+      const shadow = hexToRGB(hex).map((c) => Math.round(c * 0.25));
+      return {
+        color: `#${hex}`,
+        textShadow: `${shadowLength}px ${shadowLength}px 0 ${toCSS(shadow)}`,
+      };
     });
 
-    if (cursorIndex === textLength && showSelection) {
-      rendered.push(<span key="custom-cursor" class="custom-cursor" />);
-    }
-
-    return rendered;
+    return renderPreviewText(
+      rgbStore,
+      characters.map((char) => ({
+        ...char,
+        // A full-text animation stores a single color for the entire frame.
+        style:
+          styles.length === 1
+            ? styles[0]
+            : (styles[char.bucket] ?? { color: 'inherit' }),
+      })),
+      showSelection ? selection?.value : undefined
+    );
   }
 );

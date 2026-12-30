@@ -13,8 +13,10 @@ import {
   isFormattingEqual,
   isDispersed,
   formatNewlines,
+  gradientTextStops,
+  segmentText,
 } from '@birdflop/rgbirdflop';
-import { chunkText, SegmentType } from './rgbSegments';
+import type { SegmentType } from './rgbSegments';
 
 function renderTemplateSegment(
   hexWithoutHash: string,
@@ -70,7 +72,7 @@ function applySelectiveFormatting(
   offset: number,
   options: typeof rgbDefaults
 ): string {
-  const chars = Array.from(text);
+  const chars = segmentText(text);
   let currentFmt: Formatting | undefined;
   let buffer = '';
   let out = '';
@@ -122,24 +124,26 @@ function applyPrefixSuffix(output: string, prefixsuffix: string): string {
   return output;
 }
 
+function segmentChunks(segment: SegmentType) {
+  const uncolored = segment.colorMode === 'none' || segment.colors.length === 0;
+  return segmentText(segment.text, uncolored ? 1 : segment.colorLength);
+}
+
 /**
  * Returns a stepping function yielding the next 6-char hex (no '#') for the
  * segment, or null when the segment is uncolored. A fresh ColorGradient is
  * created per segment so each gradient is independent.
  */
-function segmentHexProvider(segment: SegmentType): (() => string) | null {
+function segmentHexProvider(
+  segment: SegmentType,
+  numChunks: number
+): (() => string) | null {
   if (segment.colorMode === 'none' || segment.colors.length === 0) return null;
   if (segment.colorMode === 'solid') {
     // Uppercase to match gradient output (rgbToHex); the `lowercase` toggle then governs case uniformly.
     const hex = segment.colors[0].hex.replace(/^#/, '').toUpperCase();
     return () => hex;
   }
-  let len = segment.colorLength;
-  if (!len || len < 1) len = 1;
-  const numChunks = Math.max(
-    1,
-    Math.ceil(Array.from(segment.text).length / len)
-  );
   const gradient = new ColorGradient(
     sortColors(segment.colors).map(getRGBColorStop),
     numChunks,
@@ -162,14 +166,15 @@ function renderTemplate(
   let previousFmt: Formatting | null = null;
   for (const segment of segments) {
     if (!segment.text) continue;
-    const nextHex = segmentHexProvider(segment);
+    const chunks = segmentChunks(segment);
+    const nextHex = segmentHexProvider(segment, chunks.length);
     let segOut: string;
 
     if (nextHex === null) {
       // Uncolored: formatting codes + raw text, no hex template.
       segOut = '';
       let rel = 0;
-      for (const ch of Array.from(segment.text)) {
+      for (const ch of chunks) {
         const fmt = getFormattingAtOffset(charOffset + rel, options);
         let translatedCh = String(ch);
         if (fmt.font) {
@@ -183,7 +188,7 @@ function renderTemplate(
     } else {
       segOut = '';
       let rel = 0;
-      for (const chunk of chunkText(segment.text, segment.colorLength)) {
+      for (const chunk of chunks) {
         if (options.trimSpaces && chunk.trim() === '') {
           segOut += formatNewlines(chunk, options.colorFormat.newline);
           nextHex();
@@ -247,12 +252,13 @@ function renderJson(
   let charOffset = 0;
   for (const segment of segments) {
     if (!segment.text) continue;
-    const nextHex = segmentHexProvider(segment);
+    const chunks = segmentChunks(segment);
+    const nextHex = segmentHexProvider(segment, chunks.length);
 
     if (nextHex === null) {
       // Uncolored: one extra per character, no color.
       let rel = 0;
-      for (const ch of Array.from(segment.text)) {
+      for (const ch of chunks) {
         if (options.trimSpaces && ch.trim() === '') {
           json.extra.push({
             text: formatNewlines(ch, options.colorFormat.newline),
@@ -268,7 +274,7 @@ function renderJson(
     }
 
     let rel = 0;
-    for (const chunk of chunkText(segment.text, segment.colorLength)) {
+    for (const chunk of chunks) {
       if (options.trimSpaces && chunk.trim() === '') {
         json.extra.push({
           text: formatNewlines(chunk, options.colorFormat.newline),
@@ -299,27 +305,18 @@ function miniMessageGradientBody(
     return `<gradient:${colors.map((c) => c.hex).join(':')}>${inner}</gradient>`;
   }
 
-  const copy = [...colors];
-  if (copy[0].pos !== 0) copy.unshift({ ...copy[0], pos: 0 });
-  if (copy[copy.length - 1].pos !== 100)
-    copy.push({ ...copy[copy.length - 1], pos: 100 });
-
+  const stops = gradientTextStops(text, colors);
   let body = '';
-  const n = text.length;
-  for (let i = 0; i < copy.length - 1; i++) {
-    let cur = copy[i];
-    let nxt = copy[i + 1];
-    if (cur.pos > nxt.pos) {
-      const swap = cur;
-      cur = nxt;
-      nxt = swap;
-    }
-    const lower = Math.round((copy[i].pos / 100) * n);
-    const upper = Math.round((copy[i + 1].pos / 100) * n);
-    if (lower === upper) continue;
-
-    const slice = text.substring(lower, upper);
-    const inner = applySelectiveFormatting(slice, charOffset + lower, options);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const cur = stops[i];
+    const nxt = stops[i + 1];
+    if (cur.offset === nxt.offset) continue;
+    const slice = text.substring(cur.offset, nxt.offset);
+    const inner = applySelectiveFormatting(
+      slice,
+      charOffset + cur.offset,
+      options
+    );
     body += `<gradient:${cur.hex}:${nxt.hex}>${inner}</gradient>`;
   }
   return body;
