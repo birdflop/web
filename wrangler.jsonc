@@ -27,11 +27,13 @@
     },
   ],
   // Banner images uploaded for server listings (src/util/serverlist/uploads.ts).
-  // Without this, the form only takes an image URL.
+  // Without this, the form only takes an image URL. Remote like the database:
+  // a banner uploaded while developing would otherwise be missing on the site.
   "r2_buckets": [
     {
       "binding": "UPLOADS",
       "bucket_name": "birdflop-uploads",
+      "remote": true,
     },
   ],
   "routes": [
