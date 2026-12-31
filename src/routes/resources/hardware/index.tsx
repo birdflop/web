@@ -109,7 +109,7 @@ export default component$(() => {
               min={1}
               max={100}
               step={1}
-              value={hardwareDefaults.players}
+              value={store.players}
               onInput$={(e, el) => {
                 store.players = Number(el.value);
               }}
@@ -133,7 +133,7 @@ export default component$(() => {
                 min={2}
                 max={32}
                 step={1}
-                value={hardwareDefaults.viewDistance}
+                value={store.viewDistance}
                 onInput$={(e, el) => {
                   store.viewDistance = Number(el.value);
                 }}
@@ -149,7 +149,7 @@ export default component$(() => {
                 min={2}
                 max={32}
                 step={1}
-                value={hardwareDefaults.simulationDistance}
+                value={store.simulationDistance}
                 onInput$={(e, el) => {
                   store.simulationDistance = Number(el.value);
                 }}
@@ -165,7 +165,7 @@ export default component$(() => {
                 min={0}
                 max={100}
                 step={1}
-                value={hardwareDefaults.plugins}
+                value={store.plugins}
                 onInput$={(e, el) => {
                   store.plugins = Number(el.value);
                 }}
