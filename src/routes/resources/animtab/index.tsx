@@ -166,12 +166,21 @@ export default component$(() => {
         <NumberInput
           id="length"
           input
-          disabled
           value={animtabStore.length}
           min={1}
           max={rgbStore.text.length}
-          class="w-full opacity-100!"
-          onInput$={(event, el) => (animtabStore.length = Number(el.value))}
+          class="w-full"
+          onBlur$={(_, el) => {
+            el.valueAsNumber = animtabStore.length;
+          }}
+          onInput$={(_, el) => {
+            const requested = el.valueAsNumber;
+            if (!Number.isFinite(requested)) return;
+            animtabStore.length = Math.max(
+              1,
+              Math.min(Math.trunc(requested), rgbStore.text.length)
+            );
+          }}
         />
       </Label>
 

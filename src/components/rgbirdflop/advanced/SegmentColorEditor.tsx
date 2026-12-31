@@ -6,7 +6,12 @@ import {
   useOnDocument,
   useSignal,
 } from '@qwik.dev/core';
-import { ButtonContainer, ColorPicker } from '@luminescent/ui-qwik';
+import {
+  ButtonContainer,
+  ColorPicker,
+  Label,
+  NumberInput,
+} from '@luminescent/ui-qwik';
 import { inlineTranslate } from 'qwik-speak';
 import {
   getRandomColor,
@@ -16,6 +21,7 @@ import {
 import Ban from 'lucide-icons-qwik/icons/Ban';
 import Droplet from 'lucide-icons-qwik/icons/Droplet';
 import Palette from 'lucide-icons-qwik/icons/Palette';
+import Proportions from 'lucide-icons-qwik/icons/Proportions';
 import {
   applyStyleToRange,
   styleAtChar,
@@ -26,8 +32,10 @@ import {
   restoreSelection,
   selectionContext,
 } from '~/components/rgbirdflop/Input';
+import { rgbStoreContext } from '~/components/rgbirdflop/RGBirdflop';
 import ColorList from '../ColorList';
 import ColorMap from '../ColorMap';
+import { maxColorLength } from '../previewText';
 
 function ensureGradientColors(colors: ColorStop[]): ColorStop[] {
   if (colors.length >= 2) return colors.map((c) => ({ ...c }));
@@ -41,6 +49,7 @@ function ensureGradientColors(colors: ColorStop[]): ColorStop[] {
 export default component$(
   ({ hidden, id = 'text' }: { hidden?: boolean; id?: string }) => {
     const t = inlineTranslate();
+    const rgbStore = useContext(rgbStoreContext);
     const rgbSegments = useContext(rgbSegmentsContext);
     const selection = useContext(selectionContext);
     const opened = useSignal(-1);
@@ -56,6 +65,13 @@ export default component$(
         rgbColorDefaultsWithColorMode
       );
     });
+
+    const selectedText = useComputed$(() =>
+      rgbSegments.value
+        .map((segment) => segment.text)
+        .join('')
+        .slice(selection.value?.start ?? 0, selection.value?.end ?? 0)
+    );
 
     useOnDocument(
       'click',
@@ -81,7 +97,10 @@ export default component$(
       const colorMode = partial.colorMode ?? base.colorMode;
       const colors = (partial.colors ?? base.colors).map((c) => ({ ...c }));
       const gradientType = partial.gradientType ?? base.gradientType;
-      const colorLength = partial.colorLength ?? base.colorLength;
+      const colorLength = Math.min(
+        partial.colorLength ?? base.colorLength,
+        maxColorLength(selectedText.value, colors.length)
+      );
       rgbSegments.value = applyStyleToRange(
         rgbSegments.value,
         start,
@@ -211,6 +230,33 @@ export default component$(
               }}
             />
           </ColorList>
+        )}
+
+        {mode === 'gradient' && rgbStore.colorFormat.color != 'MiniMessage' && (
+          <Label
+            for="colorLength"
+            label={t('rgb.colors.charsPer@@Characters per color')}
+          >
+            <Proportions size={16} q:slot="before-label" />
+            <NumberInput
+              input
+              id="colorLength"
+              min={1}
+              max={maxColorLength(selectedText.value, colors.length)}
+              value={current.value.colorLength}
+              class="w-full"
+              onBlur$={(_, el) => {
+                el.valueAsNumber = current.value.colorLength;
+              }}
+              onInput$={async (_, el) => {
+                const requested = el.valueAsNumber;
+                if (!Number.isFinite(requested)) return;
+                await writeConfig({
+                  colorLength: Math.max(1, Math.trunc(requested)),
+                });
+              }}
+            />
+          </Label>
         )}
       </div>
     );

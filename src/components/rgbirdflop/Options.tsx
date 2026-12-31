@@ -7,9 +7,13 @@ import SeparatorVertical from 'lucide-icons-qwik/icons/SeparatorVertical';
 import Space from 'lucide-icons-qwik/icons/Space';
 import Proportions from 'lucide-icons-qwik/icons/Proportions';
 
-export default component$<{ hidden?: boolean }>(({ hidden = false }) => {
+export default component$<{
+  hidden?: boolean;
+  advanced?: boolean;
+}>(({ hidden = false, advanced }) => {
   const t = inlineTranslate();
   const rgbStore = useContext(rgbStoreContext);
+  const maxLength = maxColorLength(rgbStore.text, rgbStore.colors.length);
 
   return (
     <div
@@ -33,7 +37,8 @@ export default component$<{ hidden?: boolean }>(({ hidden = false }) => {
           }}
         />
       </Label>
-      {rgbStore.colorFormat.color != 'MiniMessage' && (
+      {/* Advanced RGB sets this for each part of the text instead. */}
+      {!advanced && rgbStore.colorFormat.color != 'MiniMessage' && (
         <Label
           for="colorLength"
           label={t('rgb.colors.charsPer@@Characters per color')}
@@ -41,13 +46,22 @@ export default component$<{ hidden?: boolean }>(({ hidden = false }) => {
           <Proportions size={16} q:slot="before-label" />
           <NumberInput
             input
-            disabled
             id="colorLength"
             min={1}
-            max={maxColorLength(rgbStore.text, rgbStore.colors.length)}
+            max={maxLength}
             value={rgbStore.colorLength}
-            class="w-full opacity-100!"
-            onInput$={(e, el) => (rgbStore.colorLength = Number(el.value))}
+            class="w-full"
+            onBlur$={(_, el) => {
+              el.valueAsNumber = rgbStore.colorLength;
+            }}
+            onInput$={(_, el) => {
+              const requested = el.valueAsNumber;
+              if (!Number.isFinite(requested)) return;
+              rgbStore.colorLength = Math.max(
+                1,
+                Math.min(Math.trunc(requested), maxLength)
+              );
+            }}
           />
         </Label>
       )}

@@ -424,7 +424,10 @@ export default component$(
                     <Settings />
                     {t('rgb.advancedoptions@@Advanced Options')}
                   </Accordion>
-                  <Options hidden={!openItems.value.includes('options')} />
+                  <Options
+                    advanced={advanced}
+                    hidden={!openItems.value.includes('options')}
+                  />
                 </div>
                 <div class="flex flex-col">
                   <Accordion sectionName="decode" pcOnly>
