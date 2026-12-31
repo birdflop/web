@@ -112,7 +112,15 @@ export default component$(
           s.colorLength = colorLength;
         }
       );
-      void restoreSelection(start, end);
+    });
+
+    // Only the mode buttons go back to the text. Doing it for every change would close the
+    // color popup, and send the rest of a typed number or color into the text.
+    const setMode = $(async (partial: Partial<SegmentType>) => {
+      if (!selection.value) return;
+      const { start, end } = selection.value;
+      await writeConfig(partial);
+      await restoreSelection(start, end);
     });
 
     // The Style panel only renders this when there's a selection; bail out otherwise.
@@ -137,7 +145,7 @@ export default component$(
               'lum-grad-bg-lum-accent!': mode === 'gradient',
             }}
             onClick$={() =>
-              writeConfig({
+              setMode({
                 colorMode: 'gradient',
                 colors: ensureGradientColors(current.value.colors),
               })
@@ -151,7 +159,7 @@ export default component$(
               'lum-grad-bg-lum-accent!': mode === 'solid',
             }}
             onClick$={() =>
-              writeConfig({
+              setMode({
                 colorMode: 'solid',
                 colors: [
                   {
@@ -169,7 +177,7 @@ export default component$(
             class={{
               'lum-grad-bg-lum-accent!': mode === 'none',
             }}
-            onClick$={() => writeConfig({ colorMode: 'none' })}
+            onClick$={() => setMode({ colorMode: 'none' })}
           >
             <Ban size={18} />{' '}
             {mode === 'none' && t('rgb.advanced.mode.none@@Uncolored')}
