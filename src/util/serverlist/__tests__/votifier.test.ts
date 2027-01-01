@@ -21,7 +21,7 @@ afterEach(() => {
 
 // A NuVotifier stand-in. With `lazy`, it stays silent until the client sends
 // data, like a server behind Minehut's proxy.
-async function startServer(lazy: boolean) {
+async function startServer(lazy: boolean, response = '{"status":"ok"}\r\n') {
   const chunks: Buffer[] = [];
   server = createServer((sock) => {
     const greet = () => sock.write(`VOTIFIER 2 ${CHALLENGE}\n`);
@@ -31,7 +31,7 @@ async function startServer(lazy: boolean) {
       chunks.push(chunk);
       const all = Buffer.concat(chunks);
       if (all.length < 4 || all.length < 4 + all.readUInt16BE(2)) return;
-      sock.end('{"status":"ok"}\r\n');
+      sock.end(response);
     });
   });
   await new Promise<void>((resolve) =>
@@ -65,5 +65,18 @@ describe('sendVotifierV2', () => {
     expect(await sendVotifierV2(config, vote)).toEqual({ delivered: true });
     expect(chunks[0]).toEqual(MAGIC);
     expectValidFrame(Buffer.concat(chunks));
+  });
+
+  it('counts a close without a response as delivered after a normal send', async () => {
+    const { config } = await startServer(false, '');
+    expect(await sendVotifierV2(config, vote)).toEqual({ delivered: true });
+  });
+
+  it('does not count a close without a response as delivered after an early magic', async () => {
+    const { config } = await startServer(true, '');
+    expect(await sendVotifierV2(config, vote)).toMatchObject({
+      delivered: false,
+      reason: 'rejected',
+    });
   });
 });
