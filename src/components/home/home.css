@@ -109,26 +109,24 @@
   background-clip: text;
 }
 
+/* Questions stack into one block: full corners outside, tighter between. */
 @utility home-faq-item {
-  @apply border-lum-border/10 bg-lum-card-bg rounded-lum border;
-
-  & summary {
-    @apply flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-bold;
-  }
-
-  & summary::-webkit-details-marker {
-    display: none;
-  }
-
-  &[open] summary svg {
-    @apply rotate-180;
-  }
+  @apply home-card rounded-lum-2 first:rounded-lum-t last:rounded-lum-b gap-0 overflow-hidden p-0;
 }
 
-@utility home-faq-chevron {
-  @apply shrink-0 motion-safe:transition-transform;
+@utility home-faq-question {
+  @apply w-full rounded-[inherit] border-none px-4 py-3 font-bold whitespace-normal sm:py-3.5;
 }
 
+/* Opens by growing its row, so answers of any length animate. */
 @utility home-faq-answer {
-  @apply text-lum-text-secondary px-4 pb-4;
+  @apply text-lum-text-secondary grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300;
+
+  & > div {
+    @apply overflow-hidden;
+  }
+
+  & > div > div {
+    @apply border-lum-border/10 border-t p-4;
+  }
 }

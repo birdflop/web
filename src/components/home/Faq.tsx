@@ -1,23 +1,46 @@
-import { component$, Slot } from '@qwik.dev/core';
+import { component$, Slot, useContext } from '@qwik.dev/core';
 import { Link } from '@qwik.dev/router';
 import { Anchor } from '@luminescent/ui-qwik';
-import ChevronDown from 'lucide-icons-qwik/icons/ChevronDown';
+import Accordion from '~/components/Elements/Accordion';
 import { discordLink } from '~/components/Elements/Nav';
 import { eu, lastQuarter, us } from '~/components/plans/rates';
 import { RamTable } from '~/components/plans/RamTable';
+import { openItemsContext } from '~/routes/layout';
 import { REFUND_DAYS } from '~/util/plans';
 
-const Question = component$<{ title: string }>(({ title }) => (
-  <details class="home-faq-item">
-    <summary>
-      {title}
-      <ChevronDown class="home-faq-chevron" />
-    </summary>
-    <div class="home-faq-answer">
-      <Slot />
+const Question = component$<{ id: string; title: string }>(({ id, title }) => {
+  const openItems = useContext(openItemsContext);
+  const sectionName = `faq-${id}`;
+  const open = openItems.value.includes(sectionName);
+
+  return (
+    <div class="home-faq-item">
+      <Accordion
+        sectionName={sectionName}
+        class="home-faq-question"
+        aria-expanded={open}
+        aria-controls={sectionName}
+      >
+        <span class="pr-3 text-left">{title}</span>
+      </Accordion>
+      <div
+        id={sectionName}
+        inert={!open}
+        class={{
+          'home-faq-answer': true,
+          'grid-rows-[1fr]': open,
+          'grid-rows-[0fr]': !open,
+        }}
+      >
+        <div>
+          <div>
+            <Slot />
+          </div>
+        </div>
+      </div>
     </div>
-  </details>
-));
+  );
+});
 
 export default component$(() => (
   <section class="home-section">
@@ -26,8 +49,8 @@ export default component$(() => (
         Common questions
       </h3>
     </Anchor>
-    <div class="flex w-full max-w-4xl flex-col gap-2">
-      <Question title="How much does a Minecraft server cost?">
+    <div class="flex w-full max-w-4xl flex-col gap-1">
+      <Question id="cost" title="How much does a Minecraft server cost?">
         <p>
           $2 per GB of RAM a month in Germany and $3 in the US, so 4 GB is $8 or
           $12. After the {lastQuarter} reimbursement, clients paid about{' '}
@@ -35,16 +58,16 @@ export default component$(() => (
           <strong>{us.perGB} in the US</strong>.
         </p>
       </Question>
-      <Question title="How much RAM do I need?">
+      <Question id="ram" title="How much RAM do I need?">
         <RamTable />
       </Question>
-      <Question title="Does the price go up at renewal?">
+      <Question id="renewal" title="Does the price go up at renewal?">
         <p>
           No. You pay month to month at the same price, with no long-term
           commitment.
         </p>
       </Question>
-      <Question title="What can I run?">
+      <Question id="software" title="What can I run?">
         <p>
           Vanilla, Paper, Purpur, Spigot, Fabric, Forge and NeoForge, or{' '}
           <Link
@@ -57,7 +80,7 @@ export default component$(() => (
           have full access to the server's files.
         </p>
       </Question>
-      <Question title="Can I get a refund?">
+      <Question id="refund" title="Can I get a refund?">
         <p>
           Yes. Our satisfaction guarantee covers the first {REFUND_DAYS} days,
           for any reason. Open a ticket on our{' '}
