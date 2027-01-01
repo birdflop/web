@@ -180,7 +180,7 @@ export const VOTIFIER_ERRORS: Record<VotifierFailure, string> = {
   protocol:
     'That host and port did not answer as a NuVotifier (v2) server. Check the port.',
   rejected:
-    'The Votifier server rejected the vote. Check that the token is correct.',
+    'The Votifier server rejected the vote. Check that the token is correct. If it is, update your Votifier plugin.',
   internal: 'The vote could not be sent. Please try again.',
 };
 
