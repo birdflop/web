@@ -58,7 +58,7 @@ export const checkAdmin = function (props: RequestEventBase) {
 
   const session = sharedMap.get('session') as Session | undefined;
   if (!session?.user?.id) return false;
-  return adminIds(env.get('ADMINS')).includes(session.user.id);
+  return adminIds(env).includes(session.user.id);
 };
 
 export const isAdmin = server$(function () {
