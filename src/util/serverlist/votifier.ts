@@ -227,8 +227,16 @@ export async function sendVotifierV2(
     sock.on('close', () => {
       // If we sent the frame and the server just closed without a JSON response,
       // treat it as success (common with some NuVotifier builds).
-      if (phase === 'response' && !settled) {
+      // Not after an early magic: older VotifierPlus builds close like this when
+      // they reject a vote that arrives in two parts.
+      if (phase === 'response' && !magicSent) {
         done({ delivered: true });
+      } else if (phase === 'response') {
+        done({
+          delivered: false,
+          reason: 'rejected',
+          error: 'Connection closed without a response after an early magic',
+        });
       } else {
         done({
           delivered: false,
