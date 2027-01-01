@@ -12,6 +12,7 @@ import { defaultDescription, generateHead } from '~/root';
 import { languages } from '~/speak-config';
 import { SettingsContext } from '../layout';
 import { setCookies, setUserData } from '~/util/dataUtils';
+import { resetGuides } from '~/util/flopbird';
 import Eclipse from 'lucide-icons-qwik/icons/Eclipse';
 
 export default component$(() => {
@@ -81,6 +82,8 @@ export default component$(() => {
             id="flopbird-toggle"
             checked={settingsStore.flopbird?.toggle}
             onChange$={async (e, el) => {
+              // Turning him on again is how to see his guides again.
+              if (el.checked) resetGuides();
               settingsStore.flopbird = {
                 ...settingsStore.flopbird,
                 toggle: el.checked,

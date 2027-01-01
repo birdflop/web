@@ -14,6 +14,11 @@
     },
     "docs": "Docs",
     "experimental": "experimental",
+    "flopbird": {
+      "done": "Done",
+      "next": "Next",
+      "skip": "Skip"
+    },
     "hosting": {
       "billing": "Billing",
       "nodeStats": {

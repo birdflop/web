@@ -46,7 +46,9 @@ import Output from '~/components/Elements/Output';
 import Decode from '~/components/rgbirdflop/Decode';
 import Accordion from '~/components/Elements/Accordion';
 
-import { birdStoreContext, openItemsContext } from '~/routes/layout';
+import { openItemsContext } from '~/routes/layout';
+import { birdStoreContext, hasSeenGuide } from '~/util/flopbird';
+import { rgbGuide } from './flopbirdGuide';
 import { Notification, NotificationContext } from '~/util/Notification';
 import MobileNavbar from '~/components/rgbirdflop/MobileNavbar';
 import { donateLink } from '~/components/Elements/Nav';
@@ -151,80 +153,16 @@ export default component$(
 
     // Flopbird guide
     const birdStore = useContext(birdStoreContext);
-    const flopBirdTrack = [
-      {
-        description: "Hi! I'm here to help you create RGB gradients!",
-      },
-      {
-        id: 'input',
-        description: "First, type something into the text box I'm on top of!",
-      },
-      {
-        id: 'colorlistcolorstext',
-        description:
-          'Next, pick some colors from the color list to create your gradient!',
-        openItem: 'colors',
-      },
-      {
-        id: 'output',
-        description: 'Finally, copy the output and use it in Minecraft!',
-        openItem: 'output',
-      },
-      {
-        id: 'format-dropdown',
-        description:
-          "You can change the format of the hex codes if the server you're playing on requires a different format.",
-        openItem: 'options',
-      },
-      {
-        id: 'length',
-        description:
-          'This setting changes how long the gradient scroll effect is, a higher value gives you a smoother, longer animation',
-        openItem: 'colors',
-      },
-      {
-        id: 'type-dropdown',
-        description:
-          'This is the animation type, which changes the style of your gradient animation.',
-        openItem: 'options',
-      },
-      {
-        id: 'colormaptext',
-        description:
-          'The color map shows you how the colors are distributed across your text. You can use this to fine-tune your gradient!',
-      },
-      {
-        id: 'gradientType-dropdown',
-        description:
-          "There are multiple gradient types to choose from, this is useful if the gradient doesn't look vibrant enough :)",
-        openItem: 'options',
-      },
-      {
-        id: 'prefixsuffix',
-        description:
-          'If you are using a command such as /nick, you can add a prefix/suffix to your text here to make it easier to copy and paste! Make sure to include $t where you want your text to go.',
-        openItem: 'options',
-      },
-      {
-        id: 'formatting',
-        description:
-          'You can also add formatting to your text over here, try it out!',
-      },
-      {
-        id: 'findmorepresets',
-        description:
-          'Finally, before I go, you can also check out some preset gradients that other users have made for easy access!',
-        openItem: 'presets',
-      },
-      {
-        description:
-          "I'll be down here letting you know if there's anything new. Happy gradient making!",
-      },
-    ];
-
     // oxlint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(() => {
-      birdStore.track = flopBirdTrack;
+    useVisibleTask$(({ cleanup }) => {
+      const name = loc.url.pathname;
+      if (hasSeenGuide(name)) return;
+      birdStore.step = 0;
+      birdStore.guide = { name, steps: rgbGuide };
+      cleanup(() => {
+        // The next page may have started its own guide already.
+        if (birdStore.guide?.name === name) birdStore.guide = undefined;
+      });
     });
 
     return (

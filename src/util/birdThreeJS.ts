@@ -1,424 +1,316 @@
-import { Signal } from '@qwik.dev/core';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { NotificationType } from './Notification';
-import { FlopbirdStore } from '~/routes/layout';
+import { clamp, damp, placeBubble, Point, stepTowards } from './flopbird';
 
-function targetElement(id?: string) {
-  const oldEl = document.querySelector('.bird-target');
-  if (oldEl)
-    oldEl.classList.remove('outline-3', 'outline-lum-accent', 'bird-target');
+export interface FlopbirdOptions {
+  canvas: HTMLCanvasElement;
+  /** Outline drawn around whatever he is pointing out. */
+  ring: HTMLElement;
+  /** Holds the speech bubbles, which follow his head. */
+  bubbles: () => HTMLElement | undefined;
+  /** Id of the element he should sit on, if any. */
+  target: () => string | undefined;
+}
 
-  if (!id) return;
-  const el = document.getElementById(id);
-  if (!el) return;
+// The canvas only covers the bird and moves with him. These are its edges in
+// world units, measured from his feet, with room for raised wings.
+const VIEW = { left: -0.8, right: 0.8, top: 1.2, bottom: -0.4 };
+const VIEW_SIZE = VIEW.right - VIEW.left;
 
-  el.classList.add(
-    'outline-3',
-    'outline-lum-accent',
-    'bird-target',
-    'rounded-lum'
-  );
-  const rect = el.getBoundingClientRect();
+// Longest step to simulate at once. The time since the last frame can be
+// minutes when the tab was in the background.
+const MAX_FRAME = 0.1;
+const FACING_CAMERA = Math.PI;
+
+const reducedMotion = '(prefers-reduced-motion: reduce)';
+
+async function loadBird() {
+  const [gltf, texture] = await Promise.all([
+    new GLTFLoader().loadAsync('/birdflop-bird.glb'),
+    new THREE.TextureLoader().loadAsync('/birdflop-bird.png'),
+  ]);
+
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.flipY = false; // glTF textures usually have flipY = false
+
+  const bird = gltf.scene;
+  bird.scale.setScalar(0.5);
+  bird.rotation.y = FACING_CAMERA;
+  bird.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    (child.material as THREE.MeshStandardMaterial).map = texture;
+  });
+
+  const bone = (name: string) => {
+    const object = bird.getObjectByName(name);
+    if (!object) throw new Error(`Flopbird has no ${name}`);
+    return object;
+  };
   return {
-    x: rect.left + rect.width / 2,
-    y: rect.top,
+    bird,
+    texture,
+    head: bone('head'),
+    body: bone('body'),
+    tail: bone('tail'),
+    wingL: bone('left_wing'),
+    wingR: bone('right_wing'),
+    legL: bone('left_leg'),
+    legR: bone('right_leg'),
   };
 }
 
-export default async function birdThreeJS(
-  birdRef: Signal<HTMLCanvasElement | undefined>,
-  anchorElementRef: Signal<HTMLDivElement | undefined>,
-  notifications: NotificationType[],
-  birdStore: FlopbirdStore
-) {
-  // check if birdRef is defined
-  if (!birdRef.value)
-    return console.warn('birdRef is undefined in birdThreeJS');
+/** Brings Flopbird to life. Returns a function that removes every trace. */
+export default function birdThreeJS(options: FlopbirdOptions) {
+  const { canvas, ring } = options;
+  const controller = new AbortController();
+  const { signal } = controller;
+  const motion = window.matchMedia(reducedMotion);
 
-  // Scene
+  let frame = 0;
+  let model: Awaited<ReturnType<typeof loadBird>> | undefined;
+  let renderer: THREE.WebGLRenderer | undefined;
+  let placedBubbles: HTMLElement | undefined;
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.TextureLoader().load('');
-
-  // get width of window
-  let width = window.innerWidth;
-  let height = window.innerHeight;
-  let aspect = width / height;
-  const viewSize = 3.5;
-
-  // Camera
   const camera = new THREE.OrthographicCamera(
-    -viewSize * aspect,
-    viewSize * aspect, // left, right
-    viewSize,
-    -viewSize, // top, bottom
+    VIEW.left,
+    VIEW.right,
+    VIEW.top,
+    VIEW.bottom,
     0.1,
-    1000 // near, far
+    100
   );
   camera.position.z = 6;
 
-  // Renderer
-  const renderer = new THREE.WebGLRenderer({
-    canvas: birdRef.value,
-    antialias: true,
-  });
-  renderer.setPixelRatio(window.devicePixelRatio);
-  renderer.setSize(width, height);
-  renderer.render(scene, camera);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(5, 10, 7);
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.4));
 
-  // Lights
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-  scene.add(ambientLight);
-  const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
-  directionalLight.position.set(5, 10, 7);
-  scene.add(directionalLight);
-  const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.4);
-  scene.add(hemisphereLight);
+  /* Everything below is in pixels from the top left of the window */
+  let unit = 0; // pixels per world unit
+  let width = 0;
+  let height = 0;
+  let floor = 0; // lowest place for his feet
 
-  // GLTF Loader for parrot model
-  const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync('/birdflop-bird.glb');
-  const bird = gltf.scene;
-  bird.scale.set(0.5, 0.5, 0.5);
-  bird.rotation.y = 2.5; // temp until bird moves around
-  bird.rotation.x = 0;
+  function measure() {
+    // Fixed positions are measured without the scrollbar.
+    ({ clientWidth: width, clientHeight: height } = document.documentElement);
+    unit = clamp(height / 7, 90, 160);
+    // Phones have a navigation bar at the bottom, which he sits on.
+    const bar = document.getElementById('nav-mobile')?.getBoundingClientRect();
+    floor = bar?.height ? bar.top : height - 12;
+    renderer?.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer?.setSize(unit * VIEW_SIZE, unit * VIEW_SIZE);
+  }
 
-  // Texture Loader for parrot obj
-  const parrotTexture = new THREE.TextureLoader().load('/birdflop-bird.png');
-  if (!parrotTexture) return;
-  parrotTexture.colorSpace = THREE.SRGBColorSpace;
-  parrotTexture.minFilter = THREE.NearestFilter;
-  parrotTexture.magFilter = THREE.NearestFilter;
-
-  // Apply texture to bird model
-  bird.traverse((child: THREE.Object3D) => {
-    if ((child as THREE.Mesh).isMesh) {
-      const mesh = child as THREE.Mesh<
-        THREE.BufferGeometry,
-        THREE.MeshStandardMaterial
-      >;
-      mesh.material.map = parrotTexture;
-      mesh.material.map.flipY = false; // glTF textures usually have flipY = false
-    }
+  const home = (): Point => ({ x: width - 36, y: floor });
+  const keepOnScreen = ({ x, y }: Point): Point => ({
+    x: clamp(x, 36, width - 36),
+    y: clamp(y, unit * 0.7, floor),
   });
 
-  // Bird bones
-  const body = bird.getObjectByName('body');
-  const wingL = bird.getObjectByName('left_wing');
-  const wingR = bird.getObjectByName('right_wing');
-  const tail = bird.getObjectByName('tail');
-  const legL = bird.getObjectByName('left_leg');
-  const legR = bird.getObjectByName('right_leg');
-  const head = bird.getObjectByName('head');
-  if (!body || !wingL || !wingR || !tail || !legL || !legR || !head)
-    return console.warn('One or more bones not found! Not rendering bird.');
-
-  // Initial bone rotations
-  head.rotation.x += 0.15;
-  body.rotation.x = THREE.MathUtils.degToRad(-28);
-  wingL.rotation.x = -0.25;
-  wingR.rotation.x = -0.25;
-  tail.rotation.x = -0.35;
-
-  // Position bird near bottom-right corner
-  const margin = 0.25;
-  bird.position.set(
-    camera.right - margin, // near right edge
-    camera.bottom + margin, // near bottom edge (negative number + positive margin = near bottom)
-    0
+  const mouse: Point = { x: 0, y: 0 };
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    },
+    { signal, passive: true }
   );
+  window.addEventListener('resize', measure, { signal });
 
-  // Handle window resize
-  function onWindowResize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    aspect = width / height;
-
-    camera.left = -viewSize * aspect;
-    camera.right = viewSize * aspect;
-    camera.top = viewSize;
-    camera.bottom = -viewSize;
-
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(width, height);
+  function updateRing(rect: DOMRect | undefined) {
+    ring.hidden = !rect;
+    if (!rect) return;
+    ring.style.transform = `translate(${rect.left - 4}px, ${rect.top - 4}px)`;
+    ring.style.width = `${rect.width + 8}px`;
+    ring.style.height = `${rect.height + 8}px`;
   }
-  window.addEventListener('resize', onWindowResize);
 
-  // Add bird to scene
-  scene.add(bird);
-
-  // Animation state
-  let emote: 'waving' | undefined;
-  let flying = false;
-
-  // Track mouse position
-  const mouse = { x: 0, y: 0 };
-  window.addEventListener('mousemove', (e) => {
-    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  });
-
-  // Head look at mouse
-  const headWorldPos = new THREE.Vector3();
-  const targetLocal = new THREE.Vector3();
-  function updateHeadLook(time: number) {
-    if (!head || !bird) return;
-
-    // Head position in world space
-    head.getWorldPosition(headWorldPos);
-
-    const mouseWorld = new THREE.Vector3(
-      mouse.x * camera.right,
-      mouse.y * camera.top,
-      0
+  /* Until this first runs, and after he is gone, the bubbles keep their
+     default bottom-right position from the layout. */
+  const bubbleProps = [
+    'left',
+    'right',
+    'bottom',
+    'margin-left',
+    'margin-right',
+    'align-items',
+  ];
+  function updateBubbles(el: HTMLElement | undefined, head: Point) {
+    const first = el?.firstElementChild;
+    if (!el || !first) return;
+    const place = placeBubble(
+      head,
+      { halfWidth: unit * 0.25, top: head.y - unit * 0.25 },
+      { width, height },
+      {
+        height: el.offsetHeight,
+        minWidth: parseFloat(getComputedStyle(first).minWidth) || 0,
+      }
     );
-
-    // Direction to mouse in world space
-    targetLocal.copy(mouseWorld).sub(headWorldPos);
-
-    // Convert direction into BODY local space
-    bird.worldToLocal(targetLocal);
-
-    // Compute angles relative to body forward
-    const yaw = Math.atan2(targetLocal.x, targetLocal.z);
-    const pitch = Math.atan2(
-      targetLocal.y,
-      Math.sqrt(targetLocal.x * targetLocal.x + targetLocal.z * targetLocal.z)
-    );
-
-    // Clamp like Minecraft
-    const clampedYaw = -THREE.MathUtils.clamp(yaw, -0.6, 0.6);
-    const clampedPitch = THREE.MathUtils.clamp(pitch, -0.4, 0.4);
-
-    // Idle motion
-    const idle = Math.sin(time * 0.002) * 0.05;
-
-    // Smooth interpolation
-    head.rotation.y = THREE.MathUtils.lerp(head.rotation.y, clampedYaw, 0.12);
-    head.rotation.x = THREE.MathUtils.lerp(
-      head.rotation.x,
-      clampedPitch + idle,
-      0.12
-    );
-
-    // Kill roll
-    head.rotation.z = 0;
+    const other = place.side === 'left' ? 'right' : 'left';
+    el.style.bottom = `${place.bottom}px`;
+    el.style[place.side] = `${place.offset}px`;
+    el.style[other] = 'auto';
+    // The margin keeps the far side off the edge of the window.
+    el.style.setProperty(`margin-${place.side}`, '0');
+    el.style.setProperty(`margin-${other}`, '16px');
+    el.style.alignItems = place.side === 'left' ? 'flex-start' : 'flex-end';
+    placedBubbles = el;
   }
 
-  // Convert world position to screen position
-  function worldToScreen(pos: THREE.Vector3, camera: THREE.OrthographicCamera) {
-    const vector = pos.clone().project(camera);
+  const lookAt = new THREE.Vector3();
+  function pose(time: number, dt: number, flying: boolean, waving: boolean) {
+    const { bird, body, tail, wingL, wingR, legL, legR } = model!;
+    const sway = Math.sin(time / 500) * 0.05;
+    const ease = (from: number, to: number) => damp(from, to, 3, dt);
 
-    return {
-      x: (vector.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-vector.y * 0.5 + 0.5) * window.innerHeight,
-    };
-  }
+    const legs = flying ? 0 : 0.45;
+    legL.rotation.x = ease(legL.rotation.x, legs);
+    legR.rotation.x = ease(legR.rotation.x, legs);
+    const lean = flying ? -36 : waving ? -20 : -28;
+    body.rotation.x = ease(body.rotation.x, THREE.MathUtils.degToRad(lean));
+    tail.rotation.x = flying ? -0.35 : -sway;
 
-  function screenToWorld(
-    x: number,
-    y: number,
-    camera: THREE.OrthographicCamera
-  ) {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-
-    // Normalized device coordinates (NDC) from -1 to 1
-    const ndcX = (x / width) * 2 - 1;
-    const ndcY = -(y / height) * 2 + 1;
-
-    // Map NDC to world coordinates using camera frustum size
-    const worldX = ndcX * camera.right; // since right = positive max X
-    const worldY = ndcY * camera.top; // since top = positive max Y
-
-    return new THREE.Vector3(worldX, worldY, 0);
-  }
-
-  // Anchor speech bubble to head. Until this first runs, the notifications
-  // keep their default bottom-right position from the layout.
-  const anchorProps = ['left', 'top', 'right', 'bottom', 'margin-left'];
-  function updateAnchorElement() {
-    const el = anchorElementRef.value;
-    if (!head || !el) return;
-    head.getWorldPosition(headWorldPos);
-
-    const screen = worldToScreen(headWorldPos, camera);
-    const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    // Fixed positions measure from the viewport without its scrollbar.
-    const { clientWidth, clientHeight } = document.documentElement;
-    const headX = isMobile ? clientWidth - 10 : screen.x; // fixed position on mobile
-
-    // Pin the bubble's bottom-right corner to the head so it grows up and to
-    // the left. Its width then depends only on `right`, which comes from the
-    // head, not from a measurement, so it can't oscillate between frames.
-    // margin-left keeps it 16px off the left edge; clamping the anchor between
-    // the narrowest toast's min-width and the far edges keeps it on screen
-    // even when the bird is past an edge (e.g. after the window shrinks).
-    const edge = 16;
-    const toast = el.firstElementChild;
-    const minToastWidth = toast
-      ? parseFloat(getComputedStyle(toast).minWidth) || 0
-      : 0;
-    const x = Math.min(
-      Math.max(headX, minToastWidth + edge),
-      clientWidth - edge
-    );
-    el.style.left = 'auto';
-    el.style.top = 'auto';
-    el.style.marginLeft = `${edge}px`;
-    el.style.right = `${clientWidth - x}px`;
-    // Height follows the width just set, not `bottom`, so this is stable too.
-    const y = Math.min(
-      Math.max(screen.y, el.offsetHeight + edge),
-      clientHeight - edge
-    );
-    el.style.bottom = `${clientHeight - y}px`;
-  }
-
-  // Flopbird turned off: the canvas is gone, so give the notifications their
-  // default placement back and let the animation loop stop.
-  function releaseAnchorElement() {
-    const el = anchorElementRef.value;
-    if (el) for (const prop of anchorProps) el.style.removeProperty(prop);
-  }
-
-  let targetPos: THREE.Vector3 | undefined;
-
-  function wrapAngle(angle: number) {
-    if (angle > Math.PI) return angle - 2 * Math.PI;
-    if (angle < -Math.PI) return angle + 2 * Math.PI;
-    return angle;
-  }
-
-  function smoothRotate(current: number, target: number, factor: number) {
-    let delta = target - current;
-    delta = wrapAngle(delta);
-    return current + delta * factor;
-  }
-
-  function updateRotationTowards(
-    bird: THREE.Object3D,
-    targetAngle: number,
-    deltaTime: number,
-    speed = 6
-  ) {
-    bird.rotation.y = smoothRotate(
-      bird.rotation.y,
-      targetAngle,
-      Math.min(1, speed * deltaTime)
-    );
-  }
-
-  function getCameraRotation(birdPos: THREE.Vector3, camera: THREE.Camera) {
-    const cameraPos = new THREE.Vector3();
-    camera.getWorldPosition(cameraPos);
-    const vectorToCamera = new THREE.Vector3().subVectors(cameraPos, birdPos);
-    return Math.atan2(vectorToCamera.x, vectorToCamera.z);
-  }
-
-  function updateWaving(time: number) {
-    const wing = bird.rotation.y < Math.PI ? wingR : wingL;
-    const otherWing = bird.rotation.y < Math.PI ? wingL : wingR;
-    if (!wing || !otherWing || !body) return;
-    wing.rotation.x = -Math.sin(time / 60) * 0.4;
-    wing.rotation.z = bird.rotation.y < Math.PI ? 2.5 : -2.5;
-    body.rotation.x = THREE.MathUtils.lerp(
-      body.rotation.x,
-      THREE.MathUtils.degToRad(-20),
-      0.05
-    );
-    otherWing.rotation.z = Math.sin(time / 500) * 0.05;
-  }
-
-  function updateIdle(time: number) {
-    if (!legL || !legR || !body || !wingL || !wingR || !tail) return;
-    legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, 0.45, 0.05);
-    legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, 0.45, 0.05);
-    body.rotation.x = THREE.MathUtils.lerp(
-      body.rotation.x,
-      THREE.MathUtils.degToRad(-28),
-      0.05
-    );
-    wingL.rotation.z = Math.sin(time / 500) * 0.05;
-    wingR.rotation.z = -Math.sin(time / 500) * 0.05;
-    tail.rotation.x = -Math.sin(time / 500) * 0.05;
-  }
-
-  function updateFlying(time: number) {
-    if (!legL || !legR || !body || !wingL || !wingR || !tail) return;
-    legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, 0, 0.05);
-    legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, 0, 0.05);
-    body.rotation.x = THREE.MathUtils.lerp(
-      body.rotation.x,
-      THREE.MathUtils.degToRad(-36),
-      0.05
-    );
-    bird.position.y += Math.sin(time / 25) * 0.003;
-    wingL.rotation.z = Math.sin(time / 25) * 0.5 - 0.5;
-    wingR.rotation.z = -Math.sin(time / 25) * 0.5 + 0.5;
-  }
-
-  // Animation Loop
-  const moveSpeed = 2; // world units per second
-  const idleRotation = 2.5;
-  let lastTime = 0;
-  const defaultTargetPos = new THREE.Vector3(
-    camera.right - margin,
-    camera.bottom + margin,
-    0
-  );
-  const animate = (time: number) => {
-    if (!birdRef.value?.isConnected) return releaseAnchorElement();
-
-    const deltaTime = (time - lastTime) / 1000; // seconds
-    lastTime = time;
-
-    updateHeadLook(time);
-    updateAnchorElement();
-
-    emote = notifications.length > 0 ? 'waving' : undefined;
-
-    const pos = targetElement(birdStore.ref);
-    if (pos) targetPos = screenToWorld(pos.x, pos.y, camera);
-    else targetPos = defaultTargetPos;
-
-    if (targetPos) {
-      const direction = new THREE.Vector3().subVectors(
-        targetPos,
-        bird.position
-      );
-      const distance = direction.length();
-
-      // Calculate blended rotation
-      const targetRotation = Math.atan2(direction.x, direction.z) + Math.PI;
-      const cameraRotation = getCameraRotation(bird.position, camera);
-      const blendFactor = 0.25;
-      const desiredRotation = THREE.MathUtils.lerp(
-        targetRotation,
-        cameraRotation,
-        blendFactor
-      );
-
-      updateRotationTowards(bird, desiredRotation, deltaTime);
-
-      if (distance > 0.1) {
-        direction.normalize();
-        bird.position.addScaledVector(direction, moveSpeed * deltaTime);
-        flying = true;
-      } else {
-        flying = false;
-        updateRotationTowards(bird, idleRotation, deltaTime);
+    // Every pose sets both wings in full, so none is left behind by another.
+    wingL.rotation.x = wingR.rotation.x = -0.25;
+    if (flying) {
+      const flap = Math.sin(time / 25) * 0.5 - 0.5;
+      wingL.rotation.z = flap;
+      wingR.rotation.z = -flap;
+    } else {
+      wingL.rotation.z = sway;
+      wingR.rotation.z = -sway;
+      if (waving) {
+        const right = bird.rotation.y < FACING_CAMERA;
+        const wing = right ? wingR : wingL;
+        wing.rotation.x = -Math.sin(time / 60) * 0.4;
+        wing.rotation.z = right ? 2.5 : -2.5;
       }
     }
+  }
 
-    if (emote === 'waving') updateWaving(time);
-    else updateIdle(time);
+  function look(time: number, dt: number, headAt: Point) {
+    const { bird, head } = model!;
+    lookAt
+      .set((mouse.x - headAt.x) / unit, (headAt.y - mouse.y) / unit, 3)
+      .applyQuaternion(bird.quaternion.clone().invert());
+    // His beak points down the negative z axis.
+    const yaw = Math.atan2(-lookAt.x, -lookAt.z);
+    const pitch = Math.atan2(lookAt.y, Math.hypot(lookAt.x, lookAt.z));
+    const nod = Math.sin(time / 500) * 0.05;
+    head.rotation.y = damp(head.rotation.y, clamp(yaw, -0.6, 0.6), 7.5, dt);
+    head.rotation.x = damp(
+      head.rotation.x,
+      clamp(pitch, -0.4, 0.4) + nod,
+      7.5,
+      dt
+    );
+  }
 
-    if (flying) updateFlying(time);
+  const headWorld = new THREE.Vector3();
+  function headPosition(at: Point): Point {
+    model!.head.getWorldPosition(headWorld);
+    return { x: at.x + headWorld.x * unit, y: at.y - headWorld.y * unit };
+  }
 
-    renderer.render(scene, camera);
-    requestAnimationFrame(animate);
-  };
-  requestAnimationFrame(animate);
+  let position: Point | undefined;
+  let perchedOn: string | undefined;
+  let lastTime: number | undefined;
+
+  function animate(now: number) {
+    frame = requestAnimationFrame(animate);
+    const still = motion.matches;
+    const dt = Math.min((now - (lastTime ?? now)) / 1000, MAX_FRAME);
+    lastTime = now;
+    const time = still ? 0 : now;
+
+    /* Where to */
+    const id = options.target();
+    const rect = id
+      ? document.getElementById(id)?.getBoundingClientRect()
+      : undefined;
+    const target = rect?.width && rect.height ? rect : undefined;
+    updateRing(target);
+    const goal = target
+      ? keepOnScreen({ x: target.left + target.width / 2, y: target.top })
+      : home();
+    const perch = target ? id : 'home';
+    position ??= home();
+
+    /* Get there. Once landed he stays on his perch while the page scrolls. */
+    const distance = Math.hypot(goal.x - position.x, goal.y - position.y);
+    if (still || (perchedOn === perch && distance < height / 4)) {
+      position = goal;
+    } else {
+      perchedOn = undefined;
+      const speed = clamp(distance * 2.5, 200, 1000);
+      position = stepTowards(position, goal, speed * dt);
+    }
+    const flying = position.x !== goal.x || position.y !== goal.y;
+    if (!flying) perchedOn = perch;
+
+    /* Face where he's going, or the middle of the page when sitting */
+    const towards = flying ? goal.x - position.x : width / 2 - position.x;
+    const turn = Math.abs(towards) < 8 ? 0 : flying ? 0.95 : 0.6;
+    const { bird } = model!;
+    const facing = FACING_CAMERA + Math.sign(towards) * turn;
+    bird.rotation.y = still ? facing : damp(bird.rotation.y, facing, 6, dt);
+
+    const bubbles = options.bubbles();
+    pose(time, still ? MAX_FRAME : dt, flying, !!bubbles?.childElementCount);
+    const head = headPosition(position);
+    if (!still) look(time, dt, head);
+    updateBubbles(bubbles, head);
+
+    const bob = flying ? Math.sin(time / 120) * 4 : 0;
+    const left = position.x + VIEW.left * unit;
+    const top = position.y - VIEW.top * unit + bob;
+    canvas.style.transform = `translate(${left}px, ${top}px)`;
+    renderer!.render(scene, camera);
+  }
+
+  function dispose() {
+    controller.abort();
+    cancelAnimationFrame(frame);
+    updateRing(undefined);
+    for (const prop of bubbleProps) placedBubbles?.style.removeProperty(prop);
+    model?.bird.traverse((child) => {
+      const mesh = child as Partial<THREE.Mesh>;
+      mesh.geometry?.dispose();
+      (mesh.material as THREE.Material | undefined)?.dispose();
+    });
+    model?.texture.dispose();
+    renderer?.dispose();
+    // Browsers only allow a handful of these at once, so hand it back now.
+    renderer?.forceContextLoss();
+  }
+
+  loadBird()
+    .then((loaded) => {
+      if (signal.aborted) return;
+      model = loaded;
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+      });
+      scene.add(model.bird);
+      measure();
+      mouse.x = width / 2;
+      mouse.y = height / 2;
+      frame = requestAnimationFrame(animate);
+    })
+    .catch((error) => {
+      // No WebGL, or the model didn't load: the page works fine without him.
+      if (!signal.aborted) console.warn('Flopbird could not load:', error);
+    });
+
+  return dispose;
 }

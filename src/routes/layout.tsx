@@ -1,5 +1,4 @@
 import {
-  $,
   component$,
   createContextId,
   Signal,
@@ -7,7 +6,6 @@ import {
   useContextProvider,
   useSignal,
   useStore,
-  useTask$,
   useVisibleTask$,
 } from '@qwik.dev/core';
 
@@ -34,15 +32,12 @@ import {
   themes,
 } from '~/util/themeUtil';
 
-import {
-  Notification,
-  NotificationContext,
-  NotificationType,
-} from '~/util/Notification';
+import { NotificationContext, NotificationType } from '~/util/Notification';
 import { getCookies, setCookies, setUserData } from '~/util/dataUtils';
 import { startAdTracking } from '~/util/googleAds';
 import { identifyUmami } from '~/util/umami';
-import birdThreeJS from '~/util/birdThreeJS';
+import { birdStoreContext, FlopbirdStore } from '~/util/flopbird';
+import { Flopbird, FlopbirdGuide } from '~/components/Elements/Flopbird';
 import { useSession } from '~/routes/plugin@auth';
 import { languages } from '~/speak-config';
 import { Session } from '@auth/qwik';
@@ -56,17 +51,6 @@ export type Settings = {
   flopbird: {
     toggle: boolean;
   };
-};
-
-export type FlopbirdStore = {
-  ref?: string;
-  track?: {
-    id?: string;
-    ref?: string;
-    nextStep?: string;
-    description: string;
-    openItem?: string;
-  }[];
 };
 
 export const checkAdmin = function (props: RequestEventBase) {
@@ -108,8 +92,6 @@ export const useRegion = routeLoader$((requestEvent) =>
   getRegion(requestEvent)
 );
 
-export const birdStoreContext =
-  createContextId<FlopbirdStore>('birdstore-context');
 export const SettingsContext = createContextId<Settings>('settings-context');
 export const openItemsContext =
   createContextId<Signal<string[]>>('openitems-context');
@@ -146,51 +128,9 @@ export default component$(() => {
   useContextProvider(openItemsContext, openItems);
 
   /* Flopbird */
-  const birdRef = useSignal<HTMLCanvasElement>();
-  const anchorElementRef = useSignal<HTMLDivElement>();
-  const birdStore = useStore<FlopbirdStore>({});
+  const bubblesRef = useSignal<HTMLDivElement>();
+  const birdStore = useStore<FlopbirdStore>({ step: 0 });
   useContextProvider(birdStoreContext, birdStore);
-
-  // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(() =>
-    birdThreeJS(birdRef, anchorElementRef, notifications, birdStore)
-  );
-
-  useTask$(({ track }) => {
-    if (!settingsStore.flopbird?.toggle) return;
-    track(() => birdStore.track);
-    if (!birdStore.track || birdStore.track.length === 0) return;
-
-    const notification = new Notification()
-      .setTitle('Flopbird:')
-      .setDescription(birdStore.track[0].description)
-      .setBgColor('lum-grad-bg-cyan/50')
-      .setPersist(true)
-      .toJSON();
-
-    notification.action = {
-      text: 'Click to continue',
-      onClick$: $(() => {
-        if (!birdStore.track || birdStore.track.length === 0) return;
-        let nextStep = birdStore.track.shift();
-        if (!nextStep) return;
-
-        while (nextStep.id && !document.getElementById(nextStep.id)) {
-          nextStep = birdStore.track.shift();
-          if (!nextStep) return;
-        }
-
-        birdStore.track = [...birdStore.track]; // Trigger reactivity
-
-        birdStore.ref = nextStep.id;
-        if (nextStep.openItem && !openItems.value.includes(nextStep.openItem)) {
-          openItems.value = [nextStep.openItem];
-        }
-      }),
-    };
-
-    notifications.push(notification);
-  });
 
   /* Theme store */
   const themeStore = useStore<ThemeContextType>(serverThemeData);
@@ -215,20 +155,23 @@ export default component$(() => {
 
   /* Misc */
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(async () => {
-    // If the theme is not set, check the user's preference
-    if (themeStore.isDark === undefined) {
-      themeStore.isDark = window.matchMedia(
-        '(prefers-color-scheme: dark)'
-      ).matches;
-    }
+  useVisibleTask$(
+    async () => {
+      // If the theme is not set, check the user's preference
+      if (themeStore.isDark === undefined) {
+        themeStore.isDark = window.matchMedia(
+          '(prefers-color-scheme: dark)'
+        ).matches;
+      }
 
-    // Load open items from localStorage
-    const savedOpenItems = await loadOpenItems();
-    if (savedOpenItems && savedOpenItems.length > 0) {
-      openItems.value = savedOpenItems;
-    }
-  });
+      // Load open items from localStorage
+      const savedOpenItems = await loadOpenItems();
+      if (savedOpenItems && savedOpenItems.length > 0) {
+        openItems.value = savedOpenItems;
+      }
+    },
+    { strategy: 'document-ready' }
+  );
 
   return (
     <>
@@ -237,12 +180,7 @@ export default component$(() => {
       ></style>
       <Nav />
 
-      {settingsStore.flopbird?.toggle && (
-        <canvas
-          ref={birdRef}
-          class="pointer-events-none fixed z-10 overflow-hidden blur-none"
-        />
-      )}
+      {settingsStore.flopbird?.toggle && <Flopbird bubblesRef={bubblesRef} />}
 
       {(themeStore.isDark === undefined || themeStore.isDark) && (
         <Background
@@ -274,13 +212,14 @@ export default component$(() => {
       )}
       <Slot />
       <div
-        ref={anchorElementRef}
+        ref={bubblesRef}
         // Bottom-right by default; with Flopbird on, birdThreeJS moves this
         // next to the bird's head once the bird has loaded.
         class="fixed right-4 bottom-4 z-50 flex max-w-full flex-col gap-1 md:max-w-2/2 lg:max-w-2/3 xl:max-w-2/4"
         id="notifications"
         style={{ '--lum-border-radius': '1rem' }}
       >
+        {settingsStore.flopbird?.toggle && <FlopbirdGuide />}
         {notifications.map((notification) => {
           if (!notification) return null;
           const id = notification.id;

@@ -60,6 +60,8 @@ export default component$(() => {
       nohamburger
       colorClass="lum-grad-bg-nav-bg sm:border-b-lum-border/10 sm:shadow-lg"
       mobileNavProps={{
+        // Flopbird sits on this on phones.
+        id: 'nav-mobile',
         class: 'max-[370px]:[&>a]:px-0! max-[370px]:[&>div>button]:px-0!',
         style: {
           '--lum-border-radius': '1.5rem',
