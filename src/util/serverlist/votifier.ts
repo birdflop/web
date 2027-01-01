@@ -33,6 +33,11 @@ const clip = (text: string) =>
 
 const MAGIC = 0x733a; // NuVotifier v2 message magic
 const SOCKET_TIMEOUT_MS = 5000;
+// Some TCP proxies (Minehut's) only connect to the server once the client sends
+// data, so the greeting never arrives while we wait for it. If it hasn't come by
+// now, send the magic early to open the connection. Don't send it right away:
+// older VotifierPlus builds reject a vote that arrives in two parts.
+const EARLY_MAGIC_DELAY_MS = 1500;
 
 function toBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -90,15 +95,27 @@ export async function sendVotifierV2(
     let buf = Buffer.alloc(0);
     let phase: 'handshake' | 'response' = 'handshake';
     let settled = false;
+    let magicSent = false;
+    let earlyMagic: ReturnType<typeof setTimeout> | undefined;
 
     function done(result: VotifierResult) {
       if (settled) return;
       settled = true;
       clearTimeout(overall);
+      clearTimeout(earlyMagic);
       sock.destroy();
       resolve(result);
     }
 
+    sock.on('connect', () => {
+      if (settled) return;
+      earlyMagic = setTimeout(() => {
+        magicSent = true;
+        const magic = Buffer.allocUnsafe(2);
+        magic.writeUInt16BE(MAGIC, 0);
+        sock.write(magic);
+      }, EARLY_MAGIC_DELAY_MS);
+    });
     sock.on('error', (err) =>
       done({ delivered: false, reason: 'connect', error: err.message })
     );
@@ -111,6 +128,7 @@ export async function sendVotifierV2(
     );
 
     sock.on('data', (chunk: Buffer) => {
+      clearTimeout(earlyMagic);
       (async () => {
         buf = Buffer.concat([buf, chunk]);
 
@@ -161,7 +179,7 @@ export async function sendVotifierV2(
           frame.set(messageBytes, 4);
 
           phase = 'response';
-          sock.write(frame, (err) => {
+          sock.write(magicSent ? frame.subarray(2) : frame, (err) => {
             if (err)
               done({ delivered: false, reason: 'connect', error: err.message });
           });
