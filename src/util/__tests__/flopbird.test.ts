@@ -6,6 +6,7 @@ import {
   placeBubble,
   stepTowards,
 } from '../flopbird';
+import { flopbirdGuides } from '../flopbirdGuides';
 
 describe('stepTowards', () => {
   const from = { x: 0, y: 0 };
@@ -86,6 +87,13 @@ describe('placeBubble', () => {
     expect(desktop.height - bottom - bubble.height).toBe(16);
   });
 
+  it('goes below the target when it does not fit above it', () => {
+    const target = { top: 84, bottom: 132 };
+    const at = { x: 1100, y: 60 };
+    const { bottom } = placeBubble(at, bird, desktop, bubble, target);
+    expect(desktop.height - bottom - bubble.height).toBe(148);
+  });
+
   it('goes above him when there is no room beside him', () => {
     const phone = { width: 390, height: 844 };
     const at = { ...bird, top: 440 };
@@ -95,4 +103,18 @@ describe('placeBubble', () => {
       bottom: 844 - 432,
     });
   });
+});
+
+describe('guides', () => {
+  const guides = Object.entries(flopbirdGuides);
+
+  it.each(guides)(
+    '%s says hello and goodbye from his corner',
+    (path, steps) => {
+      expect(path).toMatch(/^\/.+\/$/);
+      expect(steps?.[0].id).toBeUndefined();
+      expect(steps?.at(-1)?.id).toBeUndefined();
+      expect(steps?.some((step) => step.id)).toBe(true);
+    }
+  );
 });

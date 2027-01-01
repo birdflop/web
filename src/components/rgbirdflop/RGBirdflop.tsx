@@ -47,8 +47,6 @@ import Decode from '~/components/rgbirdflop/Decode';
 import Accordion from '~/components/Elements/Accordion';
 
 import { openItemsContext } from '~/routes/layout';
-import { birdStoreContext, hasSeenGuide } from '~/util/flopbird';
-import { rgbGuide } from './flopbirdGuide';
 import { Notification, NotificationContext } from '~/util/Notification';
 import MobileNavbar from '~/components/rgbirdflop/MobileNavbar';
 import { donateLink } from '~/components/Elements/Nav';
@@ -149,20 +147,6 @@ export default component$(
         });
       };
       cleanup(startPreviewLoop(draw));
-    });
-
-    // Flopbird guide
-    const birdStore = useContext(birdStoreContext);
-    // oxlint-disable-next-line qwik/no-use-visible-task
-    useVisibleTask$(({ cleanup }) => {
-      const name = loc.url.pathname;
-      if (hasSeenGuide(name)) return;
-      birdStore.step = 0;
-      birdStore.guide = { name, steps: rgbGuide };
-      cleanup(() => {
-        // The next page may have started its own guide already.
-        if (birdStore.guide?.name === name) birdStore.guide = undefined;
-      });
     });
 
     return (

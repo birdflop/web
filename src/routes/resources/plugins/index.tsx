@@ -462,6 +462,7 @@ export default component$(() => {
       </p>
 
       <Tabs
+        id="plugin-servers"
         values={Object.entries(pluginsStore.servers).map(([k, v]) => ({
           name: k,
           value: k,
@@ -524,6 +525,7 @@ export default component$(() => {
           <div class="lum-card lum-grad-bg-lum-card-bg mt-4 gap-1 p-1">
             <div class="flex items-center gap-1">
               <button
+                id="add-plugin"
                 class="lum-btn lum-btn-p-1 lum-bg-transparent rounded-lum-1"
                 onClick$={() => {
                   modalRef.value?.showModal();
@@ -731,6 +733,7 @@ export default component$(() => {
                   Mark all updated
                 </button>
                 <button
+                  id="check-plugin-updates"
                   class="lum-btn lum-btn-p-1 lum-bg-transparent rounded-lum-1"
                   onClick$={async () => {
                     const plugins =

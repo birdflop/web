@@ -106,7 +106,9 @@ export function placeBubble(
   head: Point,
   bird: { halfWidth: number; top: number },
   viewport: { width: number; height: number },
-  bubble: { height: number; minWidth: number }
+  bubble: { height: number; minWidth: number },
+  /** What he's pointing out, which the bubble shouldn't cover. */
+  target?: { top: number; bottom: number }
 ): BubblePlacement {
   const side = head.x < viewport.width / 2 ? 'left' : 'right';
   const fromSide = side === 'left' ? head.x : viewport.width - head.x;
@@ -115,16 +117,13 @@ export function placeBubble(
 
   // No room beside him (phones): go across the screen, above his head.
   const offset = fits ? Math.max(beside, EDGE) : EDGE;
-  const y = fits ? head.y : bird.top - 8;
-  return {
-    side,
-    offset,
-    bottom:
-      viewport.height -
-      clamp(
-        y,
-        bubble.height + EDGE,
-        Math.max(bubble.height + EDGE, viewport.height - EDGE)
-      ),
-  };
+  const highest = bubble.height + EDGE;
+  const lowest = Math.max(highest, viewport.height - EDGE);
+  let y = clamp(fits ? head.y : bird.top - 8, highest, lowest);
+  if (target && y > target.top && y - bubble.height < target.bottom) {
+    // Too close to the top of the window to fit above it, so go below.
+    const below = target.bottom + EDGE + bubble.height;
+    if (below <= lowest) y = below;
+  }
+  return { side, offset, bottom: viewport.height - y };
 }

@@ -142,7 +142,11 @@ export default function birdThreeJS(options: FlopbirdOptions) {
     'margin-right',
     'align-items',
   ];
-  function updateBubbles(el: HTMLElement | undefined, head: Point) {
+  function updateBubbles(
+    el: HTMLElement | undefined,
+    head: Point,
+    target?: DOMRect
+  ) {
     const first = el?.firstElementChild;
     if (!el || !first) return;
     const place = placeBubble(
@@ -152,7 +156,8 @@ export default function birdThreeJS(options: FlopbirdOptions) {
       {
         height: el.offsetHeight,
         minWidth: parseFloat(getComputedStyle(first).minWidth) || 0,
-      }
+      },
+      target
     );
     const other = place.side === 'left' ? 'right' : 'left';
     el.style.bottom = `${place.bottom}px`;
@@ -267,7 +272,7 @@ export default function birdThreeJS(options: FlopbirdOptions) {
     pose(time, still ? MAX_FRAME : dt, flying, !!bubbles?.childElementCount);
     const head = headPosition(position);
     if (!still) look(time, dt, head);
-    updateBubbles(bubbles, head);
+    updateBubbles(bubbles, head, target);
 
     const bob = flying ? Math.sin(time / 120) * 4 : 0;
     const left = position.x + VIEW.left * unit;

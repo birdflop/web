@@ -6,10 +6,17 @@ import {
   useSignal,
   useVisibleTask$,
 } from '@qwik.dev/core';
+import { useLocation } from '@qwik.dev/router';
 import { inlineTranslate } from 'qwik-speak';
 import { openItemsContext } from '~/routes/layout';
 import birdThreeJS from '~/util/birdThreeJS';
-import { birdStoreContext, markGuideSeen, nextStep } from '~/util/flopbird';
+import {
+  birdStoreContext,
+  hasSeenGuide,
+  markGuideSeen,
+  nextStep,
+} from '~/util/flopbird';
+import { flopbirdGuides } from '~/util/flopbirdGuides';
 
 /** The bird himself. Rendered only while he's turned on. */
 export const Flopbird = component$<{
@@ -47,7 +54,8 @@ export const Flopbird = component$<{
         ref={canvasRef}
         width={0}
         height={0}
-        class="pointer-events-none fixed top-0 left-0 z-10 blur-none"
+        // In front of the navigation bar, which he may have to stand on.
+        class="pointer-events-none fixed top-0 left-0 z-50 blur-none"
       />
     </div>
   );
@@ -58,6 +66,23 @@ export const FlopbirdGuide = component$(() => {
   const t = inlineTranslate();
   const birdStore = useContext(birdStoreContext);
   const openItems = useContext(openItemsContext);
+  const loc = useLocation();
+
+  // Start the guide for this page, if it has one they haven't seen.
+  // oxlint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    ({ track, cleanup }) => {
+      const name = track(() => loc.url.pathname);
+      cleanup(() => (birdStore.guide = undefined));
+      const steps = flopbirdGuides[name];
+      if (!steps || hasSeenGuide(name)) return;
+      // Nothing to point at, such as a form that needs a login first.
+      if (!steps.some(({ id }) => id && document.getElementById(id))) return;
+      birdStore.step = 0;
+      birdStore.guide = { name, steps };
+    },
+    { strategy: 'document-ready' }
+  );
 
   const finish = $(() => {
     if (birdStore.guide) markGuideSeen(birdStore.guide.name);
@@ -86,7 +111,13 @@ export const FlopbirdGuide = component$(() => {
     if (!id) return;
     // Sections take a moment to open.
     setTimeout(
-      () => document.getElementById(id)?.scrollIntoView({ block: 'center' }),
+      () => {
+        const rect = document.getElementById(id)?.getBoundingClientRect();
+        if (!rect) return;
+        // Center it, but always leave room above for him and his bubble.
+        const above = Math.max((window.innerHeight - rect.height) / 2, 240);
+        window.scrollBy({ top: rect.top - above });
+      },
       openItem ? 300 : 0
     );
   });

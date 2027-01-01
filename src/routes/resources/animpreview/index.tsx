@@ -158,51 +158,55 @@ export default component$(() => {
         )}
       </p>
 
-      <Input readOnly noFormatRow playerName="AnimPreview">
-        {(() => {
-          if (!animprevStore.frames[animprevStore.frame]) return '';
-          const pattern =
-            /&?(#([0-9A-Fa-f]{6}))?((&[0-9a-fk-or]){0,5})([^&#]*)/g;
-          const pattern2 =
-            /&?(#([0-9A-Fa-f]{6}))?((&[0-9a-fk-or]){0,5})([^&#]*)/;
-          const spans =
-            animprevStore.frames[animprevStore.frame].match(pattern);
-          let color = '#ffffff';
-          return spans?.map((string: string, i: number) => {
-            const result = string.match(pattern2);
-            if (!result) return '';
-            console.log(result);
-            color = result[2] ? `#${result[2]}` : color;
+      <div id="animation-preview">
+        <Input readOnly noFormatRow playerName="AnimPreview">
+          {(() => {
+            if (!animprevStore.frames[animprevStore.frame]) return '';
+            const pattern =
+              /&?(#([0-9A-Fa-f]{6}))?((&[0-9a-fk-or]){0,5})([^&#]*)/g;
+            const pattern2 =
+              /&?(#([0-9A-Fa-f]{6}))?((&[0-9a-fk-or]){0,5})([^&#]*)/;
+            const spans =
+              animprevStore.frames[animprevStore.frame].match(pattern);
+            let color = '#ffffff';
+            return spans?.map((string: string, i: number) => {
+              const result = string.match(pattern2);
+              if (!result) return '';
+              console.log(result);
+              color = result[2] ? `#${result[2]}` : color;
 
-            const shadowLength =
-              previewStyle.value == 'default' ? '4px 4px' : '2px 2px';
-            const shadowRGB = hexToRGB(color).map((c) => Math.round(c * 0.25));
-            const rgbShadowCSS = toCSS(shadowRGB);
-            Object.keys(minecraftColors).forEach((key) => {
-              if (result[3]?.includes(key))
-                color = minecraftColors[key as keyof typeof minecraftColors];
+              const shadowLength =
+                previewStyle.value == 'default' ? '4px 4px' : '2px 2px';
+              const shadowRGB = hexToRGB(color).map((c) =>
+                Math.round(c * 0.25)
+              );
+              const rgbShadowCSS = toCSS(shadowRGB);
+              Object.keys(minecraftColors).forEach((key) => {
+                if (result[3]?.includes(key))
+                  color = minecraftColors[key as keyof typeof minecraftColors];
+              });
+              return (
+                <span
+                  key={`char${i}`}
+                  style={{
+                    color,
+                    textShadow: `${shadowLength}px ${shadowLength}px 0 ${rgbShadowCSS}`,
+                  }}
+                  class={getFormattingClasses({
+                    underline: result[3]?.includes('&n'),
+                    strikethrough: result[3]?.includes('&m'),
+                    bold: result[3]?.includes('&l'),
+                    italic: result[3]?.includes('&o'),
+                    obfuscate: result[3]?.includes('&k'),
+                  })}
+                >
+                  {result[result.length - 1]}
+                </span>
+              );
             });
-            return (
-              <span
-                key={`char${i}`}
-                style={{
-                  color,
-                  textShadow: `${shadowLength}px ${shadowLength}px 0 ${rgbShadowCSS}`,
-                }}
-                class={getFormattingClasses({
-                  underline: result[3]?.includes('&n'),
-                  strikethrough: result[3]?.includes('&m'),
-                  bold: result[3]?.includes('&l'),
-                  italic: result[3]?.includes('&o'),
-                  obfuscate: result[3]?.includes('&k'),
-                })}
-              >
-                {result[result.length - 1]}
-              </span>
-            );
-          });
-        })()}
-      </Input>
+          })()}
+        </Input>
+      </div>
 
       <Label for="animation" label={t('animtab.yamlInput@@YAML Input')}>
         <FileCog size={16} q:slot="before-label" />

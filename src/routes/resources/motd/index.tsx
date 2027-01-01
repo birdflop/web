@@ -233,7 +233,10 @@ export default component$(() => {
       <p class="text-lum-text-secondary mb-2 text-sm">
         {t('motd.preview.label@@Preview')}
       </p>
-      <div class="rounded-lum relative mb-6 flex justify-center overflow-hidden p-4">
+      <div
+        class="rounded-lum relative mb-6 flex justify-center overflow-hidden p-4"
+        id="motd-preview"
+      >
         <Background
           width={1920}
           height={1080}
@@ -264,7 +267,7 @@ export default component$(() => {
             <p class="text-lum-text-secondary text-sm">
               {t('motd.colors@@Colors')}
             </p>
-            <div class="relative flex flex-wrap gap-1">
+            <div class="relative flex flex-wrap gap-1" id="motd-colors">
               {MC_COLORS.map((c) => (
                 <button
                   key={c.code}
@@ -431,7 +434,7 @@ export default component$(() => {
             <span class="text-lum-text-secondary text-sm">
               {t('motd.favicon@@Server icon (favicon)')}
             </span>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3" id="motd-icon">
               <label class="lum-btn lum-bg-blue/40 hover:lum-bg-blue focus-within:outline-lum-accent cursor-pointer focus-within:outline-2">
                 <ImageUp size={20} />
                 {t('motd.favicon.upload@@Upload image')}

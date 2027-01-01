@@ -205,7 +205,10 @@ export default component$(() => {
 
         {/* Results */}
         <div class="flex flex-1 flex-col gap-4">
-          <div class="lum-card lum-grad-bg-lum-card-bg/40 flex flex-col items-center gap-1 py-8 text-center">
+          <div
+            class="lum-card lum-grad-bg-lum-card-bg/40 flex flex-col items-center gap-1 py-8 text-center"
+            id="hardware-result"
+          >
             <span class="text-lum-text-secondary flex items-center gap-2">
               <MemoryStick size={20} />{' '}
               {t('hardware.recommended@@Recommended RAM')}

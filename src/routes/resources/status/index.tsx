@@ -201,6 +201,7 @@ export default component$(() => {
           </div>
           <button
             type="submit"
+            id="check-status"
             class="lum-btn lum-bg-blue hover:lum-bg-blue flex items-center justify-center gap-2 px-6 py-2 sm:mt-7"
           >
             <Search size={18} />

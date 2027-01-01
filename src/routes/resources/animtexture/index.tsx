@@ -167,15 +167,16 @@ export default component$(() => {
         </div>
       </a>
 
-      <div class="flex gap-4">
-        <div class="flex-1">
+      <div class="flex flex-col gap-4 sm:flex-row">
+        <div class="min-w-0 flex-1">
           <div class="mb-4 flex flex-col gap-2">
-            <div class="flex items-center gap-1 py-2 font-semibold">
+            <div class="flex flex-wrap items-center gap-1 py-2 font-semibold">
               <h2 class="flex flex-1 items-center gap-2 text-2xl">
                 <GalleryHorizontalEnd size={30} />
                 {t('animtexture.textures@@Textures')}
               </h2>
               <button
+                id="resource-pack"
                 class="lum-btn"
                 onClick$={async () => {
                   if (
@@ -264,7 +265,7 @@ export default component$(() => {
 
             <div
               class={{
-                'mt-2 flex items-center gap-1': true,
+                'mt-2 flex flex-wrap items-center gap-1 sm:flex-nowrap': true,
                 'col-span-2': texture.lockdimensions,
               }}
             >
@@ -344,7 +345,7 @@ export default component$(() => {
 
           <hr />
 
-          <div class="mb-5 flex gap-6">
+          <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:gap-6">
             <div class="lum-card flex-1">
               <Label
                 for="fileInput"
@@ -358,7 +359,7 @@ export default component$(() => {
                   type="file"
                   multiple
                   accept="image/*"
-                  class="file:lum-btn hover:file:lum-grad-bg-gray-700 file:mb-1"
+                  class="file:lum-btn hover:file:lum-grad-bg-gray-700 max-w-full file:mb-1"
                   onChange$={(e, el) =>
                     importFrames(
                       texture,
@@ -369,7 +370,7 @@ export default component$(() => {
                 />
               </Label>
             </div>
-            <p class="text-lum-text-secondary my-auto">OR</p>
+            <p class="text-lum-text-secondary my-auto text-center">OR</p>
             <div class="lum-card flex-1">
               <Label
                 for="urlInput"
@@ -395,7 +396,7 @@ export default component$(() => {
 
           <hr />
 
-          <div class="flex gap-2 *:flex-1">
+          <div class="flex flex-col gap-2 *:flex-1 sm:flex-row">
             <div class="lum-card">
               <div class="flex items-center gap-2 font-semibold">
                 <Proportions size={20} />

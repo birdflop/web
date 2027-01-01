@@ -158,6 +158,7 @@ export default component$(() => {
             </Link>
             <Link
               href="/serverlist/submit"
+              id="add-server"
               class="lum-btn lum-bg-blue hover:lum-bg-blue/80 font-normal"
             >
               <Plus size={20} />
@@ -165,7 +166,11 @@ export default component$(() => {
             </Link>
           </>
         ) : (
-          <Link href="/serverlist/submit" class="lum-btn font-normal">
+          <Link
+            href="/serverlist/submit"
+            id="add-server"
+            class="lum-btn font-normal"
+          >
             <Plus size={20} />
             Add your server
           </Link>
@@ -181,7 +186,7 @@ export default component$(() => {
 
       {/* Filters */}
       <div class="serverlist-filters">
-        <div class="serverlist-search">
+        <div class="serverlist-search" id="server-search">
           <Search size={20} class="mx-2" />
           <input
             class="lum-input rounded-lum-1 min-w-0 flex-1"
@@ -190,7 +195,7 @@ export default component$(() => {
             onInput$={(e, el) => void debouncedSearch(el.value)}
           />
         </div>
-        <div class="serverlist-filter-group">
+        <div class="serverlist-filter-group" id="server-filters">
           <SelectMenu
             class="serverlist-filter"
             value={data.sort}
@@ -337,7 +342,7 @@ export default component$(() => {
         />
       )}
 
-      <div class="mt-2 grid grid-cols-1 gap-2">
+      <div class="mt-2 grid grid-cols-1 gap-2" id="server-list">
         {data.rows.map((server, i) => (
           <ServerCard
             key={server.id}

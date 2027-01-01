@@ -7,7 +7,7 @@ export default component$(() => {
   return (
     <>
       <Analyze>
-        <p class="my-12">
+        <p class="my-12" id="spark-steps">
           1.{' '}
           <a href="https://spark.lucko.me/" class="text-link">
             Install spark
