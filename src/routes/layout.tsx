@@ -100,12 +100,18 @@ export default component$(() => {
   const loc = useLocation();
   const session = useSession();
 
+  // The default strategy waits for this component's first element to scroll
+  // into view, which never happens because that element is a <style>.
+
   /* Umami distinct ID */
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track }) => {
-    track(() => session.value?.user?.id);
-    identifyUmami(session.value?.user?.id);
-  });
+  useVisibleTask$(
+    ({ track }) => {
+      track(() => session.value?.user?.id);
+      identifyUmami(session.value?.user?.id);
+    },
+    { strategy: 'document-ready' }
+  );
 
   // Select background images
   const Background = Backgrounds[1];
@@ -143,8 +149,6 @@ export default component$(() => {
   const showCookieConsent = region.value.showCookieBanner;
 
   /* Ad conversion tracking */
-  // The default strategy waits for this component's first element to scroll
-  // into view, which never happens because that element is a <style>.
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
     () => {
