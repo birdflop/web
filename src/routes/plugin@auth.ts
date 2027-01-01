@@ -29,7 +29,7 @@ export const { onRequest, useSession, useSignIn, useSignOut } = QwikAuth$(
       console.error('AUTH_SECRET is not set, using a temporary secret');
     const secret = secretFromEnvPlatform || secretFromEnvProcess || tempsecret;
     const db = getDB();
-    const admins = adminIds(event.env.get('ADMINS'));
+    const admins = adminIds(event.env);
 
     return {
       providers: [

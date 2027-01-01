@@ -39,7 +39,7 @@ export const decideRecovery = server$(async function (
   if (typeof requestId !== 'string' || requestId.length !== 36) return false;
   return reviewRecovery(
     getDB(),
-    adminIds(this.env.get('ADMINS')),
+    adminIds(this.env),
     reviewer,
     requestId,
     decision
