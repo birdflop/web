@@ -143,13 +143,6 @@ const Versions = component$<{ plugin: RepoPlugin }>(({ plugin }) => (
   </div>
 ));
 
-const LINKS = [
-  ['source', 'Source code', Code],
-  ['issues', 'Report a bug', Bug],
-  ['wiki', 'Wiki', BookOpen],
-  ['discord', 'Discord', SiDiscord],
-] as const;
-
 export const usePlugin = routeLoader$(async ({ params, error }) => {
   const [plugin] = await getPlugins(getDB(), params.slug);
   if (!plugin) throw error(404, 'Plugin not found');
@@ -174,7 +167,20 @@ export default component$(() => {
     ...(plugin.versions[0]?.requires ?? []).map((name) => [name, 'Required']),
     ...(plugin.versions[0]?.optional ?? []).map((name) => [name, 'Optional']),
   ];
-  const links = LINKS.filter(([key]) => plugin.links[key]);
+  // Elements rather than components: Qwik can draw the label twice, without an
+  // icon, when <Icon /> is a different component in each row.
+  const links = (
+    [
+      ['source', 'Source code', <Code key="source" size={16} />],
+      ['issues', 'Report a bug', <Bug key="issues" size={16} />],
+      ['wiki', 'Wiki', <BookOpen key="wiki" size={16} />],
+      [
+        'discord',
+        'Discord',
+        <SiDiscord key="discord" size={16} class="fill-current" />,
+      ],
+    ] as const
+  ).filter(([key]) => plugin.links[key]);
 
   return (
     <section class="page-container pb-16">
@@ -294,7 +300,7 @@ export default component$(() => {
 
           {links.length > 0 && (
             <Panel title="Links">
-              {links.map(([key, name, Icon]) => (
+              {links.map(([key, name, icon]) => (
                 <a
                   key={key}
                   href={plugin.links[key]}
@@ -302,11 +308,8 @@ export default component$(() => {
                   rel="noopener noreferrer nofollow"
                   class="hover:text-lum-accent flex items-center gap-2"
                 >
-                  <Icon
-                    size={16}
-                    class={key === 'discord' ? 'fill-current' : ''}
-                  />
-                  <span>{name}</span>
+                  {icon}
+                  {name}
                 </a>
               ))}
             </Panel>
