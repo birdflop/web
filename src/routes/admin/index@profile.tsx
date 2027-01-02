@@ -1,3 +1,4 @@
+import AdminList from '~/components/AdminList';
 import DiscordRecoveries from '~/components/DiscordRecoveries';
 import ServerReports from '~/components/ServerReports';
 import { component$, useSignal, $, useContextProvider } from '@qwik.dev/core';
@@ -354,6 +355,7 @@ export default component$(() => {
       <p class="page-intro">Manage backend tasks and data for Birdflop.</p>
       <ServerReports />
       <DiscordRecoveries />
+      <AdminList />
       <div class="grid gap-1 sm:grid-cols-2">
         <div class="lum-card">
           <h2 class="text-xl!">Vector Backfill</h2>
