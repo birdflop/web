@@ -6,13 +6,10 @@ import {
   useVisibleTask$,
 } from '@qwik.dev/core';
 
-import { useSession, useSignIn, useSignOut } from './plugin@auth';
+import { useSession, useSignIn } from './plugin@auth';
 import { Form, Link, useLocation } from '@qwik.dev/router';
 import AppWindow from 'lucide-icons-qwik/icons/AppWindow';
 import CircleUserRound from 'lucide-icons-qwik/icons/CircleUserRound';
-import LogOut from 'lucide-icons-qwik/icons/LogOut';
-import Server from 'lucide-icons-qwik/icons/Server';
-import Settings from 'lucide-icons-qwik/icons/Settings';
 import Copy from 'lucide-icons-qwik/icons/Copy';
 import { Birdflop } from '@luminescent/icons-qwik';
 import { inlineTranslate } from 'qwik-speak';
@@ -28,7 +25,6 @@ export default component$(() => {
   const t = inlineTranslate();
   const session = useSession();
   const signIn = useSignIn();
-  const signOut = useSignOut();
   const loc = useLocation();
   const isAdmin = useIsAdmin().value;
 
@@ -125,28 +121,6 @@ export default component$(() => {
               <Copy size={14} />
             </button>
           </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-x-4">
-          <Link href="/profile/servers" class="lum-btn lum-bg-transparent">
-            <Server />
-            My servers
-          </Link>
-          <Link href="/settings" class="lum-btn lum-bg-transparent">
-            <Settings />
-            {t('nav.settings.title@@Settings')}
-          </Link>
-          <Form action={signOut} q:slot="extra-content">
-            <input type="hidden" name="providerId" value="discord" />
-            <input
-              type="hidden"
-              name="options.redirectTo"
-              value={loc.url.pathname + loc.url.search}
-            />
-            <button class="lum-btn lum-bg-transparent">
-              <LogOut size={20} />
-              {t('nav.profile.logout@@Logout')}
-            </button>
-          </Form>
         </div>
       </section>
       <Slot />

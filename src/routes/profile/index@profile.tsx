@@ -12,13 +12,17 @@ import {
 } from '../resources/rgb/presets';
 import { useSession } from '~/routes/plugin@auth';
 import { generateHead } from '~/root';
+import MyServers from '~/components/ServerList/MyServers';
 import MyPrivatePresets from '~/components/rgbirdflop/presets/MyPrivatePresets';
 import UsersPublicPresets, {
   getUsersPresets,
 } from '~/components/rgbirdflop/presets/UsersPublicPresets';
 import { routeLoader$ } from '@qwik.dev/router';
 import { Notification, NotificationContext } from '~/util/Notification';
+import { getMyServers } from '~/util/serverlist/myServers';
 import { Session } from '@auth/qwik';
+
+export const useMyServers = routeLoader$((event) => getMyServers(event));
 
 export const useUser = routeLoader$(async ({ sharedMap }) => {
   const session = sharedMap.get('session') as Session | undefined;
@@ -42,6 +46,7 @@ export default component$(() => {
   useContextProvider(savedPresetsContext, savedPresets);
 
   const { userInfo, userPresets, errors } = useUser().value;
+  const servers = useMyServers().value;
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(() => {
     if (errors.length > 0) {
@@ -60,7 +65,8 @@ export default component$(() => {
   if (!loggedIn) return null;
 
   return (
-    <section class="page-container">
+    <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6">
+      <MyServers servers={servers} />
       <UsersPublicPresets
         userInfo={userInfo}
         userPresets={userPresets}

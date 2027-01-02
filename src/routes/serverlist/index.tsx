@@ -150,7 +150,7 @@ export default component$(() => {
         {session.value?.user ? (
           <>
             <Link
-              href="/profile/servers"
+              href="/profile/#my-servers"
               class="lum-btn lum-bg-transparent font-normal"
             >
               <Server size={20} />
