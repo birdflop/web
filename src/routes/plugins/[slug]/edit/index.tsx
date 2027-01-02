@@ -38,9 +38,10 @@ export default component$(() => {
         <Pencil size={28} />
         Edit {plugin.name}
       </h1>
-      <PluginForm mode="edit" plugin={plugin} />
-      <ForwardCompatibility plugin={plugin} />
+      <PluginForm key={`form-${plugin.id}`} mode="edit" plugin={plugin} />
+      <ForwardCompatibility key={`forward-${plugin.id}`} plugin={plugin} />
       <DeletePlugin
+        key={`delete-${plugin.id}`}
         pluginId={plugin.id}
         versions={plugin.versions.map(({ id, number }) => ({ id, number }))}
       />

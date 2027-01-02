@@ -36,7 +36,7 @@ export default component$(() => {
         <Upload size={28} />
         New version of {plugin.name}
       </h1>
-      <PluginForm mode="version" plugin={plugin} />
+      <PluginForm key={plugin.id} mode="version" plugin={plugin} />
     </section>
   );
 });

@@ -90,6 +90,9 @@ export default component$<PluginFormProps>(
     const previewBody = useSignal(false);
     const saving = useSignal(false);
     const latest = plugin?.versions[0];
+    // Kept, because reading a prop on the first click can throw while the page
+    // is still loading its data.
+    const pluginId = useSignal(plugin?.id ?? 0);
     const form = useStore<
       PluginDetails & Omit<VersionDetails, 'fileName' | 'requires' | 'optional'>
     >({
@@ -231,7 +234,7 @@ export default component$<PluginFormProps>(
         };
         let result;
         if (mode === 'edit') {
-          result = await updatePlugin(plugin!.id, details);
+          result = await updatePlugin(pluginId.value, details);
         } else {
           if (!file.value || !jar.value)
             throw new Error('Choose the jar again.');
@@ -250,7 +253,7 @@ export default component$<PluginFormProps>(
           result =
             mode === 'create'
               ? await publishPlugin(details, version, fileId)
-              : await addPluginVersion(plugin!.id, version, fileId);
+              : await addPluginVersion(pluginId.value, version, fileId);
         }
         if (!result.success) throw new Error(result.error);
         await nav(`/plugins/${result.slug}/`);

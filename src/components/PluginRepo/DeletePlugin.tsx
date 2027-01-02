@@ -13,6 +13,9 @@ interface DeletePluginProps {
 export default component$<DeletePluginProps>(({ pluginId, versions }) => {
   const notifications = useContext(NotificationContext);
   const nav = useNavigate();
+  // Kept, because reading a prop on the first click can throw while the page is
+  // still loading its data.
+  const plugin = useSignal(pluginId);
   const removed = useSignal<number[]>([]);
   // A version's ID, or 0 for the plugin itself.
   const confirming = useSignal<number>();
@@ -23,7 +26,7 @@ export default component$<DeletePluginProps>(({ pluginId, versions }) => {
     busy.value = true;
     const result = versionId
       ? await deletePluginVersion(versionId)
-      : await deletePlugin(pluginId);
+      : await deletePlugin(plugin.value);
     busy.value = false;
     confirming.value = undefined;
     if (!result.success)
