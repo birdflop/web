@@ -1,10 +1,23 @@
+interface Env {
+  get: (key: string) => string | undefined;
+}
+
 /**
- * Everyone listed in ADMINS or EXTRA_ADMINS. ADMINS is a secret, so its value
- * can't be read back to append to; new admins go in EXTRA_ADMINS instead.
+ * Both settings list admins. ADMINS is a secret, so its value can't be read
+ * back to append to; new admins go in EXTRA_ADMINS instead.
  */
-export function adminIds(env: { get: (key: string) => string | undefined }) {
-  return [env.get('ADMINS'), env.get('EXTRA_ADMINS')]
-    .flatMap((value) => value?.split(',') ?? [])
-    .map((id) => id.trim())
-    .filter(Boolean);
+const SETTINGS = ['ADMINS', 'EXTRA_ADMINS'] as const;
+
+/** Every configured admin ID, with the setting it comes from. */
+export function adminEntries(env: Env) {
+  return SETTINGS.flatMap((setting) =>
+    (env.get(setting)?.split(',') ?? [])
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .map((id) => ({ id, setting }))
+  );
+}
+
+export function adminIds(env: Env) {
+  return adminEntries(env).map(({ id }) => id);
 }
