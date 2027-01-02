@@ -72,7 +72,7 @@ describe('forward compatible plugins', () => {
     const range = (...gameVersions: PluginVersion['gameVersions']) =>
       expectedRange([build('1', { gameVersions, forwardCompatible: true })]);
     const newest = GAME_VERSIONS[0];
-    expect(range('1.17.1', '1.16.5')).toBe(`1.17.1–${newest}`);
+    expect(range('1.17.1', '1.16.5')).toBe(`1.17.1 - ${newest}`);
     expect(range(newest, '1.21')).toBe('');
     expect(expectedRange([build('1')])).toBe('');
   });

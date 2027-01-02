@@ -67,12 +67,7 @@ export default component$<{
           ))}
           {gameVersions.length > 0 && (
             <span class="plugin-chip text-lum-text-secondary font-mono">
-              {versionRange(gameVersions)}
-            </span>
-          )}
-          {expected && (
-            <span class="plugin-chip text-lum-text-secondary">
-              Expected versions <span class="font-mono">{expected}</span>
+              {expected || versionRange(gameVersions)}
             </span>
           )}
         </div>

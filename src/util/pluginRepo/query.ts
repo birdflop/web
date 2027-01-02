@@ -186,11 +186,11 @@ export function pickVersion(
   return listed.find((v) => v.channel === 'release') ?? listed[0] ?? fits[0];
 }
 
-/** "26.1–26.4.1", or one version when there is only one. */
+/** "26.1 - 26.4.1", or one version when there is only one. */
 export function versionRange(versions: readonly string[]): string {
   const newest = versions[0];
   const oldest = versions[versions.length - 1];
-  return newest === oldest ? (newest ?? '') : `${oldest}–${newest}`;
+  return newest === oldest ? (newest ?? '') : `${oldest} - ${newest}`;
 }
 
 /**
