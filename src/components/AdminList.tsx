@@ -30,7 +30,7 @@ export default component$(() => {
           <table class="w-full text-left text-sm">
             <thead class="text-lum-text-secondary">
               <tr>
-                {['Name', 'Discord', 'ID', 'Setting'].map((heading) => (
+                {['Name', 'Discord', 'ID'].map((heading) => (
                   <th key={heading} scope="col" class="py-2 pr-6">
                     {heading}
                   </th>
@@ -38,17 +38,13 @@ export default component$(() => {
               </tr>
             </thead>
             <tbody>
-              {admins.value.map(({ id, name, username, setting }) => (
-                <tr
-                  key={`${setting}-${id}`}
-                  class="border-lum-border/10 border-t"
-                >
+              {admins.value.map(({ id, name, username }) => (
+                <tr key={id} class="border-lum-border/10 border-t">
                   <td class="py-2 pr-6 whitespace-nowrap">
                     {name ?? username ?? 'No account found'}
                   </td>
                   <td class="py-2 pr-6">{username}</td>
                   <td class="py-2 pr-6 font-mono whitespace-nowrap">{id}</td>
-                  <td class="py-2 font-mono">{setting}</td>
                 </tr>
               ))}
             </tbody>

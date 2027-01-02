@@ -3,21 +3,11 @@ interface Env {
 }
 
 /**
- * Both settings list admins. ADMINS is a secret, so its value can't be read
- * back to append to; new admins go in EXTRA_ADMINS instead.
+ * The account IDs in ADMINS, separated by commas. In production it's a secret,
+ * so copy the current IDs from the admin page before changing it.
  */
-const SETTINGS = ['ADMINS', 'EXTRA_ADMINS'] as const;
-
-/** Every configured admin ID, with the setting it comes from. */
-export function adminEntries(env: Env) {
-  return SETTINGS.flatMap((setting) =>
-    (env.get(setting)?.split(',') ?? [])
-      .map((id) => id.trim())
-      .filter(Boolean)
-      .map((id) => ({ id, setting }))
-  );
-}
-
 export function adminIds(env: Env) {
-  return adminEntries(env).map(({ id }) => id);
+  return (env.get('ADMINS')?.split(',') ?? [])
+    .map((id) => id.trim())
+    .filter(Boolean);
 }

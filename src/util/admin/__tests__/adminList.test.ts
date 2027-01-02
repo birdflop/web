@@ -7,8 +7,7 @@ import * as database from '~/util/db';
 import { listAdmins } from '../adminList';
 
 const settings: Record<string, string> = {
-  ADMINS: 'alice, gone',
-  EXTRA_ADMINS: 'bob',
+  ADMINS: 'alice, gone, bob',
 };
 
 function event(user?: string) {
@@ -55,9 +54,9 @@ describe('listAdmins', () => {
   it('lists every configured ID, even without an account', async () => {
     const request = event('bob');
     expect(await list.call(request)).toEqual([
-      { id: 'alice', name: 'Alice', username: 'alice1', setting: 'ADMINS' },
-      { id: 'gone', name: null, username: null, setting: 'ADMINS' },
-      { id: 'bob', name: 'Bob', username: 'bob1', setting: 'EXTRA_ADMINS' },
+      { id: 'alice', name: 'Alice', username: 'alice1' },
+      { id: 'gone', name: null, username: null },
+      { id: 'bob', name: 'Bob', username: 'bob1' },
     ]);
     expect(request.headers.get('Cache-Control')).toBe('private, no-store');
   });
