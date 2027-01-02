@@ -7,8 +7,8 @@ import {
 } from '@qwik.dev/core';
 
 import { useSession, useSignIn } from './plugin@auth';
-import { Form, Link, useLocation } from '@qwik.dev/router';
-import AppWindow from 'lucide-icons-qwik/icons/AppWindow';
+import { Form, useLocation, useNavigate } from '@qwik.dev/router';
+import { Toggle } from '@luminescent/ui-qwik';
 import CircleUserRound from 'lucide-icons-qwik/icons/CircleUserRound';
 import Copy from 'lucide-icons-qwik/icons/Copy';
 import { Birdflop } from '@luminescent/icons-qwik';
@@ -26,6 +26,7 @@ export default component$(() => {
   const session = useSession();
   const signIn = useSignIn();
   const loc = useLocation();
+  const nav = useNavigate();
   const isAdmin = useIsAdmin().value;
 
   const debugId = useSignal('');
@@ -90,7 +91,7 @@ export default component$(() => {
 
   return (
     <Layout>
-      <section class="border-lum-border/10 mx-auto flex max-w-6xl flex-wrap justify-center gap-y-2 border-b px-6 pt-20 pb-6">
+      <section class="border-lum-border/10 mx-auto flex max-w-6xl flex-wrap gap-y-2 border-b px-6 pt-20 pb-6">
         <div class="grow">
           <h1 class="mb-2 flex items-center gap-4 text-3xl font-extrabold">
             {session.value.user.image && (
@@ -101,12 +102,6 @@ export default component$(() => {
               />
             )}
             {t('nav.profile.hey@@Hey')}, {session.value.user.name || 'User'}!
-            {isAdmin && (
-              <Link href="/admin" class="lum-btn">
-                <AppWindow />
-                Admin Panel
-              </Link>
-            )}
           </h1>
           <p class="text-lum-text-secondary">
             Your ID is:{' '}
@@ -122,6 +117,17 @@ export default component$(() => {
             </button>
           </p>
         </div>
+        {isAdmin && (
+          <div class="flex items-center">
+            <Toggle
+              id="admin-panel"
+              checked={loc.url.pathname.startsWith('/admin')}
+              onChange$={(_, el) => nav(el.checked ? '/admin/' : '/profile/')}
+            >
+              Admin Panel
+            </Toggle>
+          </div>
+        )}
       </section>
       <Slot />
     </Layout>
