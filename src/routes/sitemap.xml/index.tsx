@@ -1,8 +1,8 @@
 import { type RequestHandler } from '@qwik.dev/router';
-import { createSitemap } from './create-sitemap';
+import { createSitemap, type SitemapEntry } from './create-sitemap';
 import { serverListEntries, sitemapRoutes } from './routes';
 import { getMarkdownItems } from '~/routes/docs/layout';
-import { getDB, servers } from '~/util/db';
+import { getDB, repoPlugins, servers } from '~/util/db';
 import { docsDate } from '~/util/seo';
 
 // Every page file under src/routes, read at build time. Only the keys are
@@ -28,6 +28,21 @@ export const onGet: RequestHandler = async (ev) => {
     console.error('Sitemap: failed to load server listings:', err);
   }
 
+  let plugins: SitemapEntry[] = [];
+  try {
+    const rows = await getDB()
+      .select({ slug: repoPlugins.slug, updatedAt: repoPlugins.updatedAt })
+      .from(repoPlugins)
+      .all();
+    plugins = rows.map(({ slug, updatedAt }) => ({
+      loc: `/plugins/${slug}/`,
+      priority: 0.5,
+      lastmod: updatedAt,
+    }));
+  } catch (err) {
+    console.error('Sitemap: failed to load plugins:', err);
+  }
+
   const docs = await getMarkdownItems();
 
   // A Response keeps its own Content-Type; send(200, string) served text/html.
@@ -38,6 +53,7 @@ export const onGet: RequestHandler = async (ev) => {
           docsDate(docs[route]?.last_updated)
         ),
         ...serverListEntries(listings),
+        ...plugins,
       ]),
       {
         headers: {

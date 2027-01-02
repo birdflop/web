@@ -4,6 +4,7 @@ import {
   text,
   primaryKey,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 import type { AdapterAccountType } from '@auth/qwik/adapters';
 import { sql } from 'drizzle-orm/sql/sql';
@@ -22,6 +23,14 @@ import type {
   ServersPulseListing,
 } from '../src/util/serverlist/serverspulse';
 import type { VotifierFailure } from '../src/util/serverlist/votifier';
+import type {
+  Category,
+  Channel,
+  GameVersion,
+  License,
+  Platform,
+  PluginLinks,
+} from '../src/util/pluginRepo/types';
 
 // -------------------- User --------------------
 export const users = sqliteTable('user', {
@@ -526,3 +535,59 @@ export const serverspulseLinks = sqliteTable(
 );
 
 export type ServersPulseLink = typeof serverspulseLinks.$inferSelect;
+
+// -------------------- Plugin directory --------------------
+export const repoPlugins = sqliteTable(
+  'repoPlugins',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ownerId: text('ownerId').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    summary: text('summary').notNull(),
+    // Markdown, rendered by components/PluginRepo/Markdown.
+    body: text('body').notNull(),
+    categories: text('categories', { mode: 'json' })
+      .$type<Category[]>()
+      .notNull(),
+    license: text('license').$type<License>().notNull(),
+    links: text('links', { mode: 'json' }).$type<PluginLinks>().notNull(),
+    createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+    // When the newest version came out. Editing the page doesn't count.
+    updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('repoPlugins_owner_idx').on(t.ownerId)]
+);
+
+export const repoPluginVersions = sqliteTable(
+  'repoPluginVersions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    pluginId: integer('pluginId')
+      .notNull()
+      .references(() => repoPlugins.id, { onDelete: 'cascade' }),
+    number: text('number').notNull(),
+    channel: text('channel').$type<Channel>().notNull(),
+    gameVersions: text('gameVersions', { mode: 'json' })
+      .$type<GameVersion[]>()
+      .notNull(),
+    platforms: text('platforms', { mode: 'json' })
+      .$type<Platform[]>()
+      .notNull(),
+    // One change per line.
+    changes: text('changes').notNull(),
+    // Plugin names, as the jar lists them.
+    requires: text('requires', { mode: 'json' }).$type<string[]>().notNull(),
+    optional: text('optional', { mode: 'json' }).$type<string[]>().notNull(),
+    fileName: text('fileName').notNull(),
+    // The jar in the UPLOADS bucket (src/util/pluginRepo/storage.ts).
+    fileId: text('fileId').notNull().unique(),
+    size: integer('size').notNull(),
+    sha512: text('sha512').notNull(),
+    downloads: integer('downloads').default(0).notNull(),
+    createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [uniqueIndex('repoPluginVersions_number_idx').on(t.pluginId, t.number)]
+);

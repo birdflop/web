@@ -1,0 +1,73 @@
+/* Plugin directory. Shares panels and filters with the server list. */
+
+/* Filter and metadata chips */
+@utility plugin-chip {
+  @apply lum-bg-lum-input-bg/40 rounded-lum-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs whitespace-nowrap;
+}
+
+@utility plugin-filter-chip {
+  @apply plugin-chip hover:lum-bg-lum-input-bg/80 cursor-pointer py-1 transition-colors;
+
+  &[aria-pressed='true'] {
+    @apply lum-bg-lum-accent/30 text-lum-text font-semibold;
+  }
+}
+
+@utility plugin-filter-heading {
+  @apply mb-2 text-sm font-bold;
+}
+
+@utility plugin-stat {
+  @apply text-lum-text-secondary flex items-center gap-1.5 text-sm whitespace-nowrap;
+
+  & strong {
+    @apply text-lum-text;
+  }
+}
+
+@utility plugin-tab {
+  @apply lum-btn lum-btn-p-1 lum-bg-transparent hover:lum-bg-lum-input-bg/40 rounded-lum-1 max-sm:px-2 max-sm:text-sm;
+
+  &[aria-current='page'] {
+    @apply lum-bg-lum-accent/25;
+  }
+}
+
+@utility plugin-dialog {
+  @apply text-lum-text lum-card lum-grad-bg-lum-card-bg/50 open:animate-in open:fade-in open:slide-in-from-top-8 m-auto hidden w-full max-w-lg overflow-visible drop-shadow-2xl backdrop-blur-xl duration-300 backdrop:bg-black/50 backdrop:backdrop-blur-sm open:flex open:flex-col;
+}
+
+@utility plugin-markdown {
+  @apply text-sm leading-relaxed break-words;
+
+  & h2 {
+    @apply border-lum-border/10 mt-5 mb-2 border-b pb-1 text-lg font-bold first:mt-0;
+  }
+  & h3 {
+    @apply mt-4 mb-1 font-bold;
+  }
+  & p {
+    @apply my-2 first:mt-0;
+  }
+  & ul {
+    @apply my-2 list-disc pl-5;
+  }
+  & ol {
+    @apply my-2 list-decimal pl-5;
+  }
+  & li {
+    @apply my-1;
+  }
+  & a {
+    @apply text-link;
+  }
+  & code {
+    @apply bg-lum-input-bg/60 rounded px-1 py-0.5 font-mono text-[0.85em];
+  }
+  & pre {
+    @apply bg-lum-input-bg/60 rounded-lum-1 my-3 overflow-x-auto p-3;
+  }
+  & pre code {
+    @apply bg-transparent p-0;
+  }
+}

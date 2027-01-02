@@ -120,6 +120,14 @@ describe('sitemap', () => {
     expect(entries[0].lastmod).toBe(now);
   });
 
+  it('lists the plugin directory, but not its publish page', () => {
+    const entries = sitemapRoutes([
+      '/src/routes/plugins/index.tsx',
+      '/src/routes/plugins/submit/index.tsx',
+    ]);
+    expect(entries.map((e) => e.loc)).toEqual(['/plugins/']);
+  });
+
   const listings = [
     {
       slug: 'acornmc',
