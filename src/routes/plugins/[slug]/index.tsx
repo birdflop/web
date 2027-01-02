@@ -274,17 +274,12 @@ export default component$(() => {
               ))}
             </div>
             <div class="flex flex-wrap gap-1 font-mono">
-              {pluginGameVersions(plugin).map((v) => (
+              {(expected ? [expected] : pluginGameVersions(plugin)).map((v) => (
                 <span key={v} class="plugin-chip">
                   {v}
                 </span>
               ))}
             </div>
-            {expected && (
-              <p>
-                Expected versions <span class="font-mono">{expected}</span>
-              </p>
-            )}
           </Panel>
 
           {dependencies.length > 0 && (
