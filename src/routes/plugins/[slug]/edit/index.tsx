@@ -21,7 +21,7 @@ export const onRequest: RequestHandler = (event) => {
 };
 
 export const useEditPlugin = routeLoader$(async ({ params, error }) => {
-  const [plugin] = await getPlugins(getDB(), params.slug);
+  const [plugin] = await getPlugins(getDB(), { slug: params.slug });
   if (!plugin) throw error(404, 'Plugin not found');
   return plugin;
 });

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import {
   repoPlugins,
   repoPluginVersions,
@@ -7,12 +7,15 @@ import {
 } from '~/util/db';
 import type { RepoPlugin } from './types';
 
-/** Every plugin with its versions, or only the one with a given slug. */
+/** Every plugin with its versions, or only those with a given slug or owner. */
 export async function getPlugins(
   db: AppDatabase,
-  slug?: string
+  by: { slug?: string; ownerId?: string } = {}
 ): Promise<RepoPlugin[]> {
-  const only = slug === undefined ? undefined : eq(repoPlugins.slug, slug);
+  const only = and(
+    by.slug === undefined ? undefined : eq(repoPlugins.slug, by.slug),
+    by.ownerId === undefined ? undefined : eq(repoPlugins.ownerId, by.ownerId)
+  );
   const [plugins, versions] = await Promise.all([
     db
       .select({ plugin: repoPlugins, author: users.name })

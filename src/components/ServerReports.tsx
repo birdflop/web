@@ -18,8 +18,13 @@ function byListing(reports: Report[]) {
   return [...listings.values()];
 }
 
-export default component$(() => {
-  const reports = useSignal<Report[]>();
+/** How many are shown before expanding. */
+const SHOWN = 3;
+
+export default component$<{ initial: Report[] }>(({ initial }) => {
+  const reports = useSignal(initial);
+  const expanded = useSignal(false);
+  const shown = expanded.value ? reports.value : reports.value.slice(0, SHOWN);
   const message = useSignal('');
   const busy = useSignal(false);
   const refresh = $(async (serverId?: number, reportIds?: number[]) => {
@@ -39,19 +44,18 @@ export default component$(() => {
 
   return (
     <section class="lum-card mb-4 items-start gap-3">
-      <h2 class="text-xl!">Server list reports</h2>
-      <button class="lum-btn" disabled={busy.value} onClick$={() => refresh()}>
-        {reports.value ? 'Refresh reports' : 'Review reports'}
-      </button>
+      <h2 class="flex items-center gap-2 text-xl!">
+        Server list reports
+        <span class="plugin-chip text-sm">{reports.value.length}</span>
+      </h2>
       <p role="status">{message.value}</p>
-      {reports.value?.length === 0 && <p>No open reports.</p>}
-      {!!reports.value?.length && (
+      {reports.value.length > 0 && (
         <p class="text-lum-text-secondary">
           Open a listing to edit or delete it. Resolving only closes its
           reports. The listing itself is not changed.
         </p>
       )}
-      {byListing(reports.value ?? []).map((group) => {
+      {byListing(shown).map((group) => {
         const { server } = group[0];
         const ids = group.map((report) => report.id);
         return (
@@ -89,6 +93,11 @@ export default component$(() => {
           </div>
         );
       })}
+      {shown.length < reports.value.length && (
+        <button class="lum-btn" onClick$={() => (expanded.value = true)}>
+          Expand
+        </button>
+      )}
     </section>
   );
 });

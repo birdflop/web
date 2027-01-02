@@ -2,7 +2,7 @@ import AdminList from '~/components/AdminList';
 import DiscordRecoveries from '~/components/DiscordRecoveries';
 import ServerReports from '~/components/ServerReports';
 import { component$, useSignal, $, useContextProvider } from '@qwik.dev/core';
-import { RequestHandler } from '@qwik.dev/router';
+import { routeLoader$, type RequestHandler } from '@qwik.dev/router';
 import { vectorDistance } from '@birdflop/rgbirdflop';
 import PresetPreview from '~/components/rgbirdflop/presets/PresetPreview';
 import {
@@ -17,6 +17,8 @@ import {
   runMigratePresets,
   backfillColorVectors,
 } from '~/util/admin';
+import { getRecoveries } from '~/util/admin/discordRecovery';
+import { getServerReports } from '~/util/admin/serverReports';
 import { Label } from '@luminescent/ui-qwik';
 import type { PublicPresetWithUser } from '~/util/db';
 
@@ -24,7 +26,16 @@ export const onGet: RequestHandler = function (props) {
   if (!checkAdmin(props)) throw props.text(401, 'Unauthorized');
 };
 
+export const useServerReports = routeLoader$((event) =>
+  getServerReports(event)
+);
+
+export const useRecoveries = routeLoader$((event) => getRecoveries(event));
+
 export default component$(() => {
+  const reports = useServerReports().value;
+  const recoveries = useRecoveries().value;
+
   // Provide contexts for PresetPreview (empty since admin doesn't need these features)
   const privatePresets = useSignal([]);
   const savedPresets = useSignal([]);
@@ -353,8 +364,8 @@ export default component$(() => {
         Admin Panel
       </h1>
       <p class="page-intro">Manage backend tasks and data for Birdflop.</p>
-      <ServerReports />
-      <DiscordRecoveries />
+      <ServerReports initial={reports} />
+      <DiscordRecoveries initial={recoveries} />
       <AdminList />
       <div class="grid gap-1 sm:grid-cols-2">
         <div class="lum-card">
