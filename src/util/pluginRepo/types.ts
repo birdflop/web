@@ -77,6 +77,8 @@ export interface PluginVersion {
   /** ISO date. */
   published: string;
   gameVersions: GameVersion[];
+  /** Expected to run on game versions newer than the listed ones. */
+  forwardCompatible: boolean;
   platforms: Platform[];
   downloads: number;
   /** Bytes. */
@@ -130,6 +132,7 @@ export interface VersionDetails {
   number: string;
   channel: Channel;
   gameVersions: GameVersion[];
+  forwardCompatible: boolean;
   platforms: Platform[];
   changes: string;
   fileName: string;

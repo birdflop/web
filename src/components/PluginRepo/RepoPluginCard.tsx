@@ -3,6 +3,8 @@ import { Link } from '@qwik.dev/router';
 import Download from 'lucide-icons-qwik/icons/Download';
 import History from 'lucide-icons-qwik/icons/History';
 import {
+  expectedRange,
+  forwardCompatibleBuilds,
   formatCount,
   formatDate,
   pluginGameVersions,
@@ -23,6 +25,7 @@ export default component$<{
   preview?: boolean;
 }>(({ plugin, preview }) => {
   const gameVersions = pluginGameVersions(plugin);
+  const expected = expectedRange(forwardCompatibleBuilds(plugin));
 
   return (
     <article
@@ -65,6 +68,11 @@ export default component$<{
           {gameVersions.length > 0 && (
             <span class="plugin-chip text-lum-text-secondary font-mono">
               {versionRange(gameVersions)}
+            </span>
+          )}
+          {expected && (
+            <span class="plugin-chip text-lum-text-secondary">
+              Expected versions <span class="font-mono">{expected}</span>
             </span>
           )}
         </div>

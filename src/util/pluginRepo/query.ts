@@ -65,6 +65,59 @@ export function pluginGameVersions(plugin: RepoPlugin): GameVersion[] {
   return GAME_VERSIONS.filter((v) => used.has(v));
 }
 
+/** The newest build for a platform, preferring full releases. */
+function latestBuild(
+  plugin: RepoPlugin,
+  platform: Platform
+): PluginVersion | undefined {
+  const builds = plugin.versions.filter((v) => v.platforms.includes(platform));
+  return builds.find((v) => v.channel === 'release') ?? builds[0];
+}
+
+/** Newest builds only, so an outdated one can't claim support forever. */
+export function forwardCompatibleBuilds(plugin: RepoPlugin): PluginVersion[] {
+  return currentBuilds(plugin).filter((v) => v.forwardCompatible);
+}
+
+/** The builds that are the newest for at least one of their platforms. */
+export function currentBuilds(plugin: RepoPlugin): PluginVersion[] {
+  return plugin.versions.filter((v) =>
+    v.platforms.some((p) => latestBuild(plugin, p) === v)
+  );
+}
+
+/** Whether a build is only expected, not listed, to run on a game version. */
+export function isExpected(version: PluginVersion, gameVersion: GameVersion) {
+  const age = (v: GameVersion) => GAME_VERSIONS.indexOf(v);
+  return (
+    version.forwardCompatible &&
+    version.gameVersions.every((v) => age(gameVersion) < age(v))
+  );
+}
+
+function runsOn(
+  plugin: RepoPlugin,
+  version: PluginVersion,
+  platform: Platform,
+  gameVersion: GameVersion
+) {
+  return (
+    version.platforms.includes(platform) &&
+    (version.gameVersions.includes(gameVersion) ||
+      (isExpected(version, gameVersion) &&
+        latestBuild(plugin, platform) === version))
+  );
+}
+
+/** Game versions to offer downloads for, including expected ones. */
+export function downloadGameVersions(plugin: RepoPlugin): GameVersion[] {
+  const expected = forwardCompatibleBuilds(plugin);
+  const listed = pluginGameVersions(plugin);
+  return GAME_VERSIONS.filter(
+    (g) => listed.includes(g) || expected.some((v) => isExpected(v, g))
+  );
+}
+
 /** How well a plugin matches a search; 0 is no match. */
 function score(plugin: RepoPlugin, search: string): number {
   const name = plugin.name.toLowerCase();
@@ -88,12 +141,13 @@ export function queryPlugins(plugins: RepoPlugin[], query: PluginQuery) {
       query.categories.every((c) => plugin.categories.includes(c)) &&
       (!query.openSource || plugin.license !== 'All Rights Reserved') &&
       // One build has to fit both, or the plugin can't be used.
-      plugin.versions.some(
-        (v) =>
-          (!query.platforms.length ||
-            query.platforms.some((p) => v.platforms.includes(p))) &&
-          (!query.versions.length ||
-            query.versions.some((g) => v.gameVersions.includes(g)))
+      plugin.versions.some((v) =>
+        (query.platforms.length ? query.platforms : v.platforms).some(
+          (p) =>
+            v.platforms.includes(p) &&
+            (!query.versions.length ||
+              query.versions.some((g) => runsOn(plugin, v, p, g)))
+        )
       )
   );
 
@@ -122,21 +176,38 @@ export function queryPlugins(plugins: RepoPlugin[], query: PluginQuery) {
 export function pickVersion(
   plugin: RepoPlugin,
   platform: Platform,
-  gameVersion: string
+  gameVersion: GameVersion
 ): PluginVersion | undefined {
-  const fits = plugin.versions.filter(
-    (v) =>
-      v.platforms.includes(platform) &&
-      (v.gameVersions as string[]).includes(gameVersion)
+  const fits = plugin.versions.filter((v) =>
+    runsOn(plugin, v, platform, gameVersion)
   );
-  return fits.find((v) => v.channel === 'release') ?? fits[0];
+  // A build made for the version beats one that is only expected to work.
+  const listed = fits.filter((v) => v.gameVersions.includes(gameVersion));
+  return listed.find((v) => v.channel === 'release') ?? listed[0] ?? fits[0];
 }
 
 /** "26.1–26.4.1", or one version when there is only one. */
-export function versionRange(versions: string[]): string {
+export function versionRange(versions: readonly string[]): string {
   const newest = versions[0];
   const oldest = versions[versions.length - 1];
   return newest === oldest ? (newest ?? '') : `${oldest}–${newest}`;
+}
+
+/**
+ * From the newest listed version to the newest release, for builds expected to
+ * keep working. Empty when the newest release is already listed.
+ */
+export function expectedRange(builds: PluginVersion[]): string {
+  const ages = builds
+    .filter((v) => v.forwardCompatible)
+    .map((v) =>
+      Math.min(...v.gameVersions.map((g) => GAME_VERSIONS.indexOf(g)))
+    )
+    .filter((age) => age > 0 && Number.isFinite(age));
+  // The build that reaches back the furthest sets the start.
+  return ages.length
+    ? versionRange(GAME_VERSIONS.slice(0, Math.max(...ages) + 1))
+    : '';
 }
 
 /** Pages that live under /plugins/ themselves. */

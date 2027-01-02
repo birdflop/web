@@ -7,6 +7,7 @@ import {
   deletePlugin,
   deletePluginVersion,
   publishPlugin,
+  setForwardCompatible,
   updatePlugin,
 } from '../actions';
 import { getPlugins } from '../catalog';
@@ -97,6 +98,9 @@ describe('plugin directory actions', () => {
       expect(
         await deletePluginVersion.call(by(user), plugin.versions[0].id)
       ).toEqual(denied);
+      expect(
+        await setForwardCompatible.call(by(user), plugin.versions[0].id, true)
+      ).toEqual(denied);
       expect(await deletePlugin.call(by(user), plugin.id)).toEqual(denied);
     }
     expect(await getPlugins(db)).toEqual([plugin]);
@@ -154,6 +158,22 @@ describe('plugin directory actions', () => {
     expect(
       await deletePluginVersion.call(by('admin'), updated.versions[0].id)
     ).toMatchObject({ error: 'A plugin needs at least one version.' });
+  });
+
+  it('turns forward compatibility on and off', async () => {
+    await publish('admin');
+    const read = async () => (await getPlugins(db))[0].versions[0];
+    const { id, forwardCompatible } = await read();
+    expect(forwardCompatible).toBe(false);
+    for (const value of [true, false]) {
+      expect(await setForwardCompatible.call(by('admin'), id, value)).toEqual({
+        success: true,
+      });
+      expect((await read()).forwardCompatible).toBe(value);
+    }
+    expect(
+      await setForwardCompatible.call(by('admin'), 999, true)
+    ).toMatchObject({ success: false });
   });
 
   it('deletes a plugin with its jars', async () => {

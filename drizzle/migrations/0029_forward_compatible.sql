@@ -1,0 +1,1 @@
+ALTER TABLE `repoPluginVersions` ADD `forwardCompatible` integer DEFAULT false NOT NULL;
