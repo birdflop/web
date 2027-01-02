@@ -204,6 +204,13 @@
       "when": 1798852627648,
       "tag": "0028_plugin_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798859482499,
+      "tag": "0029_forward_compatible",
+      "breakpoints": true
     }
   ]
 }

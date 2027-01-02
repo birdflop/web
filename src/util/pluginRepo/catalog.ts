@@ -55,6 +55,7 @@ export async function getPlugins(
         channel: v.channel,
         published: v.createdAt.toISOString(),
         gameVersions: v.gameVersions,
+        forwardCompatible: v.forwardCompatible,
         platforms: v.platforms,
         downloads: v.downloads,
         size: v.size,

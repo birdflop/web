@@ -8,13 +8,16 @@ import { Label, SelectMenu } from '@luminescent/ui-qwik';
 import Download from 'lucide-icons-qwik/icons/Download';
 import X from 'lucide-icons-qwik/icons/X';
 import {
+  downloadGameVersions,
   formatSize,
+  isExpected,
   pickVersion,
   pluginGameVersions,
   pluginPlatforms,
 } from '~/util/pluginRepo/query';
 import {
   PLATFORMS,
+  type GameVersion,
   type Platform,
   type RepoPlugin,
 } from '~/util/pluginRepo/types';
@@ -26,10 +29,10 @@ export default component$<{
   dialogRef: Signal<HTMLDialogElement | undefined>;
 }>(({ plugin, dialogRef }) => {
   const platforms = pluginPlatforms(plugin);
-  const gameVersions = pluginGameVersions(plugin);
-  const choice = useStore<{ platform: Platform; gameVersion: string }>({
+  const gameVersions = downloadGameVersions(plugin);
+  const choice = useStore<{ platform: Platform; gameVersion: GameVersion }>({
     platform: platforms[0],
-    gameVersion: gameVersions[0],
+    gameVersion: pluginGameVersions(plugin)[0],
   });
 
   const version = useComputed$(() =>
@@ -69,7 +72,9 @@ export default component$<{
               class="rounded-lum-1 w-full"
               panelProps={{ class: 'max-h-60 overflow-y-auto' }}
               value={choice.gameVersion}
-              onChange$={(e, el) => (choice.gameVersion = el.value)}
+              onChange$={(e, el) =>
+                (choice.gameVersion = el.value as GameVersion)
+              }
               values={gameVersions.map((v) => ({ name: v, value: v }))}
             />
           </Label>
@@ -97,6 +102,8 @@ export default component$<{
               <p class="truncate font-semibold">{version.value.fileName}</p>
               <p class="text-lum-text-secondary text-xs">
                 {formatSize(version.value.size)}
+                {isExpected(version.value, choice.gameVersion) &&
+                  ' · Expected to work'}
               </p>
             </div>
             <a

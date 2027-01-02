@@ -200,3 +200,23 @@ export const deletePluginVersion = server$(async function (versionId: number) {
   await deleteJars(this, [version.fileId]);
   return { success: true as const };
 });
+
+export const setForwardCompatible = server$(async function (
+  versionId: number,
+  forwardCompatible: boolean
+) {
+  if (!checkAdmin(this)) return fail(UNAUTHORIZED);
+  if (!Number.isInteger(versionId)) return fail("That version doesn't exist.");
+  try {
+    const [updated] = await getDB()
+      .update(repoPluginVersions)
+      .set({ forwardCompatible: forwardCompatible === true })
+      .where(eq(repoPluginVersions.id, versionId))
+      .returning({ id: repoPluginVersions.id });
+    if (!updated) return fail("That version doesn't exist.");
+  } catch (err) {
+    console.error('Error updating plugin version:', err);
+    return fail('The version could not be saved. Please try again.');
+  }
+  return { success: true as const };
+});

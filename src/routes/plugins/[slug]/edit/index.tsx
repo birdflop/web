@@ -7,6 +7,7 @@ import {
 } from '@qwik.dev/router';
 import ArrowLeft from 'lucide-icons-qwik/icons/ArrowLeft';
 import Pencil from 'lucide-icons-qwik/icons/Pencil';
+import ForwardCompatibility from '~/components/PluginRepo/ForwardCompatibility';
 import DeletePlugin from '~/components/PluginRepo/DeletePlugin';
 import PluginForm from '~/components/PluginRepo/PluginForm';
 import { generateHead } from '~/root';
@@ -38,6 +39,7 @@ export default component$(() => {
         Edit {plugin.name}
       </h1>
       <PluginForm mode="edit" plugin={plugin} />
+      <ForwardCompatibility plugin={plugin} />
       <DeletePlugin
         pluginId={plugin.id}
         versions={plugin.versions.map(({ id, number }) => ({ id, number }))}

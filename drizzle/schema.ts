@@ -576,6 +576,10 @@ export const repoPluginVersions = sqliteTable(
     platforms: text('platforms', { mode: 'json' })
       .$type<Platform[]>()
       .notNull(),
+    // Expected to run on Minecraft versions newer than the listed ones.
+    forwardCompatible: integer('forwardCompatible', { mode: 'boolean' })
+      .default(false)
+      .notNull(),
     // One change per line.
     changes: text('changes').notNull(),
     // Plugin names, as the jar lists them.

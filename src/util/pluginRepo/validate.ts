@@ -121,6 +121,7 @@ export function checkVersion(input: unknown) {
       channel: channel as Channel,
       platforms,
       gameVersions,
+      forwardCompatible: data.forwardCompatible === true,
       changes,
       fileName: jarName(data.fileName),
       requires: names(data.requires),

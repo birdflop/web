@@ -26,6 +26,8 @@ import { useIsAdmin } from '~/routes/layout';
 import { getDB } from '~/util/db';
 import { getPlugins } from '~/util/pluginRepo/catalog';
 import {
+  expectedRange,
+  forwardCompatibleBuilds,
   formatCount,
   formatDate,
   pluginGameVersions,
@@ -159,6 +161,7 @@ export default component$(() => {
   const dialogRef = useSignal<HTMLDialogElement>();
   const plugin = usePlugin().value;
   const isAdmin = useIsAdmin().value;
+  const expected = expectedRange(forwardCompatibleBuilds(plugin));
 
   const tabs = [
     ['', 'Description'],
@@ -271,6 +274,11 @@ export default component$(() => {
                 </span>
               ))}
             </div>
+            {expected && (
+              <p>
+                Expected versions <span class="font-mono">{expected}</span>
+              </p>
+            )}
           </Panel>
 
           {dependencies.length > 0 && (
@@ -298,7 +306,7 @@ export default component$(() => {
                     size={16}
                     class={key === 'discord' ? 'fill-current' : ''}
                   />
-                  {name}
+                  <span>{name}</span>
                 </a>
               ))}
             </Panel>

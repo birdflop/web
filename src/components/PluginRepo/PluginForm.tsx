@@ -9,7 +9,7 @@ import {
   type NoSerialize,
 } from '@qwik.dev/core';
 import { useNavigate } from '@qwik.dev/router';
-import { Label, SelectMenu } from '@luminescent/ui-qwik';
+import { Label, SelectMenu, Toggle } from '@luminescent/ui-qwik';
 import AlertCircle from 'lucide-icons-qwik/icons/AlertCircle';
 import Check from 'lucide-icons-qwik/icons/Check';
 import Circle from 'lucide-icons-qwik/icons/Circle';
@@ -111,6 +111,7 @@ export default component$<PluginFormProps>(
       // A new version usually runs on the same things as the one before.
       platforms: latest?.platforms ?? [],
       gameVersions: latest?.gameVersions ?? [],
+      forwardCompatible: false,
     });
     const editsDetails = mode !== 'version';
     const hasJar = mode !== 'edit';
@@ -171,6 +172,7 @@ export default component$<PluginFormProps>(
           channel: form.channel,
           published: '',
           gameVersions: form.gameVersions,
+          forwardCompatible: form.forwardCompatible,
           platforms: form.platforms,
           downloads: 0,
           size: 0,
@@ -237,6 +239,7 @@ export default component$<PluginFormProps>(
             number: form.number,
             channel: form.channel,
             gameVersions: form.gameVersions,
+            forwardCompatible: form.forwardCompatible,
             platforms: form.platforms,
             changes: form.changes,
             fileName: jar.value.fileName,
@@ -473,6 +476,13 @@ export default component$<PluginFormProps>(
                   ))}
                 </div>
               </div>
+              <Toggle
+                id="plugin-forward-compatible"
+                checked={form.forwardCompatible}
+                onChange$={(e, el) => (form.forwardCompatible = el.checked)}
+              >
+                Forward compatible
+              </Toggle>
               <Label for="plugin-changes" label="Changelog">
                 <textarea
                   id="plugin-changes"
