@@ -73,6 +73,7 @@ const excludeRoutes = [
   'profile',
   'api',
   'acornmc',
+  'plugins/submit',
 ];
 
 const priorities: Record<string, number> = {
