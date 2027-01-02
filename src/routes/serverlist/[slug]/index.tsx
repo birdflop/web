@@ -242,7 +242,6 @@ export default component$(() => {
             slug={s.slug}
             sitekey={data.sitekey}
             monthlyVotes={data.monthlyVotes}
-            unclaimed={!s.ownerId}
           />
           <div class="lum-card gap-2 text-sm">
             <StatRow

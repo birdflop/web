@@ -34,7 +34,7 @@ import {
   SERVER_TAGS,
 } from '~/util/serverlist/constants';
 import { useSession } from '~/routes/plugin@auth';
-import ListInfo from '~/components/ServerList/ListInfo';
+import TagLinks from '~/components/ServerList/TagLinks';
 import ServerCard from '~/components/ServerList/ServerCard';
 import Pagination from '~/components/Elements/Pagination';
 import {
@@ -68,7 +68,6 @@ export const useServers = routeLoader$(async ({ url }) => {
       ...params,
       rows: result.rows,
       total: result.total,
-      online: result.online,
       tags: tags ?? [],
       statuses: result.statuses,
       // Clamped: a page past the end shows the last page.
@@ -83,7 +82,6 @@ export const useServers = routeLoader$(async ({ url }) => {
       ...params,
       rows: [],
       total: 0,
-      online: null,
       tags: [],
       statuses,
       error: true,
@@ -176,13 +174,7 @@ export default component$(() => {
           </Link>
         )}
       </h1>
-      <p class="page-intro">
-        {data.tag
-          ? TAG_INFO[data.tag]
-          : 'Find a Minecraft server to join, and vote for your favorites. Rankings reset monthly.'}
-        {data.total > 0 &&
-          ` ${data.total} ${data.total === 1 ? 'server' : 'servers'} listed${data.online === null ? '' : `, ${data.online} online now`}.`}
-      </p>
+      {data.tag && <p class="page-intro">{TAG_INFO[data.tag]}</p>}
 
       {/* Filters */}
       <div class="serverlist-filters">
@@ -381,7 +373,7 @@ export default component$(() => {
         />
       )}
 
-      <ListInfo tags={data.tags} />
+      <TagLinks tags={data.tags} />
     </section>
   );
 });
