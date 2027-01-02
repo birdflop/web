@@ -13,6 +13,7 @@ import {
 import { useSession } from '~/routes/plugin@auth';
 import { generateHead } from '~/root';
 import MyServers from '~/components/ServerList/MyServers';
+import MyPlugins from '~/components/PluginRepo/MyPlugins';
 import MyPrivatePresets from '~/components/rgbirdflop/presets/MyPrivatePresets';
 import UsersPublicPresets, {
   getUsersPresets,
@@ -20,9 +21,20 @@ import UsersPublicPresets, {
 import { routeLoader$ } from '@qwik.dev/router';
 import { Notification, NotificationContext } from '~/util/Notification';
 import { getMyServers } from '~/util/serverlist/myServers';
+import { getDB } from '~/util/db';
+import { getPlugins } from '~/util/pluginRepo/catalog';
+import { useIsAdmin } from '~/routes/layout';
 import { Session } from '@auth/qwik';
 
 export const useMyServers = routeLoader$((event) => getMyServers(event));
+
+export const useMyPlugins = routeLoader$(async ({ sharedMap }) => {
+  const session = sharedMap.get('session') as Session | undefined;
+  const ownerId = session?.user?.id;
+  if (!ownerId) return [];
+  const plugins = await getPlugins(getDB(), { ownerId });
+  return plugins.sort((a, b) => b.updated.localeCompare(a.updated));
+});
 
 export const useUser = routeLoader$(async ({ sharedMap }) => {
   const session = sharedMap.get('session') as Session | undefined;
@@ -47,6 +59,8 @@ export default component$(() => {
 
   const { userInfo, userPresets, errors } = useUser().value;
   const servers = useMyServers().value;
+  const plugins = useMyPlugins().value;
+  const isAdmin = useIsAdmin().value;
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(() => {
     if (errors.length > 0) {
@@ -67,6 +81,7 @@ export default component$(() => {
   return (
     <section class="mx-auto flex min-h-svh max-w-6xl flex-col px-6">
       <MyServers servers={servers} />
+      {plugins.length > 0 && <MyPlugins plugins={plugins} canEdit={isAdmin} />}
       <UsersPublicPresets
         userInfo={userInfo}
         userPresets={userPresets}

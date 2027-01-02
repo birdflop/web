@@ -2,8 +2,17 @@ import { $, component$, useSignal } from '@qwik.dev/core';
 import { Toggle } from '@luminescent/ui-qwik';
 import { listRecoveries, decideRecovery } from '~/util/admin/discordRecovery';
 
-export default component$(() => {
-  const requests = useSignal<Awaited<ReturnType<typeof listRecoveries>>>();
+type Recovery = Awaited<ReturnType<typeof listRecoveries>>[number];
+
+/** How many are shown before expanding. */
+const SHOWN = 3;
+
+export default component$<{ initial: Recovery[] }>(({ initial }) => {
+  const requests = useSignal(initial);
+  const expanded = useSignal(false);
+  const shown = expanded.value
+    ? requests.value
+    : requests.value.slice(0, SHOWN);
   const verified = useSignal('');
   const message = useSignal('');
   const busy = useSignal(false);
@@ -32,13 +41,12 @@ export default component$(() => {
 
   return (
     <section class="lum-card mb-4 items-start gap-3">
-      <h2 class="text-xl!">Discord account recovery</h2>
-      <button class="lum-btn" disabled={busy.value} onClick$={() => refresh()}>
-        {requests.value ? 'Refresh requests' : 'Review requests'}
-      </button>
+      <h2 class="flex items-center gap-2 text-xl!">
+        Discord account recovery
+        <span class="plugin-chip text-sm">{requests.value.length}</span>
+      </h2>
       <p role="status">{message.value}</p>
-      {requests.value?.length === 0 && <p>No active requests.</p>}
-      {!!requests.value?.length && (
+      {requests.value.length > 0 && (
         <p class="text-lum-text-secondary">
           Match the ticket author’s Discord ID to the new ID. Confirm ownership
           independently through the original Discord account or a previously
@@ -48,7 +56,7 @@ export default component$(() => {
           within 30 minutes.
         </p>
       )}
-      {requests.value?.map((request) => (
+      {shown.map((request) => (
         <div
           class="lum-card lum-bg-lum-input-bg/30 w-full gap-3"
           key={request.requestId}
@@ -96,6 +104,11 @@ export default component$(() => {
           </div>
         </div>
       ))}
+      {shown.length < requests.value.length && (
+        <button class="lum-btn" onClick$={() => (expanded.value = true)}>
+          Expand
+        </button>
+      )}
     </section>
   );
 });

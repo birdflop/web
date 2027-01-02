@@ -108,7 +108,8 @@ describe('plugin directory actions', () => {
 
   it('publishes a plugin with what storage says about its jar', async () => {
     await publish('admin');
-    const [plugin] = await getPlugins(db, 'test-plugin');
+    const [plugin] = await getPlugins(db, { slug: 'test-plugin' });
+    expect(await getPlugins(db, { ownerId: 'someone-else' })).toEqual([]);
     expect(plugin).toMatchObject({ name: 'Test Plugin', author: 'admin' });
     expect(plugin.versions).toMatchObject([
       {

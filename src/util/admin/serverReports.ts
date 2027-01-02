@@ -1,12 +1,15 @@
-import { server$ } from '@qwik.dev/router';
+import { server$, type RequestEventBase } from '@qwik.dev/router';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { checkAdmin } from '~/routes/layout';
 import { getDB, serverReports, servers, users } from '../db';
 
+/** More than this are left for the next time the list is loaded. */
+const MAX_REPORTS = 100;
+
 /** Open reports with the listing each is about, newest first. */
-export const listServerReports = server$(async function () {
-  if (!checkAdmin(this)) return [];
-  this.headers.set('Cache-Control', 'private, no-store');
+export async function getServerReports(event: RequestEventBase) {
+  if (!checkAdmin(event)) return [];
+  event.headers.set('Cache-Control', 'private, no-store');
   return getDB()
     .select({
       id: serverReports.id,
@@ -21,7 +24,11 @@ export const listServerReports = server$(async function () {
     .leftJoin(users, eq(users.id, serverReports.reporterId))
     .where(eq(serverReports.resolved, false))
     .orderBy(desc(serverReports.createdAt))
-    .limit(100);
+    .limit(MAX_REPORTS);
+}
+
+export const listServerReports = server$(async function () {
+  return getServerReports(this);
 });
 
 /**
